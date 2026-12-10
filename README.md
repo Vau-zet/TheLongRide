@@ -1,1 +1,28 @@
 # TheLongRide
+
+Kooperatives Roblox-Horror-Roadtrip-Spiel für 1 bis 4 Spieler.
+Wen lasst ihr in euer Wohnmobil, und wem vertraut ihr nicht?
+
+## Starten
+
+1. [Aftman](https://github.com/LPGhatguy/aftman) installieren, dann im Projektordner `aftman install`.
+2. `rojo serve`
+3. In Roblox Studio das Rojo-Plugin öffnen und auf **Connect** klicken.
+4. **Play** drücken.
+
+## Steuerung
+
+| Taste | Aktion |
+| --- | --- |
+| W A S D | Laufen / Fahren (im Fahrersitz) |
+| E | Interagieren (Tür, Ansprechen, Tanken) |
+| F (halten) | Passagier rauswerfen |
+| V | Ego- / Third-Person-Ansicht |
+
+## Dokumente
+
+- [Projektstatus](PROJECT_STATUS.md)
+- [Fehler und Aufgaben](BUGS_AND_TASKS.md)
+- [Game Design](docs/GAME_DESIGN.md)
+- [Architektur](docs/ARCHITECTURE.md)
+- [Kartenplan](docs/MAP_PLAN.md)

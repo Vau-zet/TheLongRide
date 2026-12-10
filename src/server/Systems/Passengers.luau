@@ -1,0 +1,482 @@
+--!strict
+-- Passagier-Begegnungen: Fremde am Strassenrand ansprechen, mitnehmen oder
+-- stehen lassen. Der Typ (freundlich / verdaechtig / gefaehrlich) wird zufaellig
+-- gewaehlt und ist nur dem Server bekannt. Spieler sehen nur Saetze und Verhalten.
+--
+-- Ablauf einer Begegnung (state):
+--   Waiting  -> steht am Strassenrand, kann angesprochen werden
+--   Riding   -> sitzt im Wohnmobil
+--   Hostile  -> (nur gefaehrlich) greift die Gruppe an
+--   Leaving  -> geht weg und verschwindet
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local PassengerTypes = require(ReplicatedStorage.Shared.PassengerTypes)
+local Net = require(script.Parent.Parent.Net)
+local GameState = require(script.Parent.GameState)
+local Vehicle = require(script.Parent.Vehicle)
+local World = require(script.Parent.World)
+
+type State = "Waiting" | "Riding" | "Hostile" | "Leaving"
+
+type Encounter = {
+	id: string,
+	ptype: PassengerTypes.PassengerType,
+	name: string,
+	model: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	state: State,
+	talkPrompt: ProximityPrompt,
+	kickPrompt: ProximityPrompt,
+	rideStartDistance: number,
+	rideTarget: number,
+	rideStartTime: number,
+	nextLineTime: number,
+	warned: boolean,
+	askedToStop: boolean,
+	lastAttack: number,
+}
+
+local Passengers = {}
+
+local encounters: { [string]: Encounter } = {}
+local nextId = 0
+local rng = Random.new()
+local folder: Folder
+
+local SPAWN_MARKERS = {
+	{ marker = "PassengerSpot1", offset = CFrame.new() },
+	{ marker = "RestStopCenter", offset = CFrame.new(18, 1, -22) * CFrame.Angles(0, math.rad(90), 0) },
+}
+
+local function pick<T>(list: { T }): T
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function pickType(): PassengerTypes.PassengerType
+	local total = 0
+	for _, t in PassengerTypes do
+		total += t.Weight
+	end
+	local roll = rng:NextNumber() * total
+	for _, t in PassengerTypes do
+		roll -= t.Weight
+		if roll <= 0 then
+			return t
+		end
+	end
+	return PassengerTypes[1]
+end
+
+local function alivePlayers(): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and p:GetAttribute("Alive") then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function playersNear(pos: Vector3, radius: number): { Player }
+	local list = {}
+	for _, p in alivePlayers() do
+		local root = (p.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and (root.Position - pos).Magnitude <= radius then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function playersInRV(): { Player }
+	local list = {}
+	for _, p in alivePlayers() do
+		local root = (p.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and Vehicle.isInside(root.Position) then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+-- Satz an eine Spielergruppe (Fallback: alle)
+local function say(enc: Encounter, text: string, audience: { Player }?)
+	local targets = audience or playersInRV()
+	if #targets == 0 then
+		targets = Players:GetPlayers()
+	end
+	local line = if string.sub(text, 1, 1) == "*" then text else enc.name .. ': "' .. text .. '"'
+	for _, p in targets do
+		Net.fire(p, "Notify", line)
+	end
+end
+
+local function makeModel(ptype: PassengerTypes.PassengerType, name: string): Model
+	local desc = Instance.new("HumanoidDescription")
+	local skinTones = {
+		Color3.fromRGB(234, 192, 160),
+		Color3.fromRGB(198, 140, 100),
+		Color3.fromRGB(140, 95, 65),
+		Color3.fromRGB(95, 65, 45),
+	}
+	local skin = pick(skinTones)
+	-- Kleiner Hinweis: Gefaehrliche wirken manchmal auffaellig blass.
+	if ptype.Kind == "Dangerous" and rng:NextNumber() < 0.6 then
+		skin = Color3.fromRGB(205, 205, 200)
+	end
+	desc.HeadColor = skin
+	desc.LeftArmColor = skin
+	desc.RightArmColor = skin
+	desc.LeftLegColor = skin
+	desc.RightLegColor = skin
+	desc.TorsoColor = Color3.fromHSV(rng:NextNumber(), 0.3, rng:NextNumber(0.2, 0.6))
+	local model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	model.Name = "Passenger_" .. name
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	hum.DisplayName = name
+	hum.NameDisplayDistance = 30
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	desc:Destroy()
+	return model
+end
+
+local function freeSeat(): Seat?
+	local rv = Vehicle.getRV()
+	if not rv then
+		return nil
+	end
+	for _, s in rv.passengerSeats do
+		if not s.Occupant then
+			return s
+		end
+	end
+	return nil
+end
+
+local function removeEncounter(enc: Encounter)
+	encounters[enc.id] = nil
+	if enc.model.Parent then
+		enc.model:Destroy()
+	end
+end
+
+-- Vom Sitz loesen: erst die Sitz-Schweissung entfernen, dann Sit zuruecksetzen.
+local function unseat(enc: Encounter)
+	local seatPart = enc.humanoid.SeatPart
+	if seatPart then
+		local weld = seatPart:FindFirstChild("SeatWeld")
+		if weld then
+			weld:Destroy()
+		end
+	end
+	enc.humanoid.Sit = false
+end
+
+-- Passagier verlaesst das Wohnmobil (oder den Rastplatz) und verschwindet.
+local function leave(enc: Encounter)
+	if enc.state == "Leaving" then
+		return
+	end
+	local wasInside = enc.state == "Riding" or enc.state == "Hostile"
+	enc.state = "Leaving"
+	enc.talkPrompt.Enabled = false
+	enc.kickPrompt.Enabled = false
+	unseat(enc)
+	local rv = Vehicle.getRV()
+	if wasInside and rv then
+		enc.model:PivotTo(CFrame.new(rv.doorExit.WorldPosition))
+	end
+	task.defer(function()
+		if enc.root:CanSetNetworkOwnership() then
+			enc.root:SetNetworkOwner(nil)
+		end
+		local away = enc.root.Position + Vector3.new(rng:NextNumber(30, 60), 0, rng:NextNumber(-40, 40))
+		enc.humanoid:MoveTo(away)
+	end)
+	task.delay(Config.Passenger.DespawnAfterLeaving, function()
+		removeEncounter(enc)
+	end)
+end
+
+local function closeDialog(enc: Encounter)
+	Net.fireAll("PassengerDialog", { id = enc.id, close = true })
+end
+
+local function onTalk(enc: Encounter, player: Player)
+	if enc.state ~= "Waiting" or GameState.getRoundState() ~= "Playing" then
+		return
+	end
+	local audience = playersNear(enc.root.Position, Config.Passenger.DialogAudienceDistance)
+	if not table.find(audience, player) then
+		table.insert(audience, player)
+	end
+	local payload = {
+		id = enc.id,
+		name = enc.name,
+		lines = { pick(enc.ptype.Greetings), pick(enc.ptype.Requests) },
+	}
+	for _, p in audience do
+		Net.fire(p, "PassengerDialog", payload)
+	end
+end
+
+local function board(enc: Encounter, player: Player)
+	local rv = Vehicle.getRV()
+	if not rv or (rv.chassis.Position - enc.root.Position).Magnitude > 70 then
+		Net.fire(player, "Notify", "Das Wohnmobil ist zu weit weg. Fahrt naeher heran.")
+		return
+	end
+	local seat = freeSeat()
+	if not seat then
+		Net.fire(player, "Notify", "Kein freier Sitzplatz mehr im Wohnmobil.")
+		return
+	end
+	enc.state = "Riding"
+	enc.talkPrompt.Enabled = false
+	enc.kickPrompt.Enabled = true
+	enc.model:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
+	seat:Sit(enc.humanoid)
+	enc.rideStartDistance = GameState.getDistance()
+	local range = enc.ptype.RideDistance
+	enc.rideTarget = rng:NextNumber(range[1], range[2])
+	enc.rideStartTime = os.clock()
+	enc.nextLineTime = os.clock() + rng:NextNumber(15, 30)
+	closeDialog(enc)
+	Net.fireAll("Notify", string.format("%s hat %s ins Wohnmobil gelassen.", player.DisplayName, enc.name))
+end
+
+local function onDecision(player: Player, id: unknown, choice: unknown)
+	if typeof(id) ~= "string" or (choice ~= "take" and choice ~= "decline") then
+		return
+	end
+	local enc = encounters[id]
+	if not enc or enc.state ~= "Waiting" or GameState.getRoundState() ~= "Playing" then
+		return
+	end
+	if not table.find(playersNear(enc.root.Position, Config.Passenger.DialogAudienceDistance), player) then
+		return -- nur wer wirklich vor Ort ist, darf entscheiden
+	end
+	if choice == "take" then
+		board(enc, player)
+	else
+		closeDialog(enc)
+		say(enc, "Schon gut. Dann warte ich auf den Naechsten.", playersNear(enc.root.Position, 40))
+		leave(enc)
+	end
+end
+
+local function onKick(enc: Encounter, player: Player)
+	if enc.state ~= "Riding" and enc.state ~= "Hostile" then
+		return
+	end
+	if enc.state == "Riding" and math.abs(Vehicle.getForwardSpeed()) > Config.Vehicle.MaxSpeedForThrowOut then
+		Net.fire(player, "Notify", "Haltet erst an, bevor ihr jemanden rauswerft.")
+		return
+	end
+	local wasHostile = enc.state == "Hostile"
+	Net.fireAll("Notify", string.format("%s hat %s rausgeworfen.", player.DisplayName, enc.name))
+	if not wasHostile and enc.ptype.Kind == "Dangerous" then
+		say(enc, "*Der Passagier laechelt. Er steigt aus, ohne sich umzudrehen.*", Players:GetPlayers())
+	end
+	leave(enc)
+end
+
+local function becomeHostile(enc: Encounter)
+	enc.state = "Hostile"
+	unseat(enc)
+	enc.humanoid.WalkSpeed = Config.Passenger.HostileWalkSpeed
+	enc.kickPrompt.ActionText = "Rauswerfen!"
+	say(enc, "*" .. enc.name .. " springt auf und greift an!*", Players:GetPlayers())
+	task.defer(function()
+		if enc.root:CanSetNetworkOwnership() then
+			enc.root:SetNetworkOwner(nil)
+		end
+	end)
+end
+
+local function updateHostile(enc: Encounter)
+	local best: Player? = nil
+	local bestDist = math.huge
+	for _, p in alivePlayers() do
+		local root = (p.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			local d = (root.Position - enc.root.Position).Magnitude
+			if d < bestDist then
+				best, bestDist = p, d
+			end
+		end
+	end
+	if not best then
+		return
+	end
+	local char = best.Character :: Model
+	local targetRoot = char:FindFirstChild("HumanoidRootPart") :: BasePart
+	enc.humanoid:MoveTo(targetRoot.Position)
+	local now = os.clock()
+	if bestDist <= Config.Passenger.HostileAttackRange and now - enc.lastAttack >= Config.Passenger.HostileAttackCooldown then
+		enc.lastAttack = now
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum:TakeDamage(Config.Passenger.HostileDamage)
+		end
+	end
+end
+
+local function updateRiding(enc: Encounter)
+	local now = os.clock()
+	local ptype = enc.ptype
+
+	-- Falls der Passagier vom Sitz gerutscht ist: wieder hinsetzen
+	if not enc.humanoid.SeatPart then
+		local seat = freeSeat()
+		if seat then
+			enc.model:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
+			seat:Sit(enc.humanoid)
+		end
+	end
+
+	if now >= enc.nextLineTime then
+		enc.nextLineTime = now + rng:NextNumber(25, 45)
+		say(enc, pick(ptype.RideLines))
+	end
+
+	if ptype.Kind == "Dangerous" then
+		local warnAt = enc.rideStartTime + (ptype.WarningDelay or 30)
+		if not enc.warned and now >= warnAt then
+			enc.warned = true
+			say(enc, pick(ptype.WarningLines or { "*Irgendetwas stimmt nicht.*" }))
+		elseif enc.warned and now >= warnAt + (ptype.AttackDelay or 15) then
+			becomeHostile(enc)
+		end
+		return
+	end
+
+	local ridden = GameState.getDistance() - enc.rideStartDistance
+	if ridden < enc.rideTarget then
+		return
+	end
+	if not enc.askedToStop then
+		enc.askedToStop = true
+		say(enc, "Hier ist es gut. Haltet bitte kurz an, dann steige ich aus.")
+	end
+	if math.abs(Vehicle.getForwardSpeed()) <= Config.Vehicle.MaxSpeedForThrowOut then
+		if ptype.Kind == "Suspicious" and rng:NextNumber() < (ptype.StealChance or 0) then
+			local stolen = GameState.takeMoney(rng:NextInteger(20, 40))
+			say(enc, string.format("*%s ist ausgestiegen. In der Kasse fehlen %d $.*", enc.name, stolen), Players:GetPlayers())
+		elseif ptype.Payment > 0 then
+			GameState.addMoney(ptype.Payment)
+			say(enc, string.format("*%s bezahlt %d $ und steigt aus.*", enc.name, ptype.Payment), Players:GetPlayers())
+		end
+		leave(enc)
+	end
+end
+
+local function spawnEncounter(spawnCf: CFrame)
+	nextId += 1
+	local ptype = pickType()
+	local name = pick(ptype.Names)
+	local model = makeModel(ptype, name)
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+
+	local talk = Instance.new("ProximityPrompt")
+	talk.ActionText = "Ansprechen"
+	talk.ObjectText = name
+	talk.MaxActivationDistance = Config.Passenger.TalkDistance
+	talk.RequiresLineOfSight = false
+	talk.Parent = root
+
+	local kick = Instance.new("ProximityPrompt")
+	kick.ActionText = "Rauswerfen"
+	kick.ObjectText = name
+	kick.HoldDuration = 1.5
+	kick.MaxActivationDistance = 8
+	kick.RequiresLineOfSight = false
+	kick.KeyboardKeyCode = Enum.KeyCode.F
+	kick.UIOffset = Vector2.new(0, 60)
+	kick.Enabled = false
+	kick.Parent = root
+
+	local enc: Encounter = {
+		id = tostring(nextId),
+		ptype = ptype,
+		name = name,
+		model = model,
+		humanoid = hum,
+		root = root,
+		state = "Waiting",
+		talkPrompt = talk,
+		kickPrompt = kick,
+		rideStartDistance = 0,
+		rideTarget = 0,
+		rideStartTime = 0,
+		nextLineTime = 0,
+		warned = false,
+		askedToStop = false,
+		lastAttack = 0,
+	}
+	encounters[enc.id] = enc
+
+	talk.Triggered:Connect(function(player)
+		onTalk(enc, player)
+	end)
+	kick.Triggered:Connect(function(player)
+		onKick(enc, player)
+	end)
+	hum.Died:Connect(function()
+		task.delay(3, function()
+			removeEncounter(enc)
+		end)
+	end)
+
+	model:PivotTo(spawnCf)
+	model.Parent = folder
+	if root:CanSetNetworkOwnership() then
+		root:SetNetworkOwner(nil)
+	end
+end
+
+function Passengers.clearAll()
+	for _, enc in encounters do
+		removeEncounter(enc)
+	end
+	table.clear(encounters)
+end
+
+function Passengers.spawnForNewRound()
+	Passengers.clearAll()
+	for _, s in SPAWN_MARKERS do
+		local m = World.getMarker(s.marker)
+		spawnEncounter(m.CFrame * s.offset)
+	end
+end
+
+function Passengers.init()
+	folder = Instance.new("Folder")
+	folder.Name = "Passengers"
+	folder.Parent = Workspace
+	Net.on("PassengerDecision", 0.3, onDecision)
+end
+
+function Passengers.start()
+	while true do
+		task.wait(0.25)
+		if GameState.getRoundState() == "Playing" then
+			for _, enc in encounters do
+				if enc.state == "Riding" then
+					updateRiding(enc)
+				elseif enc.state == "Hostile" then
+					updateHostile(enc)
+				end
+			end
+		end
+	end
+end
+
+return Passengers

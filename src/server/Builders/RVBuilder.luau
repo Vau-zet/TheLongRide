@@ -1,0 +1,580 @@
+--!strict
+-- Baut das Wohnmobil (Greybox) aus Teilen: Fahrgestell, Federung, Raeder,
+-- begehbarer Innenraum mit Fahrerkabine, Sitzecke, Kueche, Kuehlschrank,
+-- Schraenken, Schlafbereich, Fenstern und Tuer.
+--
+-- Koordinaten (lokal zum Fahrgestell):
+--   -Z = vorne (Fahrtrichtung), +X = rechts (Tuerseite), y = 0 Oberkante Boden.
+-- Alle Masse in Studs. Das spaetere Studio-/Blender-Modell kann diesen Builder
+-- ersetzen, solange es dieselben Namen liefert (siehe RVParts-Typ unten).
+
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local RVBuilder = {}
+
+export type WheelInfo = {
+	wheel: BasePart,
+	strut: BasePart,
+	spring: SpringConstraint,
+	axle: HingeConstraint, -- Radachse (Motor bei Antriebsraedern)
+	steer: HingeConstraint?, -- Lenk-Servo (nur Vorderraeder)
+	driven: boolean,
+}
+
+export type RVParts = {
+	model: Model,
+	chassis: BasePart,
+	driverSeat: VehicleSeat,
+	passengerSeats: { Seat },
+	door: BasePart,
+	doorExit: Attachment, -- Punkt draussen vor der Tuer
+	wheels: { WheelInfo },
+	lights: { Light },
+}
+
+local W = 12 -- Breite
+local L = 34 -- Laenge
+local H = 9 -- Innenhoehe
+local WALL = 0.5
+local WINDOW_BOTTOM = 3.5
+local WINDOW_TOP = 6.5
+local DOOR_HEIGHT = 7.5
+
+local R = Config.Vehicle.WheelRadius
+local WHEEL_WIDTH = 1.6
+local WHEEL_X = W / 2 - 0.8
+local WHEEL_Y = -1 - R - 0.3 -- Radmitte unter dem Boden
+local FRONT_AXLE_Z = -11
+local REAR_AXLE_Z = 11
+local SPRING_LENGTH = 3
+
+local BODY_GROUP = "RVBody"
+local WHEEL_GROUP = "RVWheels"
+
+local COLORS = {
+	exterior = Color3.fromRGB(215, 205, 180),
+	stripe = Color3.fromRGB(120, 60, 40),
+	floor = Color3.fromRGB(105, 80, 60),
+	wood = Color3.fromRGB(140, 105, 75),
+	fabric = Color3.fromRGB(90, 70, 70),
+	metal = Color3.fromRGB(150, 150, 155),
+	dark = Color3.fromRGB(35, 35, 38),
+	glass = Color3.fromRGB(120, 140, 150),
+}
+
+local groupsRegistered = false
+local function registerGroups()
+	if groupsRegistered then
+		return
+	end
+	groupsRegistered = true
+	PhysicsService:RegisterCollisionGroup(BODY_GROUP)
+	PhysicsService:RegisterCollisionGroup(WHEEL_GROUP)
+	PhysicsService:CollisionGroupSetCollidable(BODY_GROUP, WHEEL_GROUP, false)
+	PhysicsService:CollisionGroupSetCollidable(WHEEL_GROUP, WHEEL_GROUP, false)
+end
+
+-- Achse einer Attachment nach oben drehen (fuer Federung und Lenkung).
+-- Primaerachse (X) zeigt dann nach +Y, Sekundaerachse (Y) nach -X.
+local function verticalAxis(pos: Vector3): CFrame
+	return CFrame.fromMatrix(pos, Vector3.yAxis, -Vector3.xAxis)
+end
+
+-- Das Fahrgestell-Teil sitzt 0.5 unter dem Bezugspunkt (Boden-Oberkante).
+-- Attachments am Fahrgestell brauchen Positionen relativ zur Teilmitte.
+local CHASSIS_Y = -0.5
+local function onChassis(pos: Vector3): Vector3
+	return pos - Vector3.new(0, CHASSIS_Y, 0)
+end
+
+function RVBuilder.build(spawnCFrame: CFrame): RVParts
+	registerGroups()
+
+	local model = Instance.new("Model")
+	model.Name = "RV"
+
+	local bodyParts: { BasePart } = {}
+
+	-- Erstellt ein Karosserie-/Innenraumteil an lokaler Position (relativ zum Boden).
+	local function body(name: string, size: Vector3, localCf: CFrame, props: { [string]: any }?): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = spawnCFrame * localCf
+		p.Anchored = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Color = COLORS.exterior
+		p.Material = Enum.Material.SmoothPlastic
+		p.CollisionGroup = BODY_GROUP
+		if props then
+			for k, v in props do
+				(p :: any)[k] = v
+			end
+		end
+		p.Parent = model
+		table.insert(bodyParts, p)
+		return p
+	end
+
+	local function at(x: number, y: number, z: number): CFrame
+		return CFrame.new(x, y, z)
+	end
+
+	-- Fahrgestell / Boden (Wurzelteil, traegt die Masse) ---------------------
+	local chassis = body("Chassis", Vector3.new(W, 1, L), at(0, CHASSIS_Y, 0), {
+		Color = COLORS.floor,
+		Material = Enum.Material.WoodPlanks,
+		CustomPhysicalProperties = PhysicalProperties.new(2, 0.6, 0.1),
+	})
+	model.PrimaryPart = chassis
+
+	-- Ballast tief unten gegen Umkippen
+	body("Ballast", Vector3.new(8, 1, 20), at(0, -1.6, 0), {
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CustomPhysicalProperties = PhysicalProperties.new(8, 0.3, 0),
+	})
+
+	-- Seitenwaende mit Fenstern und Tuer -------------------------------------
+	type Opening = { z0: number, z1: number, kind: "window" | "door" }
+
+	local function sideWall(side: number, openings: { Opening })
+		local x = side * (W / 2 - WALL / 2)
+		table.sort(openings, function(a, b)
+			return a.z0 < b.z0
+		end)
+		local cursor = -L / 2
+		local function solid(z0: number, z1: number)
+			if z1 - z0 > 0.01 then
+				body("Wall", Vector3.new(WALL, H, z1 - z0), at(x, H / 2, (z0 + z1) / 2))
+			end
+		end
+		local door: BasePart? = nil
+		for _, o in openings do
+			solid(cursor, o.z0)
+			local len = o.z1 - o.z0
+			local zc = (o.z0 + o.z1) / 2
+			if o.kind == "window" then
+				body("Wall", Vector3.new(WALL, WINDOW_BOTTOM, len), at(x, WINDOW_BOTTOM / 2, zc))
+				body("Window", Vector3.new(WALL * 0.4, WINDOW_TOP - WINDOW_BOTTOM, len), at(x, (WINDOW_BOTTOM + WINDOW_TOP) / 2, zc), {
+					Color = COLORS.glass,
+					Material = Enum.Material.Glass,
+					Transparency = 0.55,
+					CastShadow = false,
+				})
+				body("Wall", Vector3.new(WALL, H - WINDOW_TOP, len), at(x, (WINDOW_TOP + H) / 2, zc))
+			else
+				door = body("Door", Vector3.new(WALL * 0.8, DOOR_HEIGHT, len), at(x, DOOR_HEIGHT / 2, zc), {
+					Color = COLORS.stripe,
+				})
+				body("Wall", Vector3.new(WALL, H - DOOR_HEIGHT, len), at(x, (DOOR_HEIGHT + H) / 2, zc))
+			end
+			cursor = o.z1
+		end
+		solid(cursor, L / 2)
+		return door
+	end
+
+	-- Links (-X): Fahrerfenster, Sitzecke, Schrankbereich, Schlafzimmer
+	sideWall(-1, {
+		{ z0 = -16, z1 = -12, kind = "window" },
+		{ z0 = -10, z1 = -4, kind = "window" },
+		{ z0 = 11, z1 = 15, kind = "window" },
+	})
+	-- Rechts (+X): Beifahrerfenster, Tuer, Kuechenfenster, Schlafzimmer
+	local door = sideWall(1, {
+		{ z0 = -16, z1 = -12, kind = "window" },
+		{ z0 = -7, z1 = -3, kind = "door" },
+		{ z0 = 0, z1 = 4, kind = "window" },
+		{ z0 = 11, z1 = 15, kind = "window" },
+	})
+	assert(door, "Tuer wurde nicht erzeugt")
+
+	-- Front mit Windschutzscheibe
+	local fz = -L / 2 + WALL / 2
+	body("FrontLower", Vector3.new(W, WINDOW_BOTTOM, WALL), at(0, WINDOW_BOTTOM / 2, fz))
+	body("Windshield", Vector3.new(W - 1, 8 - WINDOW_BOTTOM, WALL * 0.4), at(0, (WINDOW_BOTTOM + 8) / 2, fz), {
+		Color = COLORS.glass,
+		Material = Enum.Material.Glass,
+		Transparency = 0.6,
+		CastShadow = false,
+	})
+	for _, s in { -1, 1 } do
+		body("WindshieldPillar", Vector3.new(0.5, 8 - WINDOW_BOTTOM, WALL), at(s * (W / 2 - 0.25), (WINDOW_BOTTOM + 8) / 2, fz))
+	end
+	body("FrontUpper", Vector3.new(W, H - 8, WALL), at(0, (8 + H) / 2, fz))
+
+	-- Heck mit Fenster
+	local rz = L / 2 - WALL / 2
+	body("RearLower", Vector3.new(W, 4, WALL), at(0, 2, rz))
+	body("RearWindow", Vector3.new(6, 3, WALL * 0.4), at(0, 5.5, rz), {
+		Color = COLORS.glass,
+		Material = Enum.Material.Glass,
+		Transparency = 0.55,
+		CastShadow = false,
+	})
+	for _, s in { -1, 1 } do
+		body("RearSide", Vector3.new((W - 6) / 2, 3, WALL), at(s * (3 + (W - 6) / 4), 5.5, rz))
+	end
+	body("RearUpper", Vector3.new(W, H - 7, WALL), at(0, (7 + H) / 2, rz))
+
+	-- Dach und Zierstreifen
+	body("Roof", Vector3.new(W + 0.4, 0.6, L + 0.4), at(0, H + 0.3, 0), {
+		Color = Color3.fromRGB(190, 185, 170),
+	})
+	for _, s in { -1, 1 } do
+		body("Stripe", Vector3.new(0.1, 0.8, L), at(s * (W / 2 + 0.05), 2.2, 0), {
+			Color = COLORS.stripe,
+			CanCollide = false,
+			CanQuery = false,
+		})
+	end
+
+	-- Fahrerkabine -------------------------------------------------------------
+	body("Dashboard", Vector3.new(W - 1, 3, 2), at(0, 1.5, -15.5), { Color = COLORS.dark })
+
+	local driverSeat = Instance.new("VehicleSeat")
+	driverSeat.Name = "DriverSeat"
+	driverSeat.Size = Vector3.new(2.6, 1, 2.6)
+	driverSeat.CFrame = spawnCFrame * at(-2.8, 1.6, -12.5)
+	driverSeat.Anchored = true
+	driverSeat.Color = COLORS.fabric
+	driverSeat.CollisionGroup = BODY_GROUP
+	driverSeat.MaxSpeed = Config.Vehicle.MaxSpeed
+	driverSeat.HeadsUpDisplay = false
+	driverSeat.Parent = model
+	table.insert(bodyParts, driverSeat)
+	body("DriverSeatBase", Vector3.new(2.6, 1.1, 2.6), at(-2.8, 0.55, -12.5), { Color = COLORS.dark })
+	body("DriverBackrest", Vector3.new(2.6, 3.2, 0.5), at(-2.8, 3.6, -11), { Color = COLORS.fabric })
+
+	local steering = body("SteeringWheel", Vector3.new(0.3, 2, 2), at(-2.8, 3.8, -14.3) * CFrame.Angles(0, math.rad(90), math.rad(-35)), {
+		Shape = Enum.PartType.Cylinder,
+		Color = COLORS.dark,
+		CanCollide = false,
+	})
+	steering.Name = "SteeringWheel"
+
+	local passengerSeats: { Seat } = {}
+	local function seat(name: string, localCf: CFrame, backOffset: number?): Seat
+		local s = Instance.new("Seat")
+		s.Name = name
+		s.Size = Vector3.new(2.6, 1, 2.6)
+		s.CFrame = spawnCFrame * localCf
+		s.Anchored = true
+		s.Color = COLORS.fabric
+		s.CollisionGroup = BODY_GROUP
+		s.Parent = model
+		table.insert(bodyParts, s)
+		table.insert(passengerSeats, s)
+		body(name .. "Base", Vector3.new(2.6, 1.1, 2.6), localCf * CFrame.new(0, -1.05, 0), { Color = COLORS.dark })
+		if backOffset then
+			body(name .. "Back", Vector3.new(2.6, 3.2, 0.5), localCf * CFrame.new(0, 2, backOffset), { Color = COLORS.fabric })
+		end
+		return s
+	end
+
+	-- Beifahrersitz
+	seat("PassengerSeat", at(2.8, 1.6, -12.5), 1.5)
+
+	-- Sitzecke links: zwei Baenke mit Tisch dazwischen
+	seat("BenchFront", at(-4, 1.6, -9.5) * CFrame.Angles(0, math.pi, 0), 1.5)
+	seat("BenchBack", at(-4, 1.6, -4), 1.5)
+	body("Table", Vector3.new(3, 0.3, 2.6), at(-4, 3.2, -6.75), { Color = COLORS.wood, Material = Enum.Material.Wood })
+	body("TableLeg", Vector3.new(0.4, 3, 0.4), at(-4, 1.5, -6.75), { Color = COLORS.metal })
+
+	-- Kueche rechts hinter der Tuer
+	body("KitchenCounter", Vector3.new(2.6, 3.6, 6), at(W / 2 - WALL - 1.3, 1.8, 2), {
+		Color = COLORS.wood,
+		Material = Enum.Material.Wood,
+	})
+	body("Stove", Vector3.new(2, 0.1, 2), at(W / 2 - WALL - 1.3, 3.65, 3.5), { Color = COLORS.dark, CanCollide = false })
+	body("Sink", Vector3.new(1.8, 0.1, 1.8), at(W / 2 - WALL - 1.3, 3.65, 0.6), { Color = COLORS.metal, CanCollide = false })
+	local fridge = body("Fridge", Vector3.new(2.6, 7, 2.6), at(W / 2 - WALL - 1.3, 3.5, 6.6), {
+		Color = Color3.fromRGB(225, 225, 220),
+		Material = Enum.Material.Metal,
+	})
+	fridge.Name = "Fridge"
+
+	-- Schraenke links (Stauraum)
+	body("CabinetLow", Vector3.new(2.4, 3.6, 7), at(-(W / 2 - WALL - 1.2), 1.8, 4.5), {
+		Color = COLORS.wood,
+		Material = Enum.Material.Wood,
+	})
+	body("CabinetHighLeft", Vector3.new(2, 2, 7), at(-(W / 2 - WALL - 1), H - 1, 4.5), {
+		Color = COLORS.wood,
+		Material = Enum.Material.Wood,
+	})
+	body("CabinetHighRight", Vector3.new(2, 2, 6), at(W / 2 - WALL - 1, H - 1, 2), {
+		Color = COLORS.wood,
+		Material = Enum.Material.Wood,
+	})
+
+	-- Trennwand zum Schlafbereich mit Durchgang
+	local pz = 9
+	local gap = 3.4
+	local sideLen = (W - 2 * WALL - gap) / 2
+	for _, s in { -1, 1 } do
+		body("Partition", Vector3.new(sideLen, H, 0.4), at(s * (gap / 2 + sideLen / 2), H / 2, pz), {
+			Color = COLORS.wood,
+			Material = Enum.Material.Wood,
+		})
+	end
+	body("PartitionTop", Vector3.new(gap, H - DOOR_HEIGHT, 0.4), at(0, (DOOR_HEIGHT + H) / 2, pz), {
+		Color = COLORS.wood,
+		Material = Enum.Material.Wood,
+	})
+
+	-- Betten im Heck
+	body("Bed", Vector3.new(W - 2 * WALL, 2.4, 6), at(0, 1.2, 13.5), { Color = COLORS.wood, Material = Enum.Material.Wood })
+	body("Mattress", Vector3.new(W - 2 * WALL - 0.4, 0.8, 5.6), at(0, 2.8, 13.5), {
+		Color = Color3.fromRGB(170, 160, 150),
+		Material = Enum.Material.Fabric,
+	})
+	for _, s in { -2.6, 2.6 } do
+		body("Pillow", Vector3.new(2.2, 0.5, 1.2), at(s, 3.45, 15.8), {
+			Color = Color3.fromRGB(200, 195, 185),
+			Material = Enum.Material.Fabric,
+			CanCollide = false,
+		})
+	end
+
+	-- Einstiegsstufen vor der Tuer (aussen)
+	local doorZ = -5
+	for i, topY in { -1.4, -2.8, -4.2 } do
+		body("Step", Vector3.new(0.9, 0.4, 3.6), at(W / 2 + 0.45 + 0.9 * (i - 1), topY - 0.2, doorZ), {
+			Color = COLORS.metal,
+			Material = Enum.Material.DiamondPlate,
+		})
+	end
+	local doorExit = Instance.new("Attachment")
+	doorExit.Name = "DoorExit"
+	doorExit.Position = onChassis(Vector3.new(W / 2 + 5, -2.5, doorZ))
+	doorExit.Parent = chassis
+
+	-- Licht -------------------------------------------------------------------
+	local lights: { Light } = {}
+	for _, s in { -1, 1 } do
+		local head = body("Headlight", Vector3.new(1.6, 1, 0.3), at(s * 4.4, 1.5, -L / 2 - 0.15), {
+			Color = Color3.fromRGB(255, 245, 220),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+		local spot = Instance.new("SpotLight")
+		spot.Face = Enum.NormalId.Front -- zeigt nach -Z (nach vorne)
+		spot.Angle = 50
+		spot.Range = 60
+		spot.Brightness = 3
+		spot.Shadows = true
+		spot.Color = Color3.fromRGB(255, 240, 210)
+		spot.Parent = head
+		table.insert(lights, spot)
+
+		body("Taillight", Vector3.new(1.2, 1, 0.3), at(s * 4.8, 2, L / 2 + 0.15), {
+			Color = Color3.fromRGB(160, 20, 20),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+	end
+	for _, z in { -8, 3, 13 } do
+		local panel = body("CeilingLight", Vector3.new(2, 0.15, 2), at(0, H - 0.1, z), {
+			Color = Color3.fromRGB(255, 220, 170),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+		local pl = Instance.new("PointLight")
+		pl.Range = 14
+		pl.Brightness = 0.9
+		pl.Color = Color3.fromRGB(255, 210, 160)
+		pl.Shadows = true
+		pl.Parent = panel
+		table.insert(lights, pl)
+	end
+
+	-- Alles ausser Fahrgestell und Ballast masselos, damit der Schwerpunkt unten bleibt.
+	for _, p in bodyParts do
+		if p ~= chassis and p.Name ~= "Ballast" then
+			p.Massless = true
+		end
+		if p ~= chassis then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = chassis
+			weld.Part1 = p
+			weld.Parent = p
+		end
+	end
+
+	-- Federung und Raeder ------------------------------------------------------
+	local wheels: { WheelInfo } = {}
+	local wheelProps = PhysicalProperties.new(1.5, 1.3, 0.05, 10, 1)
+	local helperProps = PhysicalProperties.new(0.5, 0.3, 0)
+
+	local function makeWheel(x: number, z: number, front: boolean)
+		local center = Vector3.new(x, WHEEL_Y, z)
+
+		-- Federbein: bewegt sich nur senkrecht zum Fahrgestell
+		local strut = Instance.new("Part")
+		strut.Name = "Strut"
+		strut.Size = Vector3.new(0.6, 0.6, 0.6)
+		strut.CFrame = spawnCFrame * CFrame.new(center)
+		strut.Transparency = 1
+		strut.CanCollide = false
+		strut.CanQuery = false
+		strut.CanTouch = false
+		strut.Anchored = true
+		strut.CustomPhysicalProperties = helperProps
+		strut.Parent = model
+
+		local cSlide = Instance.new("Attachment")
+		cSlide.Name = "SuspensionChassis"
+		cSlide.CFrame = verticalAxis(onChassis(center))
+		cSlide.Parent = chassis
+		local sSlide = Instance.new("Attachment")
+		sSlide.Name = "SuspensionStrut"
+		sSlide.CFrame = verticalAxis(Vector3.zero)
+		sSlide.Parent = strut
+
+		local prism = Instance.new("PrismaticConstraint")
+		prism.Attachment0 = cSlide
+		prism.Attachment1 = sSlide
+		prism.LimitsEnabled = true
+		prism.LowerLimit = -Config.Vehicle.SuspensionTravel
+		prism.UpperLimit = Config.Vehicle.SuspensionTravel
+		prism.Parent = strut
+
+		local cSpring = Instance.new("Attachment")
+		cSpring.Name = "SpringTop"
+		cSpring.Position = onChassis(center + Vector3.new(0, SPRING_LENGTH, 0))
+		cSpring.Parent = chassis
+		local sSpring = Instance.new("Attachment")
+		sSpring.Name = "SpringBottom"
+		sSpring.Parent = strut
+		local spring = Instance.new("SpringConstraint")
+		spring.Attachment0 = cSpring
+		spring.Attachment1 = sSpring
+		spring.Visible = false
+		spring.Parent = strut
+
+		-- Achstraeger: bei Vorderraedern zusaetzlich drehbar (Lenkung)
+		local hub: BasePart = strut
+		local steer: HingeConstraint? = nil
+		if front then
+			local knuckle = strut:Clone()
+			knuckle.Name = "Knuckle"
+			knuckle:ClearAllChildren()
+			knuckle.Parent = model
+			local a0 = Instance.new("Attachment")
+			a0.Name = "SteerStrut"
+			a0.CFrame = verticalAxis(Vector3.zero)
+			a0.Parent = strut
+			local a1 = Instance.new("Attachment")
+			a1.Name = "SteerKnuckle"
+			a1.CFrame = verticalAxis(Vector3.zero)
+			a1.Parent = knuckle
+			local hinge = Instance.new("HingeConstraint")
+			hinge.ActuatorType = Enum.ActuatorType.Servo
+			hinge.Attachment0 = a0
+			hinge.Attachment1 = a1
+			hinge.AngularSpeed = Config.Vehicle.SteerSpeed
+			hinge.LimitsEnabled = true
+			hinge.LowerAngle = -Config.Vehicle.MaxSteerAngle
+			hinge.UpperAngle = Config.Vehicle.MaxSteerAngle
+			hinge.Parent = knuckle
+			steer = hinge
+			hub = knuckle
+		end
+
+		local wheel = Instance.new("Part")
+		wheel.Name = if front then "WheelFront" else "WheelRear"
+		wheel.Shape = Enum.PartType.Cylinder -- Zylinderachse = lokale X-Achse
+		wheel.Size = Vector3.new(WHEEL_WIDTH, R * 2, R * 2)
+		wheel.CFrame = spawnCFrame * CFrame.new(center)
+		wheel.Color = COLORS.dark
+		wheel.Material = Enum.Material.Rubber
+		wheel.CustomPhysicalProperties = wheelProps
+		wheel.CollisionGroup = WHEEL_GROUP
+		wheel.Anchored = true
+		wheel.Parent = model
+
+		local hubAtt = Instance.new("Attachment")
+		hubAtt.Name = "AxleHub"
+		hubAtt.Parent = hub
+		local wheelAtt = Instance.new("Attachment")
+		wheelAtt.Name = "AxleWheel"
+		wheelAtt.Parent = wheel
+		local axle = Instance.new("HingeConstraint")
+		axle.Attachment0 = hubAtt
+		axle.Attachment1 = wheelAtt
+		axle.ActuatorType = if front then Enum.ActuatorType.None else Enum.ActuatorType.Motor
+		axle.Parent = wheel
+
+		table.insert(wheels, {
+			wheel = wheel,
+			strut = strut,
+			spring = spring,
+			axle = axle,
+			steer = steer,
+			driven = not front,
+		})
+	end
+
+	makeWheel(-WHEEL_X, FRONT_AXLE_Z, true)
+	makeWheel(WHEEL_X, FRONT_AXLE_Z, true)
+	makeWheel(-WHEEL_X, REAR_AXLE_Z, false)
+	makeWheel(WHEEL_X, REAR_AXLE_Z, false)
+
+	return {
+		model = model,
+		chassis = chassis,
+		driverSeat = driverSeat,
+		passengerSeats = passengerSeats,
+		door = door :: BasePart,
+		doorExit = doorExit,
+		wheels = wheels,
+		lights = lights,
+	}
+end
+
+-- Federn passend zur Masse einstellen (nach dem Einfuegen in Workspace).
+-- Wird aus der Masse berechnet, damit Aenderungen am Modell die Federung
+-- nicht kaputt machen. Zusatzfaktor fuer bis zu 4 Spieler + Passagier.
+function RVBuilder.tuneSuspension(rv: RVParts)
+	local total = 0
+	for _, d in rv.model:GetDescendants() do
+		if d:IsA("BasePart") and not d.Massless then
+			total += d:GetMass()
+		end
+	end
+	local loadFactor = 1.25
+	local perWheel = total * workspace.Gravity * loadFactor / #rv.wheels
+	local sag = Config.Vehicle.SuspensionSag
+	local stiffness = perWheel / sag
+	local wheelMass = total / #rv.wheels
+	local damping = 2 * 0.6 * math.sqrt(stiffness * wheelMass) -- leicht unterkritisch gedaempft
+	for _, w in rv.wheels do
+		w.spring.Stiffness = stiffness
+		w.spring.Damping = damping
+		-- Gleichgewicht genau in der gebauten Lage
+		w.spring.FreeLength = SPRING_LENGTH + sag
+		if w.driven then
+			-- Zwei angetriebene Raeder -> zusammen ca. 0.4 g Beschleunigung
+			w.axle.MotorMaxTorque = total * workspace.Gravity * R * 0.2
+			w.axle.MotorMaxAcceleration = math.huge
+			w.axle:SetAttribute("BaseTorque", w.axle.MotorMaxTorque)
+		end
+		if w.steer then
+			w.steer.ServoMaxTorque = total * workspace.Gravity * 2
+		end
+	end
+	return total
+end
+
+RVBuilder.WHEEL_RADIUS = R
+RVBuilder.GROUND_TO_FLOOR = -(WHEEL_Y - R) -- Hoehe Bodenoberkante ueber Strasse
+
+return RVBuilder

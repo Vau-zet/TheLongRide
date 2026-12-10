@@ -1,0 +1,93 @@
+--!strict
+-- Gemeinsamer Zustand der Reisegruppe (Geld, Benzin, Strecke, Rundenstatus).
+-- Nur der Server schreibt. Clients lesen die Attribute am Ordner
+-- ReplicatedStorage.GameState (Attribute werden automatisch repliziert).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+export type RoundState = "Waiting" | "Playing" | "GameOver"
+
+local GameState = {}
+
+local folder: Folder
+
+function GameState.init()
+	folder = Instance.new("Folder")
+	folder.Name = "GameState"
+	folder.Parent = ReplicatedStorage
+	folder:SetAttribute("RoundState", "Waiting")
+	folder:SetAttribute("RoundNumber", 0)
+	GameState.resetForNewRound()
+end
+
+function GameState.resetForNewRound()
+	folder:SetAttribute("Money", Config.StartMoney)
+	folder:SetAttribute("Fuel", Config.StartFuel)
+	folder:SetAttribute("FuelMax", Config.FuelMax)
+	folder:SetAttribute("Distance", 0)
+end
+
+function GameState.getRoundState(): RoundState
+	return folder:GetAttribute("RoundState") :: RoundState
+end
+
+function GameState.setRoundState(state: RoundState)
+	folder:SetAttribute("RoundState", state)
+	if state == "Playing" then
+		folder:SetAttribute("RoundNumber", (folder:GetAttribute("RoundNumber") :: number) + 1)
+	end
+end
+
+-- Geld --------------------------------------------------------------------
+
+function GameState.getMoney(): number
+	return folder:GetAttribute("Money") :: number
+end
+
+function GameState.addMoney(amount: number)
+	assert(amount >= 0, "addMoney erwartet einen positiven Betrag")
+	folder:SetAttribute("Money", GameState.getMoney() + math.floor(amount))
+end
+
+-- Zieht Geld ab, wenn genug da ist. Gibt true zurueck bei Erfolg.
+function GameState.trySpend(amount: number): boolean
+	amount = math.floor(amount)
+	local money = GameState.getMoney()
+	if amount < 0 or money < amount then
+		return false
+	end
+	folder:SetAttribute("Money", money - amount)
+	return true
+end
+
+-- Nimmt bis zu `amount` weg (z. B. Diebstahl). Gibt den echten Betrag zurueck.
+function GameState.takeMoney(amount: number): number
+	local money = GameState.getMoney()
+	local taken = math.clamp(math.floor(amount), 0, money)
+	folder:SetAttribute("Money", money - taken)
+	return taken
+end
+
+-- Benzin --------------------------------------------------------------------
+
+function GameState.getFuel(): number
+	return folder:GetAttribute("Fuel") :: number
+end
+
+function GameState.setFuel(value: number)
+	folder:SetAttribute("Fuel", math.clamp(value, 0, Config.FuelMax))
+end
+
+-- Strecke --------------------------------------------------------------------
+
+function GameState.getDistance(): number
+	return folder:GetAttribute("Distance") :: number
+end
+
+function GameState.addDistance(studs: number)
+	folder:SetAttribute("Distance", GameState.getDistance() + studs)
+end
+
+return GameState

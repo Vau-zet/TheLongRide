@@ -1,0 +1,101 @@
+# Game-Design-Dokument: The Long Ride (Arbeitstitel „Horror Roadtrip“)
+
+Stand: Phase 1 (Planung) und Beginn von Phase 2 (spielbarer Kern).
+
+## 1. Kurzbeschreibung
+
+Kooperatives Horror-Survival-Roadtrip-Spiel für 1 bis 4 Spieler in Roblox.
+Die Gruppe reist in einem alten, begehbaren Wohnmobil durch eine
+zusammenhängende, unheimliche Welt. Unterwegs stehen Fremde am Straßenrand.
+
+**Kernfrage:** Wen lassen wir in unser Wohnmobil, und wem vertrauen wir nicht?
+
+Ziel einer Runde: so lange wie möglich überleben und so weit wie möglich
+reisen. Ein festes Reiseziel oder Ende ist bewusst **noch nicht** festgelegt
+(siehe Abschnitt 9).
+
+## 2. Spielablauf einer Runde
+
+1. Alle Spieler erscheinen am Startplatz neben dem Wohnmobil.
+2. Ein Spieler setzt sich ans Steuer, die anderen steigen ein oder laufen mit.
+3. Unterwegs: Fremde ansprechen und entscheiden (mitnehmen / stehen lassen).
+4. Mit dem verdienten Geld tanken und später Vorräte und Ersatzteile kaufen.
+5. Ereignisse und gefährliche Passagiere bedrohen die Gruppe.
+6. Stirbt ein Spieler, schaut er den anderen zu (keine Wiederbelebung).
+7. Sind alle tot: Game Over mit Statistik, danach gemeinsam neue Runde.
+
+## 3. Rollen (spontan, nicht fest)
+
+| Rolle | Tätigkeit |
+| --- | --- |
+| Fahrer | Fährt, entscheidet über Anhalten |
+| Beifahrer / Navigator | Hält Ausschau, liest Schilder |
+| Versorger | Verwaltet Vorräte, kauft ein (ab Phase 3) |
+| Mechaniker | Repariert Reifen und Motor (ab Phase 3) |
+
+## 4. Wohnmobil
+
+Echtes, begehbares Physik-Fahrzeug: Fahrerkabine mit Lenkrad und
+Armaturenbrett, Beifahrersitz, Sitzecke mit Tisch, Küche, Kühlschrank,
+Schränke, Trennwand, Doppelbett, Fenster, Seitentür mit Stufen, Scheinwerfer
+und Innenlicht.
+
+Mechaniken nach Phasen:
+
+| Mechanik | Phase | Stand |
+| --- | --- | --- |
+| Fahren, Lenken, Federung, Räder | 2 | Umgesetzt (ungetestet) |
+| Tür öffnen/schließen | 2 | Umgesetzt (ungetestet) |
+| Benzinverbrauch, Tankanzeige, Tanken | 2/3 | Umgesetzt (ungetestet) |
+| Licht (Scheinwerfer, Innenlicht) | 2 | Immer an, Schalter fehlt |
+| Motorzustand, Schäden, optische Schäden | 3 | Offen |
+| Reifenschaden, Reifenwechsel | 3 | Offen |
+| Fenster öffnen | 3 | Offen |
+| Stauraum für Gegenstände | 3 | Offen |
+| Verbesserungen | später | Offen |
+
+## 5. Passagiere
+
+Typ wird pro Begegnung zufällig gewählt, nur der Server kennt ihn.
+Spieler bekommen nur Sätze, Aussehen und Verhalten als Hinweise.
+
+| Typ | Verhalten | Hinweise | Stand |
+| --- | --- | --- | --- |
+| Freundlich | Zahlt bei Ankunft (40 $) | Normal, dankbar | Umgesetzt |
+| Verdächtig | Zahlt wenig (25 $) oder stiehlt Geld (50 %) | Fragt nach Geld, starrt, merkwürdige Fragen | Umgesetzt |
+| Gefährlich | Vorwarnung nach ca. 35 s, Angriff 15 s später | Kein Gepäck, „braucht keins mehr“, oft blass | Umgesetzt |
+| Hilfsbedürftig | Braucht Essen, Wasser, Schutz | – | Offen (Phase 3) |
+| Übernatürlich | Getarnt, verändert sich | – | Offen (Phase 4) |
+
+**Fairness-Regel:** Jede Gefahr hat eine Vorwarnung und eine Reaktionsmöglichkeit.
+Gefährliche Passagiere können vor und während des Angriffs rausgeworfen werden
+(Taste F gedrückt halten). Normale Passagiere nur bei stehendem Fahrzeug.
+
+## 6. Geld und Überleben
+
+- Gemeinsame Kasse, Start: 50 $. Nur der Server ändert sie.
+- Einnahmen: Passagiere. Ausgaben: Benzin (1 $/Liter), später Essen, Teile, Medizin.
+- Bedürfnisse (Phase 3): Hunger, Durst, Müdigkeit. Schlafen im Bett ist eine
+  bewusste Entscheidung; nachts und an unsicheren Rastplätzen können
+  Ereignisse auftreten.
+
+## 7. Tod und Game Over
+
+- Jeder Spieler kann sterben. Keine Wiederbelebung in derselben Runde.
+- Tote Spieler schauen lebenden Mitreisenden zu.
+- Erst wenn alle tot sind, endet die Runde für alle.
+- Neue Runde startet, wenn alle anwesenden Spieler „bereit“ sind.
+- Wer während einer laufenden Runde beitritt, steigt lebend ein.
+
+## 8. Perspektive
+
+Wechsel zwischen Ego- und Third-Person jederzeit (Taste V oder Button unten rechts).
+Third Person mit kurzem Zoom (6 bis 12 Studs), Roblox-Kamera-Kollision zieht die
+Kamera vor Wände.
+
+## 9. Offene Konzeptfragen (nicht eigenmächtig entscheiden)
+
+- Gibt es ein Reiseziel / Ende? Vorschläge: „Die Küste“, ein Leuchtturm, oder
+  endlos mit Highscore. Entscheidung durch das Team.
+- Sollen Spieler Waffen oder nur Werkzeuge haben? (Bisher: keine Waffen.)
+- Fortschritt zwischen Runden speichern (Freischaltungen) oder nicht?

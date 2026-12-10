@@ -1,0 +1,112 @@
+--!strict
+-- Anzeige: Geld, Benzin, Tempo, Strecke, lebende Mitreisende.
+-- Liest nur Attribute, die der Server setzt (ReplicatedStorage.GameState).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Ui = require(script.Parent.Ui)
+
+local Hud = {}
+
+local state: Folder
+local moneyLabel: TextLabel
+local fuelLabel: TextLabel
+local fuelFill: Frame
+local speedLabel: TextLabel
+local distLabel: TextLabel
+local aliveLabel: TextLabel
+local root: Frame
+
+local function num(name: string): number
+	return (state:GetAttribute(name) :: number?) or 0
+end
+
+local function refresh()
+	moneyLabel.Text = string.format("Geld: %d $", num("Money"))
+	local fuel, maxFuel = num("Fuel"), math.max(num("FuelMax"), 1)
+	fuelLabel.Text = string.format("Benzin: %d / %d L", math.floor(fuel + 0.5), maxFuel)
+	fuelFill.Size = UDim2.fromScale(math.clamp(fuel / maxFuel, 0, 1), 1)
+	fuelFill.BackgroundColor3 = if fuel / maxFuel < 0.2 then Color3.fromRGB(190, 50, 40) else Color3.fromRGB(200, 160, 60)
+	-- 1 Stud ~ 0.28 m
+	distLabel.Text = string.format("Strecke: %.1f km", num("Distance") * 0.28 / 1000)
+	local alive, total = 0, 0
+	for _, p in Players:GetPlayers() do
+		total += 1
+		if p:GetAttribute("Alive") then
+			alive += 1
+		end
+	end
+	aliveLabel.Text = string.format("Am Leben: %d / %d", alive, total)
+	root.Visible = state:GetAttribute("RoundState") == "Playing"
+end
+
+function Hud.init()
+	state = ReplicatedStorage:WaitForChild("GameState") :: Folder
+	local gui = Ui.gui :: ScreenGui
+
+	root = Ui.panel(gui, UDim2.new(0, 260, 0, 170), UDim2.new(0, 12, 0, 12))
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 4)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = root
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = root
+
+	local rowSize = UDim2.new(1, 0, 0, 24)
+	moneyLabel = Ui.label(root, "", rowSize, UDim2.new())
+	moneyLabel.LayoutOrder = 1
+	fuelLabel = Ui.label(root, "", rowSize, UDim2.new())
+	fuelLabel.LayoutOrder = 2
+
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(1, 0, 0, 10)
+	bar.BackgroundColor3 = Color3.fromRGB(40, 38, 35)
+	bar.BorderSizePixel = 0
+	bar.LayoutOrder = 3
+	bar.Parent = root
+	fuelFill = Instance.new("Frame")
+	fuelFill.BorderSizePixel = 0
+	fuelFill.Parent = bar
+
+	speedLabel = Ui.label(root, "", rowSize, UDim2.new())
+	speedLabel.LayoutOrder = 4
+	distLabel = Ui.label(root, "", rowSize, UDim2.new())
+	distLabel.LayoutOrder = 5
+	aliveLabel = Ui.label(root, "", rowSize, UDim2.new())
+	aliveLabel.LayoutOrder = 6
+
+	state.AttributeChanged:Connect(refresh)
+	Players.PlayerAdded:Connect(function(p)
+		p:GetAttributeChangedSignal("Alive"):Connect(refresh)
+		refresh()
+	end)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(refresh)
+	end)
+	for _, p in Players:GetPlayers() do
+		p:GetAttributeChangedSignal("Alive"):Connect(refresh)
+	end
+	refresh()
+end
+
+function Hud.start()
+	-- Tacho: aus der Geschwindigkeit des Fahrgestells (rein optisch)
+	RunService.RenderStepped:Connect(function()
+		local rv = Workspace:FindFirstChild("RV")
+		local chassis = rv and rv:FindFirstChild("Chassis") :: BasePart?
+		if chassis then
+			local studsPerSec = chassis.AssemblyLinearVelocity:Dot(chassis.CFrame.LookVector)
+			speedLabel.Text = string.format("Tempo: %d km/h", math.floor(math.abs(studsPerSec) * 0.28 * 3.6 + 0.5))
+		else
+			speedLabel.Text = "Tempo: -"
+		end
+	end)
+end
+
+return Hud
