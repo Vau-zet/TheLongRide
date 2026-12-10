@@ -6,7 +6,7 @@
 local Systems = script:WaitForChild("Systems")
 
 -- Feste Reihenfolge, damit der Start nachvollziehbar bleibt.
-local ORDER = { "GameState", "World", "Atmosphere", "Vehicle", "Passengers", "Round" }
+local ORDER = { "GameState", "World", "Atmosphere", "Vehicle", "Passengers", "Npcs", "Round" }
 
 local loaded: { { name: string, mod: any } } = {}
 for _, name in ORDER do

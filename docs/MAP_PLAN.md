@@ -54,10 +54,16 @@ Bild, und Nebel und Farben blenden in 6 Sekunden um.
 | --- | --- | --- |
 | Startplatz | 0 bis +80 | Spawn, Schotterplatz, Laterne, Wegweiser, Wohnmobil |
 | Bushaltestelle | −500 | Begegnung 1 |
-| Rastplatz „Am Forst“ | −1200 | Tankstelle, Laden (Kulisse), Begegnung 2 |
-| Autopanne | −2600 | Auto mit offener Haube und Warnblinker, Begegnung 3 |
-| Verlassene Tankstelle | −3800 | Tanken möglich, flackerndes Licht, vernagelter Laden, Begegnung 4 |
-| Autowrack | −4600 | Ausgebranntes Auto mit Rauch, Begegnung 5 |
+| Rastplatz „Am Forst“ | −1200 | Tankstelle, Tankwart, Laden (Kulisse), Begegnung |
+| Werkstatt Brandt | −1750 | Mechaniker, Reservekanister kaufen, Begegnung |
+| Herbst-Tankstelle | −2250 | Tankstelle, Tankwart, Begegnung |
+| Autopanne | −2600 | Auto mit offener Haube und Warnblinker, Begegnung |
+| Zeltplatz „Moorblick“ | −3300 | Zelt, Lagerfeuer (flackert), alter Wohnwagen, Begegnung |
+| Verlassene Tankstelle | −3800 | Tanken möglich, flackerndes Licht, blasser alter Tankwart, Begegnung |
+| Verlassene Werkstatt | −4250 | Kaputte Werkstatt, Geister-Mechaniker, klingelnde Telefonzelle |
+| Autowrack | −4600 | Ausgebranntes Auto mit Rauch, Begegnung |
+| Hochsitz | −5300 | Jägerstand am Waldrand, Begegnung |
+| Stromleitung | ganze Strecke | Holzmasten alle 160 Studs links der Straße mit Leitungen |
 | Straßensperre | −6000 | Ende des Abschnitts |
 
 Vegetation: etwa 1 900 Objekte mit festem Zufallswert (jede Runde gleich).

@@ -8,6 +8,7 @@
 -- Alle Masse in Studs. Das spaetere Studio-/Blender-Modell kann diesen Builder
 -- ersetzen, solange es dieselben Namen liefert (siehe RVParts-Typ unten).
 
+local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -366,6 +367,70 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 	doorExit.Position = onChassis(Vector3.new(W / 2 + 5, -2.5, doorZ))
 	doorExit.Parent = chassis
 
+	-- Tuerkamera ------------------------------------------------------------------
+	-- Aussen ueber der Tuer, schaut schraeg nach vorn auf den Strassenrand. Das Bild
+	-- erscheint auf zwei Monitoren (neben der Tuer und am Armaturenbrett), siehe
+	-- client/Controllers/DoorCam. Teile mit KeepVisible bleiben auch mit dem
+	-- Blender-Modell sichtbar.
+	local keep = { CanCollide = false, CanQuery = false, CanTouch = false, Massless = true }
+	local function keepPart(name: string, size: Vector3, cf: CFrame, props: { [string]: any }): Part
+		local merged = table.clone(keep)
+		for k, v in props do
+			merged[k] = v
+		end
+		local p = body(name, size, cf, merged)
+		p:SetAttribute("KeepVisible", true)
+		return p
+	end
+	local camPos = Vector3.new(W / 2 + 0.75, DOOR_HEIGHT + 0.8, doorZ + 2.8)
+	local camTarget = Vector3.new(W / 2 + 16, -2.5, doorZ - 4)
+	keepPart("DoorCamArm", Vector3.new(0.9, 0.2, 0.2), at(W / 2 + 0.3, DOOR_HEIGHT + 0.8, doorZ + 2.8), { Color = COLORS.dark })
+	local camLook = CFrame.lookAt(camPos, camTarget)
+	keepPart("DoorCamHousing", Vector3.new(0.6, 0.6, 1.1), camLook, { Color = Color3.fromRGB(210, 210, 205) })
+	local lens = keepPart("DoorCamLens", Vector3.new(0.35, 0.35, 0.1), camLook * CFrame.new(0, 0, -0.58), {
+		Color = Color3.fromRGB(15, 15, 18),
+		Material = Enum.Material.Glass,
+	})
+	CollectionService:AddTag(lens, "DoorCamLens")
+	keepPart("DoorCamLed", Vector3.new(0.1, 0.1, 0.05), camLook * CFrame.new(0.2, 0.2, -0.56), {
+		Color = Color3.fromRGB(255, 30, 30),
+		Material = Enum.Material.Neon,
+	})
+
+	local function monitor(name: string, cf: CFrame, size: Vector2)
+		keepPart(name .. "Frame", Vector3.new(size.X + 0.25, size.Y + 0.25, 0.2), cf * CFrame.new(0, 0, 0.06), {
+			Color = Color3.fromRGB(25, 25, 27),
+		})
+		local screen = keepPart(name, Vector3.new(size.X, size.Y, 0.1), cf, {
+			Color = Color3.fromRGB(5, 8, 6),
+			Material = Enum.Material.SmoothPlastic,
+		})
+		-- Vorderseite (-Z des Teils) zeigt in den Raum
+		CollectionService:AddTag(screen, "DoorCamScreen")
+		return screen
+	end
+	-- an der Wand zwischen Tuer und Kuechenfenster, Blick nach innen (-X)
+	monitor("DoorCamScreen", at(W / 2 - WALL - 0.12, 5.6, -1.5) * CFrame.Angles(0, math.rad(90), 0), Vector2.new(2.5, 1.8))
+	-- auf dem Armaturenbrett, zum Fahrer gedreht
+	monitor("DashCamScreen", at(1.0, 3.75, -15.0) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(math.rad(-12), 0, 0), Vector2.new(1.7, 1.15))
+	-- Zettel neben dem Monitor
+	local note = keepPart("CamNote", Vector3.new(0.9, 0.9, 0.03), at(W / 2 - WALL - 0.04, 6.1, 0.2) * CFrame.Angles(0, math.rad(90), math.rad(4)), {
+		Color = Color3.fromRGB(240, 225, 120),
+	})
+	local noteGui = Instance.new("SurfaceGui")
+	noteGui.Face = Enum.NormalId.Front
+	noteGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	noteGui.PixelsPerStud = 120
+	noteGui.Parent = note
+	local noteText = Instance.new("TextLabel")
+	noteText.Size = UDim2.fromScale(1, 1)
+	noteText.BackgroundTransparency = 1
+	noteText.TextScaled = true
+	noteText.Font = Enum.Font.PermanentMarker
+	noteText.TextColor3 = Color3.fromRGB(40, 30, 30)
+	noteText.Text = "ERST KAMERA, DANN TUER!\nSieht er da anders aus\nals im Fenster: NICHT\nreinlassen."
+	noteText.Parent = noteGui
+
 	-- Licht -------------------------------------------------------------------
 	local lights: { Light } = {}
 	local headlights: { SpotLight } = {}
@@ -691,7 +756,7 @@ function RVBuilder.attachVisual(rv: RVParts): boolean
 
 	-- Greybox unsichtbar machen (Kollision bleibt)
 	for _, d in rv.model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and not d:GetAttribute("KeepVisible") then
 			d.Transparency = 1
 		end
 	end

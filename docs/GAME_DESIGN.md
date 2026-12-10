@@ -61,13 +61,32 @@ Mechaniken nach Phasen:
 Typ wird pro Begegnung zufällig gewählt, nur der Server kennt ihn.
 Spieler bekommen nur Sätze, Aussehen und Verhalten als Hinweise.
 
-| Typ | Verhalten | Hinweise | Stand |
+| Figur | Art | Verhalten | Hinweise |
 | --- | --- | --- | --- |
-| Freundlich | Zahlt bei Ankunft (40 $) | Normal, dankbar | Umgesetzt |
-| Verdächtig | Zahlt wenig (25 $) oder stiehlt Geld (50 %) | Fragt nach Geld, starrt, merkwürdige Fragen | Umgesetzt |
-| Gefährlich | Vorwarnung nach ca. 35 s, Angriff 15 s später | Kein Gepäck, „braucht keins mehr“, oft blass | Umgesetzt |
+| Anhalter (Mara, Jonas …) | Gut | Zahlt 40 $ bei Ankunft | Rucksack, dankbar |
+| Mechanikerin/Mechaniker | Gut | Füllt beim Aussteigen 20 Liter nach | Mütze, redet über den Motor |
+| Sanitäterin/Sanitäter | Gut | Heilt alle im Wohnmobil (alle 20 s +20) | Fragt nach Verletzten |
+| Förster | Gut | Zahlt 60 $, erklärt die Kamera-Regel | Weiß viel über den Wald |
+| Mann im Mantel | Zwielichtig | Zahlt 25 $ oder stiehlt Geld (50 %) | Fragt nach Geld |
+| Schmuggler | Zwielichtig | Zahlt 60 $ oder klaut 15 Liter Sprit (60 %) | Hat es eilig, fragt nach dem Tank |
+| Wanderer | Böse | Vorwarnung nach 35 s, Angriff 15 s später | Kein Gepäck, oft blass; Kamera: Arm fehlt, Augen leuchten oder Kopf verkehrt |
+| Nachbarin/Nachbar | Böse | Vorwarnung nach 25 s | „Kennt“ euch angeblich; Kamera: schwarzer Schatten, schwebt oder zu lange Arme |
+| Doppelgänger | Böse | Vorwarnung nach 40 s | Sieht aus und redet wie ein Anhalter; Kamera: kein Kopf, Grinsen oder ein ganz anderer Mensch |
 | Hilfsbedürftig | Braucht Essen, Wasser, Schutz | – | Offen (Phase 3) |
 | Übernatürlich | Getarnt, verändert sich | – | Offen (Phase 4) |
+
+**Türkamera (wichtigste Erkennung):** Über der Tür des Wohnmobils hängt eine
+Kamera. Ihr Bild sieht man auf zwei Monitoren (neben der Tür und am Armaturenbrett).
+Menschen sehen auf der Kamera genauso aus wie durchs Fenster. Böse Wesen meist nicht
+(in 90 % der Fälle, der Doppelgänger immer). Wer vergleicht, erkennt sie, bevor er die
+Tür aufmacht. Das Bild rauscht und hat Störstreifen, damit man genau hinsehen muss.
+Ein Zettel neben dem Monitor erklärt die Regel. Gegenbeispiel: Der alte Tankwart an
+der letzten Tankstelle ist blass und unheimlich, auf der Kamera aber ganz normal.
+
+**Leute an festen Orten:** Tankwarte an jeder Tankstelle, Mechaniker Brandt in der
+Werkstatt (verkauft Reservekanister: 25 $ für 20 Liter). In der verlassenen Werkstatt
+steht ein Mechaniker ohne Kopf (nur auf der Kamera) und verschwindet, wenn man
+näherkommt. Dort klingelt auch eine Telefonzelle.
 
 **Fairness-Regel:** Jede Gefahr hat eine Vorwarnung und eine Reaktionsmöglichkeit.
 Gefährliche Passagiere können vor und während des Angriffs rausgeworfen werden

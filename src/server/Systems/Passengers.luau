@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Characters = require(script.Parent.Parent.Builders.Characters)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PassengerTypes = require(ReplicatedStorage.Shared.PassengerTypes)
 local Net = require(script.Parent.Parent.Net)
@@ -39,6 +40,7 @@ type Encounter = {
 	warned: boolean,
 	askedToStop: boolean,
 	lastAttack: number,
+	nextHeal: number,
 }
 
 local Passengers = {}
@@ -113,31 +115,19 @@ local function say(enc: Encounter, text: string, audience: { Player }?)
 end
 
 local function makeModel(ptype: PassengerTypes.PassengerType, name: string): Model
-	local desc = Instance.new("HumanoidDescription")
-	local skinTones = {
-		Color3.fromRGB(234, 192, 160),
-		Color3.fromRGB(198, 140, 100),
-		Color3.fromRGB(140, 95, 65),
-		Color3.fromRGB(95, 65, 45),
-	}
-	local skin = pick(skinTones)
-	-- Kleiner Hinweis: Gefaehrliche wirken manchmal auffaellig blass.
-	if ptype.Kind == "Dangerous" and rng:NextNumber() < 0.6 then
-		skin = Color3.fromRGB(205, 205, 200)
-	end
-	desc.HeadColor = skin
-	desc.LeftArmColor = skin
-	desc.RightArmColor = skin
-	desc.LeftLegColor = skin
-	desc.RightLegColor = skin
-	desc.TorsoColor = Color3.fromHSV(rng:NextNumber(), 0.3, rng:NextNumber(0.2, 0.6))
-	local model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	local model = Characters.build(name, rng, {
+		pale = ptype.Pale,
+		backpack = ptype.Backpack,
+		hats = ptype.Hats,
+	})
 	model.Name = "Passenger_" .. name
-	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-	hum.DisplayName = name
-	hum.NameDisplayDistance = 30
-	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	desc:Destroy()
+	-- Tuerkamera: Menschen sehen dort genauso aus, Wesen meistens nicht
+	local tell: Characters.Tell? = nil
+	local tells = ptype.CameraTells
+	if tells and #tells > 0 and rng:NextNumber() < (ptype.TellChance or 0.9) then
+		tell = pick(tells) :: any
+	end
+	Characters.attachDouble(model, tell, rng)
 	return model
 end
 
@@ -156,6 +146,7 @@ end
 
 local function removeEncounter(enc: Encounter)
 	encounters[enc.id] = nil
+	Characters.removeDouble(enc.model)
 	if enc.model.Parent then
 		enc.model:Destroy()
 	end
@@ -341,6 +332,21 @@ local function updateRiding(enc: Encounter)
 		say(enc, pick(ptype.RideLines))
 	end
 
+	if ptype.Perk == "Heal" and now >= enc.nextHeal then
+		enc.nextHeal = now + Config.Passenger.PerkHealInterval
+		local healed = false
+		for _, p in playersInRV() do
+			local hum = (p.Character :: Model):FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health < hum.MaxHealth then
+				hum.Health = math.min(hum.MaxHealth, hum.Health + Config.Passenger.PerkHealAmount)
+				healed = true
+			end
+		end
+		if healed then
+			say(enc, "*" .. enc.name .. " verbindet eure Wunden.*")
+		end
+	end
+
 	if ptype.Kind == "Dangerous" then
 		local warnAt = enc.rideStartTime + (ptype.WarningDelay or 30)
 		if not enc.warned and now >= warnAt then
@@ -362,8 +368,22 @@ local function updateRiding(enc: Encounter)
 	end
 	if math.abs(Vehicle.getForwardSpeed()) <= Config.Vehicle.MaxSpeedForThrowOut then
 		if ptype.Kind == "Suspicious" and rng:NextNumber() < (ptype.StealChance or 0) then
-			local stolen = GameState.takeMoney(rng:NextInteger(20, 40))
-			say(enc, string.format("*%s ist ausgestiegen. In der Kasse fehlen %d $.*", enc.name, stolen), Players:GetPlayers())
+			if ptype.StealFuel then
+				local fuel = GameState.getFuel()
+				local liters = math.min(fuel, ptype.StealFuel)
+				GameState.setFuel(fuel - liters)
+				say(enc, string.format("*%s ist weg. Der Tank ist %d Liter leerer als vorhin.*", enc.name, liters), Players:GetPlayers())
+			else
+				local stolen = GameState.takeMoney(rng:NextInteger(20, 40))
+				say(enc, string.format("*%s ist ausgestiegen. In der Kasse fehlen %d $.*", enc.name, stolen), Players:GetPlayers())
+			end
+		elseif ptype.Perk == "Fuel" then
+			local liters = math.min(Config.Passenger.PerkFuelLiters, Config.FuelMax - GameState.getFuel())
+			GameState.setFuel(GameState.getFuel() + liters)
+			if ptype.Payment > 0 then
+				GameState.addMoney(ptype.Payment)
+			end
+			say(enc, string.format("*%s fuellt %d Liter aus dem Kanister nach und steigt aus.*", enc.name, math.floor(liters)), Players:GetPlayers())
 		elseif ptype.Payment > 0 then
 			GameState.addMoney(ptype.Payment)
 			say(enc, string.format("*%s bezahlt %d $ und steigt aus.*", enc.name, ptype.Payment), Players:GetPlayers())
@@ -415,6 +435,7 @@ local function spawnEncounter(spawnCf: CFrame)
 		warned = false,
 		askedToStop = false,
 		lastAttack = 0,
+		nextHeal = 0,
 	}
 	encounters[enc.id] = enc
 

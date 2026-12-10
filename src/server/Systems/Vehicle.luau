@@ -277,7 +277,41 @@ local function onRefuel(player: Player, pump: BasePart)
 	end
 end
 
+-- Reservekanister aus der Werkstatt direkt in den Tank
+local function onBuyCanister(player: Player, holder: BasePart)
+	local parts = rv
+	if not parts or GameState.getRoundState() ~= "Playing" then
+		return
+	end
+	if (parts.chassis.Position - holder.Position).Magnitude > 60 then
+		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg.")
+		return
+	end
+	if Config.FuelMax - GameState.getFuel() < 1 then
+		Net.fire(player, "Notify", "Der Tank ist schon voll.")
+		return
+	end
+	local price = Config.Passenger.CanisterPrice
+	if not GameState.trySpend(price) then
+		Net.fire(player, "Notify", string.format("Ein Kanister kostet %d $. Zu wenig Geld.", price))
+		return
+	end
+	local before = GameState.getFuel()
+	GameState.setFuel(before + Config.Passenger.CanisterLiters)
+	Net.fireAll(
+		"Notify",
+		string.format("%s hat einen Kanister nachgefuellt (+%d Liter, -%d $).", player.DisplayName, math.floor(GameState.getFuel() - before), price)
+	)
+end
+
 function Vehicle.init()
+	for _, prompt in World.canisterPrompts do
+		local holder = prompt.Parent :: BasePart
+		prompt.ObjectText = string.format("Reservekanister (%d $, %d Liter)", Config.Passenger.CanisterPrice, Config.Passenger.CanisterLiters)
+		prompt.Triggered:Connect(function(player)
+			onBuyCanister(player, holder)
+		end)
+	end
 	for _, prompt in World.gasPumpPrompts do
 		local pump = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Zapfsaeule (%d $ pro Liter)", Config.FuelPricePerLiter)

@@ -79,6 +79,16 @@ COLORS = {
     "Concrete": (150, 148, 140),
     "Metal_Old": (110, 115, 115),
     "Poster": (200, 190, 150),
+    "Wall_Plaster": (176, 168, 150),
+    "Roof_Tar": (52, 52, 55),
+    "Sheet_Metal": (135, 140, 140),
+    "Sign_Blue": (35, 75, 130),
+    "Barrel_Red": (150, 42, 32),
+    "Barrel_Blue": (40, 72, 130),
+    "Tent_Fabric": (72, 100, 62),
+    "Trailer_Paint": (205, 198, 180),
+    "Ceramic": (215, 215, 205),
+    "Cable": (20, 20, 20),
 }
 
 # Zu jedem Laub zwei Farbtoene (heller und dunkler), damit Kronen lebendig wirken.
@@ -101,6 +111,7 @@ DEFAULT_SMOOTH_ANGLE = 35
 
 def reset_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    _materials.clear()  # alte Materialien sind nach dem Zuruecksetzen ungueltig
 
 
 class Builder:

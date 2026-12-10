@@ -71,6 +71,16 @@ local LOOKS: { [string]: Look } = {
 	Concrete = { color = Color3.fromRGB(150, 148, 140), material = Enum.Material.Concrete },
 	Metal_Old = { color = Color3.fromRGB(110, 115, 115), material = Enum.Material.Metal },
 	Poster = { color = Color3.fromRGB(200, 190, 150), material = Enum.Material.SmoothPlastic },
+	Wall_Plaster = { color = Color3.fromRGB(176, 168, 150), material = Enum.Material.Concrete },
+	Roof_Tar = { color = Color3.fromRGB(52, 52, 55), material = Enum.Material.Slate },
+	Sheet_Metal = { color = Color3.fromRGB(135, 140, 140), material = Enum.Material.DiamondPlate },
+	Sign_Blue = { color = Color3.fromRGB(35, 75, 130), material = Enum.Material.SmoothPlastic },
+	Barrel_Red = { color = Color3.fromRGB(150, 42, 32), material = Enum.Material.Metal },
+	Barrel_Blue = { color = Color3.fromRGB(40, 72, 130), material = Enum.Material.Metal },
+	Tent_Fabric = { color = Color3.fromRGB(72, 100, 62), material = Enum.Material.Fabric },
+	Trailer_Paint = { color = Color3.fromRGB(205, 198, 180), material = Enum.Material.SmoothPlastic },
+	Ceramic = { color = Color3.fromRGB(215, 215, 205), material = Enum.Material.SmoothPlastic },
+	Cable = { color = Color3.fromRGB(20, 20, 20), material = Enum.Material.Plastic },
 }
 
 -- Zu jedem Laub ein hellerer und ein dunklerer Ton (wie COLORS in rbxlib.py)

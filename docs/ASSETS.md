@@ -39,8 +39,9 @@ Roblox-Konto hochgeladen werden.
    Wichtig ist nur der Teil vor dem Unterstrich (`Oak`, `Fir`, `Rock` …):
    Er bestimmt, in welcher Region das Objekt wächst. Man muss nicht alle
    33 importieren; fehlende Arten werden übersprungen.
-5. Für jede Datei in `assets/Props/` (`Sedan`, `Wreck`, `GasPump`, `BusStop`)
-   dasselbe nach **ServerStorage → Assets → Props**. Der Name muss genau so
+5. Für jede Datei in `assets/Props/` (`Sedan`, `Wreck`, `GasPump`, `BusStop`,
+   `Workshop`, `Trailer`, `Camp`, `HuntingStand`, `PowerPole`, `PhoneBooth`,
+   `Canister`) dasselbe nach **ServerStorage → Assets → Props**. Der Name muss genau so
    bleiben. Fehlt eines, baut das Spiel an der Stelle die alte Graubox.
 6. **Play** drücken. Im Output steht `Blender-Modell: true`.
 

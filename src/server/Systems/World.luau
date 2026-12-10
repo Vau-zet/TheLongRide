@@ -1,7 +1,8 @@
 --!strict
 -- Baut die Welt: Startplatz, eine 6 km lange Landstrasse nach Norden durch
 -- sechs Regionen (siehe Shared/Regions.luau), Passagier-Haltepunkte,
--- zwei Rastplaetze mit Tankstelle und eine Strassensperre am Ende.
+-- drei Tankstellen, zwei Werkstaetten (eine verlassen), ein Zeltplatz, ein
+-- Hochsitz, eine Stromleitung und eine Strassensperre am Ende.
 --
 -- Spaeter koennen diese Teile durch in Studio gebaute Modelle ersetzt werden.
 -- Die Spiel-Logik nutzt nur die Marker im Ordner workspace.World.Markers.
@@ -20,7 +21,10 @@ local World = {}
 World.ROAD_START_Z = 80
 World.ROAD_END_Z = -6000
 World.ROAD_WIDTH = 28
-World.REST_STOPS = { -1200, -3800 }
+World.REST_STOPS = { -1200, -2250, -3800 } -- die letzte ist heruntergekommen
+World.WORKSHOPS = { -1750, -4250 } -- die zweite ist verlassen
+World.CAMP_Z = -3300
+World.HUNTING_STAND_Z = -5300
 
 -- Haltepunkte am rechten Strassenrand: Bushaltestelle, Panne, Autowrack
 local PASSENGER_SPOTS = {
@@ -32,6 +36,21 @@ local PASSENGER_SPOTS = {
 local root: Folder
 local markers: Folder
 World.gasPumpPrompts = {} :: { ProximityPrompt }
+World.canisterPrompts = {} :: { ProximityPrompt } -- Reservekanister kaufen (Vehicle)
+World.phonePrompts = {} :: { ProximityPrompt } -- Telefonzelle (Npcs)
+
+-- Leute an festen Orten (werden von Systems/Npcs erzeugt)
+export type NpcSpot = {
+	role: string,
+	name: string,
+	cf: CFrame, -- Stand-Position (HumanoidRootPart), Blick zur Strasse
+	lines: { string },
+	pale: boolean?,
+	hats: { string }?,
+	tell: string?, -- Aussehen auf der Tuerkamera (nil = wie im Fenster)
+	vanish: boolean?, -- verschwindet, wenn man nah herankommt
+}
+World.npcSpots = {} :: { NpcSpot }
 
 -- Bereiche ohne Baeume: { z-Mitte, halbe Laenge, xMin, xMax }
 local clearZones: { { number } } = {}
@@ -554,8 +573,6 @@ local function buildRegions()
 	local veg = Instance.new("Folder")
 	veg.Name = "Vegetation"
 	veg.Parent = root
-	loadTemplates()
-	loadProps()
 	for i, region in Regions.LIST do
 		local f = Instance.new("Folder")
 		f.Name = region.id
@@ -764,12 +781,316 @@ local function buildPassengerSpots()
 	end
 end
 
+-- Text auf einer duennen Tafel, lesbar von -X (Strassenseite rechts)
+local function textBoard(parent: Instance, pos: Vector3, size: Vector2, text: string, color: Color3, bg: Color3?)
+	local board = part({
+		Name = "TextBoard",
+		Size = Vector3.new(0.1, size.Y, size.X),
+		Position = pos,
+		Color = bg or Color3.new(0, 0, 0),
+		Transparency = if bg then 0 else 1,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Left
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0.3
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBlack
+	label.TextColor3 = color
+	label.Text = text
+	label.Parent = gui
+	return board
+end
+
+-- Unsichtbarer Halter fuer einen ProximityPrompt
+local function promptHolder(parent: Instance, pos: Vector3, action: string, object: string, hold: number): ProximityPrompt
+	local holder = part({
+		Name = "PromptHolder",
+		Size = Vector3.new(1.5, 2, 1.5),
+		Position = pos,
+		Transparency = 1,
+		CanCollide = false,
+		Parent = parent,
+	})
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = action
+	prompt.ObjectText = object
+	prompt.HoldDuration = hold
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = holder
+	return prompt
+end
+
+-- Modell dunkler und kaputter machen (verlassene Orte)
+local function decay(m: Instance)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Color = d.Color:Lerp(Color3.fromRGB(20, 18, 16), 0.45)
+			if string.sub(d.Name, 1, 6) == "Light_" then
+				d.Material = Enum.Material.SmoothPlastic
+			elseif d.Name == "Glass" then
+				d.Transparency = 0.85
+			end
+		end
+	end
+end
+
+-- Werkstatt (index 1 = offen mit Mechaniker, 2 = verlassen) ----------------------
+local function buildWorkshop(z0: number, index: number)
+	local folder = Instance.new("Folder")
+	folder.Name = "Workshop" .. index
+	folder.Parent = root
+	local abandoned = index > 1
+	keepClear(z0, 45, 14, 85)
+
+	part({
+		Name = "Lot",
+		Size = Vector3.new(66, 0.4, 56),
+		Position = Vector3.new(14 + 33, 0.2, z0),
+		Color = if abandoned then Color3.fromRGB(60, 58, 54) else Color3.fromRGB(58, 58, 60),
+		Material = if abandoned then Enum.Material.Cobblestone else Enum.Material.Asphalt,
+		Parent = folder,
+	})
+	-- Gebaeude: Vorderseite (Tore) zeigt zur Strasse
+	local building = placeProp("Workshop", folder, CFrame.new(53, 0.4, z0))
+	if building then
+		if abandoned then
+			decay(building)
+		end
+	else
+		part({
+			Name = "WorkshopBox",
+			Size = Vector3.new(22, 14, 34),
+			Position = Vector3.new(53, 7.4, z0),
+			Color = Color3.fromRGB(176, 168, 150),
+			Material = Enum.Material.Concrete,
+			Parent = folder,
+		})
+		part({
+			Name = "WorkshopGate",
+			Size = Vector3.new(0.2, 10, 10),
+			Position = Vector3.new(41.9, 5.4, z0 - 9),
+			Color = Color3.fromRGB(25, 25, 25),
+			Parent = folder,
+		})
+	end
+	textBoard(
+		folder,
+		Vector3.new(41.5, 12.4, z0 - 3),
+		Vector2.new(19, 2.2),
+		if abandoned then "W RKST TT  BR  DT" else "WERKSTATT BRANDT",
+		if abandoned then Color3.fromRGB(120, 110, 100) else Color3.fromRGB(240, 235, 220)
+	)
+
+	if not abandoned then
+		lamp(folder, Vector3.new(18, 0.4, z0 - 22), Color3.fromRGB(255, 200, 140))
+		lamp(folder, Vector3.new(18, 0.4, z0 + 22), Color3.fromRGB(255, 200, 140))
+		-- Reservekanister zum Kaufen
+		local canPos = Vector3.new(37, 0.4, z0 + 13)
+		if not placeProp("Canister", folder, CFrame.new(canPos) * CFrame.Angles(0, math.rad(20), 0)) then
+			part({
+				Name = "Canister",
+				Size = Vector3.new(0.8, 1.5, 1.2),
+				Position = canPos + Vector3.new(0, 0.75, 0),
+				Color = Color3.fromRGB(150, 42, 32),
+				Material = Enum.Material.Metal,
+				Parent = folder,
+			})
+		end
+		table.insert(World.canisterPrompts, promptHolder(folder, canPos + Vector3.new(0, 1, 0), "Kanister kaufen", "Reservekanister", 0.8))
+		table.insert(World.npcSpots, {
+			role = "Mechaniker",
+			name = "Mechaniker Brandt",
+			cf = CFrame.lookAt(Vector3.new(36, 3.4, z0 + 5), Vector3.new(0, 3.4, z0 + 5)),
+			hats = { "Cap" },
+			lines = {
+				"Reservekanister gibt's hier. Zwanzig Liter, fuenfundzwanzig Dollar.",
+				"Habt ihr eine Kamera ueber der Tuer? Gut. Schaut drauf, bevor ihr wen reinlasst.",
+				"Mein Kollege hat die Werkstatt am Brandgebiet. Hatte. Fahrt da nicht rein.",
+			},
+		})
+		passengerSpawn(CFrame.new(22, 3, z0 + 20) * CFrame.Angles(0, math.rad(90), 0))
+	else
+		-- Telefonzelle, die klingelt, und ein Mechaniker, den es nicht gibt
+		if not placeProp("PhoneBooth", folder, CFrame.new(24, 0, z0 - 24)) then
+			part({
+				Name = "PhoneBoothBox",
+				Size = Vector3.new(3.6, 8, 3.6),
+				Position = Vector3.new(24, 4, z0 - 24),
+				Color = Color3.fromRGB(35, 75, 130),
+				Material = Enum.Material.Glass,
+				Transparency = 0.4,
+				Parent = folder,
+			})
+		end
+		table.insert(World.phonePrompts, promptHolder(folder, Vector3.new(24, 3, z0 - 24), "Abheben", "Telefonzelle", 0.5))
+		table.insert(World.npcSpots, {
+			role = "Geist",
+			name = "Mechaniker",
+			cf = CFrame.lookAt(Vector3.new(46, 3.4, z0 - 9), Vector3.new(0, 3.4, z0 - 9)),
+			pale = true,
+			hats = { "Cap" },
+			tell = "NoHead",
+			vanish = true,
+			lines = { "Wir haben geschlossen. Schon lange." },
+		})
+	end
+end
+
+-- Zeltplatz mit altem Wohnwagen ------------------------------------------------
+local function buildCamp(z0: number)
+	local folder = Instance.new("Folder")
+	folder.Name = "Camp"
+	folder.Parent = root
+	keepClear(z0, 35, 14, 80)
+
+	local camp = placeProp("Camp", folder, CFrame.new(40, 0, z0))
+	local embers = if camp then partsWithPrefix(camp, "Ember") else {}
+	if #embers == 0 then
+		embers = {
+			part({
+				Name = "Fire",
+				Size = Vector3.new(1.6, 0.4, 1.6),
+				Position = Vector3.new(37, 0.2, z0),
+				Color = Color3.fromRGB(255, 120, 40),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = folder,
+			}),
+		}
+	end
+	local fire = Instance.new("PointLight")
+	fire.Color = Color3.fromRGB(255, 140, 60)
+	fire.Range = 26
+	fire.Brightness = 2.5
+	fire.Shadows = true
+	fire.Parent = embers[1]
+	task.spawn(function()
+		local r = Random.new(9)
+		while fire.Parent do
+			fire.Brightness = r:NextNumber(1.8, 3)
+			task.wait(r:NextNumber(0.08, 0.2))
+		end
+	end)
+	if not placeProp("Trailer", folder, CFrame.new(60, 0, z0 + 12) * CFrame.Angles(0, math.rad(200), 0)) then
+		part({
+			Name = "TrailerBox",
+			Size = Vector3.new(7.6, 7, 16),
+			CFrame = CFrame.new(60, 5, z0 + 12) * CFrame.Angles(0, math.rad(200), 0),
+			Color = Color3.fromRGB(205, 198, 180),
+			Parent = folder,
+		})
+	end
+	sign(folder, CFrame.new(20, 8, z0 - 22) * CFrame.Angles(0, math.rad(-90), 0), "Zeltplatz Moorblick")
+	passengerSpawn(CFrame.new(20, 3, z0 - 6) * CFrame.Angles(0, math.rad(90), 0))
+end
+
+-- Hochsitz eines Jaegers ------------------------------------------------------------
+local function buildHuntingStand(z0: number)
+	local folder = Instance.new("Folder")
+	folder.Name = "HuntingStand"
+	folder.Parent = root
+	keepClear(z0, 20, 14, 50)
+	if not placeProp("HuntingStand", folder, CFrame.new(34, 0, z0)) then
+		for _, off in { Vector3.new(-2, 0, -2), Vector3.new(2, 0, -2), Vector3.new(-2, 0, 2), Vector3.new(2, 0, 2) } do
+			part({
+				Name = "StandLeg",
+				Size = Vector3.new(0.6, 11, 0.6),
+				Position = Vector3.new(34, 5.5, z0) + off,
+				Color = Color3.fromRGB(95, 65, 45),
+				Material = Enum.Material.Wood,
+				Parent = folder,
+			})
+		end
+		part({
+			Name = "StandCabin",
+			Size = Vector3.new(5, 4, 5),
+			Position = Vector3.new(34, 13, z0),
+			Color = Color3.fromRGB(95, 65, 45),
+			Material = Enum.Material.WoodPlanks,
+			Parent = folder,
+		})
+	end
+	passengerSpawn(CFrame.new(19, 3, z0 + 8) * CFrame.Angles(0, math.rad(90), 0))
+end
+
+-- Stromleitung am linken Strassenrand ----------------------------------------------
+local POLE_X = -26
+local POLE_STEP = 160
+local WIRE_POINTS = { Vector3.new(-3.2, 22.3, 0), Vector3.new(3.2, 22.3, 0), Vector3.new(0, 24.5, 0) }
+
+local function wire(parent: Instance, a: Vector3, b: Vector3)
+	-- zwei Stuecke mit Durchhang
+	local mid = (a + b) / 2 - Vector3.new(0, 2, 0)
+	for _, seg in { { a, mid }, { mid, b } } do
+		local p0, p1 = seg[1], seg[2]
+		part({
+			Name = "Wire",
+			Size = Vector3.new(0.12, 0.12, (p1 - p0).Magnitude),
+			CFrame = CFrame.lookAt((p0 + p1) / 2, p1),
+			Color = Color3.fromRGB(20, 20, 20),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+end
+
+local function buildPowerLine()
+	local folder = Instance.new("Folder")
+	folder.Name = "PowerLine"
+	folder.Parent = root
+	local first, last = -80, World.ROAD_END_Z + 120
+	keepClear((first + last) / 2, (first - last) / 2 + 10, POLE_X - 4, POLE_X + 4)
+	local prev: Vector3? = nil
+	local z = first
+	while z >= last do
+		local base = Vector3.new(POLE_X, 0, z)
+		if not placeProp("PowerPole", folder, CFrame.new(base)) then
+			part({
+				Name = "Pole",
+				Size = Vector3.new(0.8, 24, 0.8),
+				Position = base + Vector3.new(0, 12, 0),
+				Color = Color3.fromRGB(95, 90, 85),
+				Material = Enum.Material.Wood,
+				Parent = folder,
+			})
+			part({
+				Name = "Crossbar",
+				Size = Vector3.new(8, 0.5, 0.45),
+				Position = base + Vector3.new(0, 21.6, 0),
+				Color = Color3.fromRGB(95, 65, 45),
+				Material = Enum.Material.Wood,
+				Parent = folder,
+			})
+		end
+		if prev then
+			for _, wp in WIRE_POINTS do
+				wire(folder, prev + wp, base + wp)
+			end
+		end
+		prev = base
+		z -= POLE_STEP
+	end
+end
+
 -- Rastplatz mit Tankstelle (index 1 = normal, 2 = heruntergekommen) --------------
 local function buildRestStop(z0: number, index: number)
 	local stop = Instance.new("Folder")
 	stop.Name = "RestStop" .. index
 	stop.Parent = root
-	local shabby = index > 1
+	local shabby = index == #World.REST_STOPS
 	keepClear(z0, 90, 0, 140)
 
 	-- Parkplatz rechts neben der Strasse
@@ -882,6 +1203,24 @@ local function buildRestStop(z0: number, index: number)
 	lamp(stop, Vector3.new(18, 0.4, z0 + 50), Color3.fromRGB(255, 190, 120))
 
 	marker("RestStopCenter" .. index, CFrame.new(40, 2, z0))
+	table.insert(World.npcSpots, {
+		role = "Tankwart",
+		name = if shabby then "Der alte Tankwart" else "Tankwart",
+		cf = CFrame.lookAt(Vector3.new(37, 3.4, z0 + 7), Vector3.new(0, 3.4, z0 + 7)),
+		pale = shabby, -- sieht unheimlich aus, ist aber ein Mensch (Kamera zeigt ihn normal)
+		hats = { "Cap" },
+		lines = if shabby
+			then {
+				"Volltanken? Hier tankt seit Wochen keiner mehr. Ausser euch.",
+				"Hinter der Sperre gibt es nichts mehr. Gar nichts.",
+				"Ich seh blass aus, ich weiss. Schaut auf eure Kamera, wenn ihr mir nicht glaubt.",
+			}
+			else {
+				"Zapfsaeule ist offen. Bezahlt wird beim Zapfen.",
+				"Nehmt nachts keine Fremden mit. Und wenn doch: erst auf den Bildschirm schauen.",
+				"Die Werkstatt weiter vorn verkauft Kanister. Falls euch der Sprit ausgeht.",
+			},
+	})
 	passengerSpawn(CFrame.new(58, 3, z0 - 22) * CFrame.Angles(0, math.rad(90), 0))
 end
 
@@ -908,6 +1247,9 @@ function World.init()
 	markers.Name = "Markers"
 	markers.Parent = root
 
+	-- Blender-Modelle zuerst laden, sonst bauen die Orte nur Grauboxen
+	loadTemplates()
+	loadProps()
 	-- Zuerst alles, was Platz braucht (keepClear), dann die Vegetation
 	buildGroundAndRoad()
 	buildStartArea()
@@ -915,6 +1257,12 @@ function World.init()
 	for i, z in World.REST_STOPS do
 		buildRestStop(z, i)
 	end
+	for i, z in World.WORKSHOPS do
+		buildWorkshop(z, i)
+	end
+	buildCamp(World.CAMP_Z)
+	buildHuntingStand(World.HUNTING_STAND_Z)
+	buildPowerLine()
 	buildRoadBlock()
 	buildRegions()
 

@@ -23,13 +23,15 @@ src/
 │   ├── init.server.luau    Einziges Server-Script, startet die Systeme
 │   ├── Net.luau            Erstellt Remotes, Rate-Limits
 │   ├── Builders/
-│   │   └── RVBuilder.luau  Baut das Wohnmobil (Greybox)
+│   │   ├── RVBuilder.luau  Baut das Wohnmobil (Greybox) mit Türkamera und Monitoren
+│   │   └── Characters.luau Baut Figuren und ihre Kamera-Doppel
 │   └── Systems/            Ein Modul pro System, Start in fester Reihenfolge
 │       ├── GameState.luau  Geld, Benzin, Strecke, Rundenstatus
 │       ├── World.luau      Straße, Regionen, Vegetation, Haltepunkte, Tankstellen
 │       ├── Atmosphere.luau Licht, Nebel, Tag-Nacht
 │       ├── Vehicle.luau    Strecke, Benzin, Licht, Parkbremse, Tür, Tanken
 │       ├── Passengers.luau Begegnungen, Entscheidungen, Verhalten
+│       ├── Npcs.luau       Tankwarte, Mechaniker, Geist, Telefonzelle
 │       └── Round.luau      Spawn, Tod, Game Over, neue Runde
 └── client/                 -> StarterPlayerScripts.Client
     ├── init.client.luau    Einziges LocalScript, startet die Controller
@@ -38,6 +40,7 @@ src/
         ├── CameraController    Feste Ego-Perspektive
         ├── DriveController     Fahrsystem (nur beim Fahrer aktiv)
         ├── Region.luau         Nebel/Farbe je Region, Regionsname
+        ├── DoorCam.luau        Bild der Türkamera auf den Monitoren
         ├── Hud.luau            Geld, Benzin, Tempo, Strecke, Gang, Drehzahl
         ├── Dialog.luau         Gespräch mit Fremden
         └── GameOver.luau       Zuschauen und Game-Over-Bildschirm
@@ -45,7 +48,18 @@ src/
 
 ## Start-Reihenfolge
 
-Server: `GameState → World → Atmosphere → Vehicle → Passengers → Round`.
+Server: `GameState → World → Atmosphere → Vehicle → Passengers → Npcs → Round`.
+
+## Türkamera
+
+`Characters.attachDouble` legt für jede Figur ein Doppel in
+`ReplicatedStorage.CameraDoubles` an (Name = Attribut `CamId` der Figur, Tag
+`CamSubject`). Für Menschen ist es eine Kopie, für böse Wesen fehlt etwas oder ist
+verändert. `DoorCam` (Client) klont die Doppel in einen ViewportFrame je Monitor
+und setzt jedes Bild ihre Teile auf die Teile der echten Figur (Attribute
+`Follow` und `Offset`). Kamera-Position: Teil mit Tag `DoorCamLens`, Monitore:
+Tag `DoorCamScreen`. Gerendert wird mit 20 Bildern/s und nur, wenn der Spieler
+höchstens 30 Studs von einem Monitor entfernt ist.
 Zuerst `init()` für alle (ohne Warten), dann `start()` (Schleifen).
 
 ## Server-Autorität

@@ -202,23 +202,292 @@ def bus_stop(b):
     b.torus("Trim_Dark", (-5.3, 1.5, -0.8), 0.45, 0.06, axis="y", seg=12, ring=5)
 
 
+# ---------------------------------------------------------------------------
+# Orte an der Strecke. Gebaeude zeigen mit der Vorderseite nach -x (zur
+# Strasse, wenn sie rechts davon stehen), Fahrzeuge nach -z.
+
+def workshop(b):
+    """Werkstatt mit zwei Toren (eins offen), Buero, Hebebuehne, Reifen und Faessern."""
+    H, X0, X1, Z0, Z1 = 14.0, -11.0, 11.0, -17.0, 17.0
+    b.box("Concrete", (0, 0.2, 0), (22.4, 0.4, 34.4))
+    b.box("Concrete", (-14.0, 0.15, 0), (6.0, 0.3, 32.0), bevel=0.1)
+    wx = X0 + 0.25
+
+    def front(z0, z1, y0, y1, group="Wall_Plaster"):
+        b.box(group, (wx, (y0 + y1) / 2, (z0 + z1) / 2), (0.5, y1 - y0, z1 - z0))
+
+    front(Z0, -14, 0, H)
+    front(-4, -2, 0, H)
+    front(-14, -4, 10, H)
+    front(-2, 8, 10, H)
+    front(8, Z1, 0, 3)
+    front(8, 10, 3, 7.5)
+    front(15, Z1, 3, 7.5)
+    front(8, Z1, 7.5, H)
+    b.box("Wall_Plaster", (X1 - 0.25, H / 2, 0), (0.5, H, 34))
+    for z in (Z0 + 0.25, Z1 - 0.25):
+        b.box("Wall_Plaster", (0, H / 2, z), (22, H, 0.5))
+    b.box("Wall_Plaster", (0, H / 2, 8.75), (21, H, 0.4))  # Buero abgetrennt
+    b.box("Trim_Dark", (0, 0.7, 0), (22.6, 1.0, 34.6))  # Sockel
+    # Buerofenster
+    b.box("Glass", (wx, 5.25, 12.5), (0.1, 4.5, 5.0))
+    b.box("Trim_Dark", (wx - 0.1, 5.25, 12.5), (0.15, 4.7, 0.15))
+    for y in (3.0, 7.5):
+        b.box("Trim_Dark", (wx - 0.15, y, 12.5), (0.25, 0.2, 5.3))
+    # geschlossenes Rolltor mit Rippen
+    b.box("Sheet_Metal", (wx + 0.1, 5.0, 3.0), (0.2, 10.0, 10.0))
+    for i in range(16):
+        b.box("Trim_Dark", (wx - 0.02, 0.4 + i * 0.6, 3.0), (0.06, 0.08, 9.9))
+    b.box("Metal_Old", (wx - 0.1, 10.4, 3.0), (0.4, 0.8, 10.4), bevel=0.1)
+    # offenes Tor: aufgerolltes Tor oben
+    b.cyl("Sheet_Metal", (wx - 0.1, 9.5, -9.0), 0.5, 10.0, axis="z", seg=12)
+    # Dach, Dachrand, Lueftungen
+    b.box("Roof_Tar", (0, H + 0.25, 0), (23.0, 0.5, 35.0))
+    b.box("Metal_Old", (X0 - 0.2, H + 0.1, 0), (0.3, 0.6, 35.0))
+    for z in (-8, 6):
+        b.cyl("Metal_Old", (3, H + 1.0, z), 0.6, 1.6, axis="y", seg=12)
+        b.cyl("Metal_Old", (3, H + 1.9, z), 0.9, 0.2, axis="y", seg=12)
+    # Fallrohr
+    b.cyl("Metal_Old", (X0 - 0.3, H / 2, Z0 + 0.4), 0.18, H, axis="y", seg=8)
+    # Schild ueber den Toren (Text setzt das Spiel davor)
+    b.box("Sign_Blue", (X0 - 0.2, 12.0, -3.0), (0.3, 2.6, 20.0), bevel=0.1)
+    for z in (-12.5, 6.5):
+        b.box("Light_Ceiling", (X0 - 0.8, 13.6, z), (0.6, 0.25, 1.6))
+        b.box("Metal_Old", (X0 - 0.4, 13.8, z), (0.8, 0.1, 0.2))
+    # Innen: Oelfleck, Hebebuehne, Werkbank, Werkzeugwand, Lampen
+    b.box("Roof_Tar", (-2, 0.42, -9), (5.0, 0.02, 3.5))
+    for z in (-13.0, -5.0):
+        b.box("Pump_Body", (0, 4.5, z), (1.0, 9.0, 1.0))
+        b.box("Pump_Body", (0, 0.6, z), (2.0, 0.4, 2.0))
+        b.box("Metal_Old", (-1.8, 2.2, z + (1.2 if z < -9 else -1.2)), (3.6, 0.3, 0.4))
+    b.box("Wood", (9.6, 3.0, -9.0), (2.0, 0.3, 7.0))
+    for z in (-12.2, -5.8):
+        b.box("Metal_Old", (9.6, 1.4, z), (1.6, 2.8, 0.2))
+    b.box("Wood_Dark", (10.6, 6.5, -9.0), (0.1, 3.5, 7.0))
+    rng = random.Random(11)
+    for _ in range(9):
+        b.box("Metal_Old", (10.5, rng.uniform(5.2, 7.8), rng.uniform(-12, -6)), (0.15, rng.uniform(0.6, 1.4), 0.15))
+    for z in (-12, -6):
+        b.box("Light_Ceiling", (0, H - 1.0, z), (1.0, 0.15, 4.0))
+    # Draussen: Reifenstapel, Faesser, Altoel-Kanister
+    for k, (x, z) in enumerate(((-13.0, 12.5), (-15.2, 13.2), (-13.6, 15.2))):
+        for i in range(5 - k):
+            b.torus("Rubber", (x, 0.55 + i * 0.75, z), 1.05, 0.38, axis="y", seg=16, ring=8)
+    for i, (x, z) in enumerate(((-13.6, -15.5), (-15.4, -15.0), (-14.4, -13.5))):
+        grp = "Barrel_Red" if i != 1 else "Barrel_Blue"
+        b.cyl(grp, (x, 1.7, z), 0.95, 3.1, axis="y", seg=16)
+        for y in (0.9, 2.5):
+            b.torus(grp, (x, y, z), 0.97, 0.06, axis="y", seg=16, ring=4)
+        b.cyl("Metal_Old", (x + 0.4, 3.3, z), 0.15, 0.1, axis="y", seg=8)
+
+
+def phone_booth(b):
+    b.box("Concrete", (0, 0.15, 0), (3.8, 0.3, 3.8), bevel=0.05)
+    for x in (-1.55, 1.55):
+        for z in (-1.55, 1.55):
+            b.box("Sign_Blue", (x, 4.0, z), (0.25, 7.4, 0.25))
+    for x, z, sx, sz in ((1.55, 0, 0.1, 2.9), (0, -1.55, 2.9, 0.1), (0, 1.55, 2.9, 0.1)):
+        b.box("Glass", (x, 4.2, z), (sx, 5.6, sz))
+        b.box("Sign_Blue", (x, 0.9, z), (max(sx, 0.15), 1.0, max(sz, 0.15)))
+    # Tuer vorne (-x), leicht offen
+    b.box("Glass", (-1.7, 4.2, -0.3), (0.1, 5.6, 2.7), rot=Matrix.Rotation(math.radians(-12), 4, "Y"))
+    b.box("Sign_Blue", (-1.7, 4.2, -0.3), (0.15, 6.0, 2.9), rot=Matrix.Rotation(math.radians(-12), 4, "Y"))
+    b.box("Sign_Blue", (0, 7.95, 0), (3.7, 0.5, 3.7), bevel=0.1)
+    for x, z, sx, sz in ((0, -1.86, 2.6, 0.05), (0, 1.86, 2.6, 0.05), (-1.86, 0, 0.05, 2.6)):
+        b.box("Light_Ceiling", (x, 7.95, z), (sx, 0.32, sz))
+    b.box("Light_Ceiling", (0, 7.6, 0), (1.0, 0.08, 1.0))
+    # Telefon an der Rueckwand
+    b.box("Metal_Old", (1.35, 4.6, 0), (0.3, 1.8, 1.1), bevel=0.06)
+    b.box("Trim_Dark", (1.18, 5.0, 0), (0.12, 0.6, 0.6))
+    b.box("Trim_Dark", (1.12, 4.3, 0.45), (0.18, 1.1, 0.25), bevel=0.06)
+    b.tube("Cable", [(1.15, 3.75, 0.45), (1.0, 3.0, 0.3), (1.1, 2.8, 0.0), (1.2, 3.9, -0.2)], 0.04, seg=5)
+    b.box("Metal_Old", (1.2, 2.6, 0), (0.6, 0.1, 1.4))
+    b.box("Poster", (1.2, 2.75, 0), (0.45, 0.2, 1.0))
+
+
+def camp(b):
+    """Zeltplatz: Zelt, Feuerstelle (Glut leuchtet), Stuehle, Kuehlbox, Baumstamm."""
+    rng = random.Random(21)
+    tx, tz, half, h, ln = 5.0, 3.0, 3.0, 4.5, 7.0
+    ang = math.atan2(half, h)
+    slant = math.hypot(half, h)
+    for s in (-1, 1):
+        b.box("Tent_Fabric", (tx, h / 2, tz + s * half / 2), (ln, slant, 0.08),
+              rot=Matrix.Rotation(-s * ang, 4, "X"))
+    b.box("Tent_Fabric", (tx + ln / 2 - 0.05, h / 2 - 0.4, tz), (0.08, h - 0.8, half * 1.4))  # Rueckwand
+    b.cyl("Wood_Dark", (tx, h, tz), 0.1, ln + 0.6, axis="x", seg=6)
+    for x in (tx - ln / 2, tx + ln / 2):
+        b.cyl("Wood_Dark", (x, h / 2, tz), 0.08, h, axis="y", seg=6)
+        for s in (-1, 1):
+            b.tube("Cable", [(x, h, tz), (x - 1.6 * (1 if x < tx else -1), 0.1, tz + s * 2.4)], 0.025, seg=4)
+    b.box("Rubber", (tx, 0.03, tz), (ln + 0.4, 0.06, half * 2 + 0.4))
+    b.box("Fabric_Blanket", (tx + 1.5, 0.3, tz), (3.0, 0.4, 2.0), bevel=0.15)
+    b.box("Light_Ceiling", (tx - ln / 2 - 0.1, h - 0.6, tz), (0.3, 0.45, 0.3), bevel=0.05)
+    # Feuerstelle
+    fx, fz = -3.0, 0.0
+    for i in range(10):
+        a = i / 10 * math.tau
+        b.ico("Rock", (fx + math.cos(a) * 1.6, 0.25, fz + math.sin(a) * 1.6), rng.uniform(0.35, 0.5), subdiv=1,
+              jitter=0.12, rng=rng)
+    b.cyl("Roof_Tar", (fx, 0.05, fz), 1.3, 0.1, axis="y", seg=16)
+    for i in range(4):
+        a = i / 4 * math.tau + 0.4
+        b.tube("Bark_Brown", [(fx + math.cos(a) * 1.0, 0.2, fz + math.sin(a) * 1.0), (fx, 1.6, fz)], 0.18, seg=6,
+               taper_to=0.08)
+    for _ in range(7):
+        b.ico("Ember", (fx + rng.uniform(-0.6, 0.6), 0.25, fz + rng.uniform(-0.6, 0.6)), rng.uniform(0.15, 0.3),
+              subdiv=1)
+    # Klappstuehle
+    for (x, z, r) in ((-6.2, 1.5, 70), (-2.0, 3.6, 170)):
+        rot = Matrix.Rotation(math.radians(r), 4, "Y")
+        b.box("Tent_Fabric", (x, 1.6, z), (1.6, 0.1, 1.5), rot=rot)
+        b.box("Tent_Fabric", (x, 2.5, z), (1.6, 1.6, 0.1), rot=rot @ Matrix.Translation((0, 0, 0.7)))
+        for dx in (-0.75, 0.75):
+            for dz in (-0.65, 0.65):
+                b.cyl("Metal_Old", (x + dx * 0.9, 0.8, z + dz * 0.9), 0.05, 1.6, axis="y", seg=5)
+    # Kuehlbox, Baumstamm als Bank, Wasserkanister
+    b.box("Barrel_Red", (1.0, 0.75, -3.2), (2.0, 1.3, 1.3), bevel=0.15)
+    b.box("Pump_Panel", (1.0, 1.45, -3.2), (2.05, 0.2, 1.35), bevel=0.08)
+    b.cyl("Bark_Brown", (-3.0, 0.55, -3.6), 0.55, 4.5, axis="x", seg=12)
+    b.cyl("Wood_Cut", (-0.73, 0.55, -3.6), 0.5, 0.05, axis="x", seg=12)
+    b.box("Barrel_Blue", (2.6, 0.8, 0.0), (0.9, 1.6, 1.2), bevel=0.12)
+
+
+def trailer(b):
+    """Alter Wohnwagen mit Deichsel nach -z, Tuer rechts (+x)."""
+    rng = random.Random(31)
+    W, L, Y0, Y1 = 7.6, 16.0, 1.8, 8.6
+    b.box("Trailer_Paint", (0, (Y0 + Y1) / 2, 0), (W, Y1 - Y0, L), bevel=1.1, seg=4)
+    b.box("Barrel_Blue", (0, 3.6, 0), (W + 0.06, 0.5, L - 2.0))
+    b.box("Barrel_Blue", (0, 3.0, 0), (W + 0.06, 0.15, L - 2.4))
+    b.box("Underbody", (0, 1.5, 0), (W - 0.6, 0.4, L - 1.0))
+    for s in (-1, 1):
+        for z0, z1 in ((-5.5, -2.0), (3.5, 6.0)) if s > 0 else ((-5.5, -1.0), (1.5, 6.0)):
+            b.box("Glass", (s * W / 2, 5.6, (z0 + z1) / 2), (0.1, 1.8, z1 - z0))
+            b.box("Trim_Dark", (s * (W / 2 + 0.02), 5.6, (z0 + z1) / 2), (0.08, 2.0, z1 - z0 + 0.2))
+    b.box("Glass", (0, 5.4, -L / 2), (W - 2.6, 1.4, 0.1))
+    b.box("Trim_Dark", (0, 5.4, -L / 2 - 0.02), (W - 2.4, 1.6, 0.08))
+    # Tuer
+    b.box("Trailer_Paint", (W / 2 + 0.03, 4.6, 1.2), (0.08, 5.2, 2.2))
+    b.box("Trim_Dark", (W / 2 + 0.05, 4.6, 1.2), (0.06, 5.4, 2.4))
+    b.box("Glass", (W / 2 + 0.09, 6.0, 1.2), (0.05, 1.0, 1.2))
+    b.box("Chrome", (W / 2 + 0.12, 4.2, 0.4), (0.1, 0.12, 0.4))
+    b.box("Metal_Old", (W / 2 + 0.7, 1.0, 1.2), (1.2, 0.15, 2.0))
+    b.box("Metal_Old", (0, Y1 + 0.3, 3.0), (2.2, 0.5, 2.2), bevel=0.15)
+    # Achse mit Raedern
+    for s in (-1, 1):
+        car_wheel(b, s * (W / 2 - 0.5), 1.0, False)
+        b.arc("Trim_Dark", (0, TIRE_R, 1.0), 1.55, 1.75,
+              *((W / 2 - 0.1, W / 2 + 0.08) if s > 0 else (-W / 2 - 0.08, -W / 2 + 0.1)), 0, 180, seg=16)
+    # Deichsel, Stuetzrad, Gasflasche
+    for s in (-1, 1):
+        b.tube("Metal_Old", [(s * 2.0, 1.4, -L / 2 + 0.6), (0, 1.3, -L / 2 - 3.0)], 0.15, seg=6)
+    b.cyl("Metal_Old", (0, 1.3, -L / 2 - 3.2), 0.3, 0.6, axis="z", seg=10)
+    b.cyl("Metal_Old", (0, 0.9, -L / 2 - 2.2), 0.12, 1.4, axis="y", seg=6)
+    b.cyl("Rubber", (0, 0.3, -L / 2 - 2.2), 0.3, 0.2, axis="x", seg=10)
+    b.cyl("Barrel_Red", (0, 2.2, -L / 2 - 1.0), 0.5, 1.6, axis="y", seg=12)
+    for s in (-1, 1):
+        b.box("Light_Tail", (s * 2.8, 2.4, L / 2 + 0.02), (0.9, 0.4, 0.08))
+    # Rost und Moos (verlassen)
+    for _ in range(14):
+        s = rng.choice((-1, 1))
+        b.box("Rust", (s * (W / 2 + 0.03), rng.uniform(2.2, 3.2), rng.uniform(-7, 7)),
+              (0.04, rng.uniform(0.2, 0.6), rng.uniform(0.4, 1.2)))
+    for _ in range(6):
+        b.box("Moss", (rng.uniform(-3, 3), Y1 + 0.03, rng.uniform(-7, 7)), (rng.uniform(0.6, 1.6), 0.06,
+              rng.uniform(0.6, 1.6)))
+
+
+def hunting_stand(b):
+    """Hochsitz, Fenster nach -x, Leiter vorne."""
+    FY = 11.0
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.tube("Bark_Brown", [(sx * 2.7, 0, sz * 2.7), (sx * 2.0, FY + 4.0, sz * 2.0)], 0.28, seg=8,
+                   taper_to=0.22)
+    for y0, y1 in ((1.5, 6.0), (6.0, 10.5)):
+        for sx in (-1, 1):
+            b.tube("Bark_Brown", [(sx * (2.7 - 0.7 * y0 / 15), y0, -2.6), (sx * (2.7 - 0.7 * y1 / 15), y1, 2.6)],
+                   0.13, seg=6)
+        b.tube("Bark_Brown", [(-2.6, y0, -2.5), (2.6, y1, -2.5)], 0.13, seg=6)
+        b.tube("Bark_Brown", [(-2.6, y0, 2.5), (2.6, y1, 2.5)], 0.13, seg=6)
+    b.box("Wood", (0, FY, 0), (5.0, 0.3, 5.0))
+    b.box("Wood_Dark", (2.35, FY + 2.0, 0), (0.25, 4.0, 4.8))
+    for z in (-2.35, 2.35):
+        b.box("Wood_Dark", (0, FY + 1.0, z), (4.8, 2.0, 0.25))
+        b.box("Wood_Dark", (1.6, FY + 2.9, z), (1.6, 1.8, 0.25))
+    b.box("Wood_Dark", (-2.35, FY + 0.8, 0), (0.25, 1.6, 4.8))
+    b.box("Wood_Dark", (-2.35, FY + 3.7, 0), (0.25, 0.6, 4.8))
+    b.box("Roof_Tar", (0, FY + 4.4, 0), (5.8, 0.25, 5.8), rot=Matrix.Rotation(math.radians(-10), 4, "Z"))
+    b.box("Wood", (1.4, FY + 1.1, 0), (1.0, 0.15, 3.0))
+    # Leiter vorne
+    for z in (-0.8, 0.8):
+        b.tube("Wood", [(-4.6, 0, z), (-2.4, FY + 0.2, z)], 0.12, seg=6)
+    for i in range(1, 12):
+        t = i / 12
+        b.cyl("Wood", (-4.6 + 2.2 * t, FY * t, 0), 0.07, 1.7, axis="z", seg=6)
+
+
+def power_pole(b):
+    """Holzmast mit Querträger. Drahtpunkte (Roblox-Raum): (-3.2, 22.3, 0), (3.2, 22.3, 0), (0, 24.5, 0)."""
+    b.cyl("Bark_Grey", (0, 12.0, 0), 0.42, 24.0, axis="y", seg=10, radius2=0.32)
+    b.box("Wood_Dark", (0, 21.6, 0), (8.0, 0.5, 0.45))
+    for s in (-1, 1):
+        b.tube("Metal_Old", [(0, 19.6, 0.1), (s * 2.6, 21.4, 0.1)], 0.06, seg=5)
+        b.cyl("Ceramic", (s * 3.2, 22.05, 0), 0.18, 0.5, axis="y", seg=8)
+        b.cyl("Ceramic", (s * 3.2, 21.95, 0), 0.26, 0.08, axis="y", seg=8)
+    b.cyl("Ceramic", (0, 24.25, 0), 0.18, 0.5, axis="y", seg=8)
+    b.box("Plate", (-0.45, 9.0, 0), (0.05, 0.6, 0.4))
+
+
+def canister(b):
+    """Reservekanister (rot)."""
+    b.box("Barrel_Red", (0, 0.85, 0), (0.75, 1.5, 1.2), bevel=0.08)
+    for z in (-0.25, 0.0, 0.25):
+        b.box("Barrel_Red", (0, 1.72, z), (0.2, 0.2, 0.12), bevel=0.03)
+    b.box("Barrel_Red", (0, 1.83, 0), (0.22, 0.1, 0.7), bevel=0.03)
+    b.cyl("Metal_Old", (0, 1.7, 0.48), 0.13, 0.3, axis="y", seg=10)
+    for s in (-1, 1):
+        b.box("Trim_Dark", (s * 0.39, 0.85, 0), (0.03, 1.1, 0.1), rot=Matrix.Rotation(math.radians(40), 4, "X"))
+        b.box("Trim_Dark", (s * 0.39, 0.85, 0), (0.03, 1.1, 0.1), rot=Matrix.Rotation(math.radians(-40), 4, "X"))
+
+
 PROPS = [
     ("Sedan", lambda b: car(b, burnt=False, hood_open=True)),
     ("Wreck", lambda b: car(b, burnt=True)),
     ("GasPump", gas_pump),
     ("BusStop", bus_stop),
+    ("Workshop", workshop),
+    ("Trailer", trailer),
+    ("Camp", camp),
+    ("HuntingStand", hunting_stand),
+    ("PowerPole", power_pole),
+    ("PhoneBooth", phone_booth),
+    ("Canister", canister),
+]
+
+# Gebaeude zeigen nach -x; fuer die Vorschau zur Kamera drehen (Grad um die Hochachse)
+PREVIEW_TURN = {"Workshop": -90, "Camp": -90, "HuntingStand": -90, "PhoneBooth": -90, "Trailer": 145}
+
+# Vorschaubilder: welche Modelle zusammen auf ein Bild kommen
+PREVIEWS = [
+    ("props_world.png", ["Sedan", "Wreck", "GasPump", "BusStop"]),
+    ("props_places.png", ["Workshop", "Trailer", "Camp"]),
+    ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
 ]
 
 
 def main():
+    from mathutils import Vector
+
     out = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith(".py") else "."
     prop_dir = os.path.join(out, "Props")
     os.makedirs(prop_dir, exist_ok=True)
     os.makedirs(os.path.join(out, "previews"), exist_ok=True)
-    rbxlib.reset_scene()
 
-    shown = []
-    for i, (name, fn) in enumerate(PROPS):
+    built = {}
+    for name, fn in PROPS:
+        rbxlib.reset_scene()
         b = rbxlib.Builder()
         fn(b)
         objs = b.build_objects()
@@ -228,16 +497,34 @@ def main():
             total += t
             if t > 20000:
                 raise SystemExit(f"{name}/{o.name}: {t} Dreiecke (Roblox-Grenze 20000)")
-        print(f"  {name:8s} {total:6d} Dreiecke in {len(objs)} Teilen")
+        print(f"  {name:12s} {total:6d} Dreiecke in {len(objs)} Teilen")
         rbxlib.export_fbx(os.path.join(prop_dir, name + ".fbx"), objs)
-        for o in objs:
-            o.location.x = -(i - 1.5) * 13
-            o.name = name + "_" + o.name
-        shown += objs
+        built[name] = fn
 
-    rbxlib.render_preview(os.path.join(out, "previews", "props_world.png"), shown,
-                          cam_loc=(-8, -40, 14), look_at=(0, 0, 2.5), lens=30, size=(1400, 700),
-                          samples=48, sun_angle=(55, 0, -40), ground_z=0)
+    for fname, names in PREVIEWS:
+        rbxlib.reset_scene()
+        shown, x, top = [], 0.0, 0.0
+        for name in names:
+            b = rbxlib.Builder()
+            built[name](b)
+            objs = b.build_objects(prefix=name + "_")
+            for o in objs:
+                o.rotation_euler.z += math.radians(PREVIEW_TURN.get(name, 0))
+            bpy.context.view_layer.update()
+            pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+            x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
+            top = max(top, max(p.z for p in pts))
+            for o in objs:
+                o.location.x += x - x0
+            x += (x1 - x0) + 3.0
+            shown += objs
+        width = x - 3.0
+        cx = width / 2
+        dist = max(width * 1.05, top * 2.4)
+        rbxlib.render_preview(os.path.join(out, "previews", fname), shown,
+                              cam_loc=(cx - dist * 0.25, -dist * 0.95, top * 0.5 + dist * 0.2),
+                              look_at=(cx, 0, top * 0.35), lens=32, size=(1400, 700),
+                              samples=48, sun_angle=(55, 0, -40), ground_z=0)
 
 
 if __name__ == "__main__":

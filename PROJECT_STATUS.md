@@ -14,14 +14,21 @@ daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 - Projektstruktur mit je einem Server- und Client-Einstiegspunkt.
 - Strecke: 6 km Landstraße durch sechs Regionen (Dunkelwald, Birkenhain,
   Herbstwald, Moor, Brandgebiet, Kiefernhöhen) mit eigenem Boden, eigenen
-  Bäumen, Nebel und Farben. Fünf Haltepunkte, zwei Tankstellen, Straßensperre.
+  Bäumen, Nebel und Farben. Neun Begegnungsorte, Straßensperre.
 - Begehbares Wohnmobil mit Fahrerkabine, Beifahrersitz, Sitzecke, Küche,
   Kühlschrank, Schränken, Schlafbereich, Fenstern, Tür und Stufen.
 - Fahrsystem: Motor mit Drehmomentkurve, 4-Gang-Automatik, Rückwärtsgang,
   Bremsen, Handbremse (Q), Motorbremse, Ackermann-Lenkung, Stabilisator,
   Scheinwerfer schaltbar (L), Brems- und Rückfahrlicht, Gang/Drehzahl im HUD.
 - Benzinverbrauch, Tankanzeige, Tanken gegen Geld an der Zapfsäule.
-- Passagiere: freundlich, verdächtig, gefährlich, mit Dialog und Entscheidung.
+- Passagiere: 9 Figuren (4 gute, 2 zwielichtige, 3 böse) mit Dialog und Entscheidung.
+  Gute helfen (Geld, Sprit, Heilen), zwielichtige stehlen Geld oder Sprit, böse greifen an.
+  Figuren sehen unterschiedlich aus (Haut, Kleidung, Mützen, Rucksack).
+- Türkamera über der Wohnmobil-Tür mit zwei Monitoren innen: Böse Wesen sehen dort
+  anders aus als durchs Fenster (Arm fehlt, kein Kopf, leuchtende Augen …).
+- Leute an festen Orten: Tankwarte, Mechaniker (verkauft Kanister), ein Geist.
+- Neue Orte: 3 Tankstellen, 2 Werkstätten (eine verlassen, mit Telefonzelle),
+  Zeltplatz mit Wohnwagen, Hochsitz, Stromleitung entlang der ganzen Straße.
 - Tod, Zuschauen, gemeinsames Game Over und neue Runde.
 - Feste Ego-Perspektive; nur am Steuer mit V umschaltbar auf eine Verfolgerkamera.
 - Detailliertes Wohnmobil und 33 Wald-Objekte aus Blender (`assets/`): 25 Bäume
@@ -73,6 +80,11 @@ daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 6. Zur Bushaltestelle fahren, Fremden ansprechen, Mitnehmen testen.
 7. Rastplatz: Tanken an der Zapfsäule.
 7a. Weiterfahren bis ins Moor: Wechseln Nebel und Farben, erscheint der Regionsname?
+7b. Türkamera: An einer Begegnung halten, Monitor neben der Tür ansehen. Steht der
+    Fremde im Bild? Bewegt sich das Bild mit? Mehrere Runden spielen, bis ein böser
+    Passagier kommt: Sieht er auf dem Monitor anders aus?
+7c. Werkstatt (−1750): Kanister kaufen, Mechaniker ansprechen. Verlassene Werkstatt
+    (−4250): Telefon abheben, auf den Geist zugehen.
 8. **Test → Clients and Servers → 2 Spieler**: Einer fährt, einer läuft im Innenraum.
 9. Tod testen (z. B. vom Dach springen oder gefährlicher Passagier), Game Over mit 2 Spielern.
 

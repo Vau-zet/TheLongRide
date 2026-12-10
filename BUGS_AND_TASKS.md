@@ -80,6 +80,24 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - **Prüfen:** Am Steuer V drücken, fahren, rechte Maustaste drehen, V wieder,
   aussteigen. Werte: `CHASE_DISTANCE`/`CHASE_HEIGHT` in `CameraController.luau`.
 
+### T-18 · Türkamera verrät zu viel · niedrig · offen · beide
+- **Risiko:** Die Kamera-Doppel liegen in `ReplicatedStorage.CameraDoubles`. Wer
+  Exploits benutzt, kann sie auslesen. Für ein Koop-Spiel unter Freunden in Ordnung.
+
+### T-19 · Kamerabild falsch · mittel · offen · Claude
+- **Risiko:** Monitor bleibt schwarz, Figuren stehen im Bild an falscher Stelle oder
+  bewegen sich nicht, Bild steht auf dem Kopf oder ist gespiegelt, Leistung sinkt.
+- **Prüfen:** Testplan 7b. Werte in `client/Controllers/DoorCam.luau`, Kamera-Position
+  in `RVBuilder.luau` (`camPos`, `camTarget`).
+
+### T-20 · Kleidungsfarben der Figuren · niedrig · offen · Claude
+- **Risiko:** Roblox überschreibt die Teilfarben aus `Characters.build` wieder mit den
+  Farben der HumanoidDescription. Dann sehen alle Figuren einfarbig aus.
+
+### T-21 · Blender-Kulisse wurde nie benutzt (behoben) · mittel · erledigt · Claude
+- Die Modelle wurden erst nach dem Bau der Orte geladen, deshalb standen überall
+  Grauboxen. Jetzt lädt `World.init` sie zuerst. Noch nicht in Studio getestet.
+
 ### T-17 · Blender-Kulisse sitzt falsch · niedrig · offen · Claude
 - **Risiko:** Auto, Zapfsäule oder Haltestelle zeigen in die falsche Richtung
   oder schweben. Ausrichtung in `World.luau` (`placeProp`-Aufrufe).
@@ -96,4 +114,5 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 | A-06 | Licht-Schalter im Wohnmobil (Innenlicht) | niedrig | offen | Claude |
 | A-07 | Motorgeräusch (Sound-ID nötig, Tonhöhe nach Drehzahl) | mittel | offen | Entwickler 2 |
 | A-08 | Neue Blender-Bäume importieren (23 neue Dateien) | hoch | offen | Entwickler 2 |
-| A-09 | Blender-Kulisse importieren (`assets/Props/`, 4 Dateien) | mittel | offen | Entwickler 2 |
+| A-09 | Blender-Kulisse importieren (`assets/Props/`, 11 Dateien) | mittel | offen | Entwickler 2 |
+| A-10 | Sounds: klingelndes Telefon, Lagerfeuer, Rauschen der Kamera | niedrig | offen | Entwickler 2 |

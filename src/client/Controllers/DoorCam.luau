@@ -1,0 +1,330 @@
+--!strict
+-- Tuerkamera: zeigt auf den Monitoren im Wohnmobil das Bild der Kamera ueber der
+-- Tuer, als koerniges Nachtsicht-Bild.
+--
+-- Der Trick: Die Kamera zeigt Figuren nicht selbst, sondern ihr "Doppel" aus
+-- ReplicatedStorage.CameraDoubles (vom Server angelegt, siehe
+-- server/Builders/Characters.luau). Menschen sehen dort genauso aus wie durchs
+-- Fenster. Wesen nicht: ein Arm fehlt, der Kopf ist verdreht, die Augen leuchten.
+--
+-- Technik: Pro Monitor ein ViewportFrame. Die Doppel werden geklont und jedes Bild
+-- an die Teile der echten Figur gesetzt (Attribute Follow/Offset). Gerendert wird
+-- nur, wenn der Spieler in der Naehe eines Monitors ist.
+
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local DoorCam = {}
+
+local player = Players.LocalPlayer
+local VIEW_RANGE = 80 -- Studs um die Kamera, in denen Figuren gezeigt werden
+local WATCH_RANGE = 30 -- so nah muss der Spieler an einem Monitor sein
+local FPS = 20
+local FOV = 72
+
+type Shown = { clone: Model, links: { { part: BasePart, src: BasePart, offset: CFrame } } }
+type Screen = {
+	part: BasePart,
+	gui: SurfaceGui,
+	vf: ViewportFrame,
+	cam: Camera,
+	ground: Part,
+	road: Part,
+	shown: { [Model]: Shown },
+	glitch: Frame,
+	rec: TextLabel,
+	clock: TextLabel,
+}
+
+local screens: { [BasePart]: Screen } = {}
+local lastRender = 0
+
+local function label(parent: Instance, text: string, pos: UDim2, anchor: Vector2, color: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(0.4, 0.09)
+	l.Position = pos
+	l.AnchorPoint = anchor
+	l.Font = Enum.Font.Code
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.TextXAlignment = if anchor.X > 0.5 then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	l.Text = text
+	l.ZIndex = 5
+	l.Parent = parent
+	return l
+end
+
+local function makeScreen(part: BasePart): Screen
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "DoorCamGui"
+	gui.Adornee = part
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 110
+	gui.LightInfluence = 0
+	gui.Brightness = 1.6
+	gui.ResetOnSpawn = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local vf = Instance.new("ViewportFrame")
+	vf.Size = UDim2.fromScale(1, 1)
+	vf.BackgroundColor3 = Color3.fromRGB(10, 14, 11)
+	vf.Ambient = Color3.fromRGB(120, 135, 120)
+	vf.LightColor = Color3.fromRGB(180, 200, 180)
+	vf.LightDirection = Vector3.new(-0.3, -1, -0.4)
+	vf.ImageColor3 = Color3.fromRGB(175, 215, 175) -- gruenstichig wie Nachtsicht
+	vf.Parent = gui
+
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = FOV
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+
+	local ground = Instance.new("Part")
+	ground.Anchored = true
+	ground.Size = Vector3.new(400, 1, 400)
+	ground.Color = Color3.fromRGB(45, 52, 40)
+	ground.Material = Enum.Material.Grass
+	ground.Parent = vf
+	local road = Instance.new("Part")
+	road.Anchored = true
+	road.Size = Vector3.new(28, 1, 400)
+	road.Color = Color3.fromRGB(55, 55, 58)
+	road.Material = Enum.Material.Asphalt
+	road.Parent = vf
+
+	-- Bildstoerungen: Zeilen, Rand, Glitch-Balken
+	for i = 0, 29 do
+		local line = Instance.new("Frame")
+		line.BorderSizePixel = 0
+		line.BackgroundColor3 = Color3.new(0, 0, 0)
+		line.BackgroundTransparency = 0.82
+		line.Size = UDim2.new(1, 0, 0, 2)
+		line.Position = UDim2.fromScale(0, i / 30)
+		line.ZIndex = 3
+		line.Parent = vf
+	end
+	local vignette = Instance.new("UIStroke")
+	vignette.Thickness = 6
+	vignette.Color = Color3.new(0, 0, 0)
+	vignette.Transparency = 0.3
+	vignette.Parent = vf
+	local glitch = Instance.new("Frame")
+	glitch.BorderSizePixel = 0
+	glitch.BackgroundColor3 = Color3.fromRGB(200, 230, 200)
+	glitch.BackgroundTransparency = 0.7
+	glitch.Size = UDim2.new(1, 0, 0.05, 0)
+	glitch.Visible = false
+	glitch.ZIndex = 4
+	glitch.Parent = vf
+
+	label(vf, "CAM 1  TUER", UDim2.fromScale(0.03, 0.03), Vector2.new(0, 0), Color3.fromRGB(220, 240, 220))
+	local rec = label(vf, "● REC", UDim2.fromScale(0.97, 0.03), Vector2.new(1, 0), Color3.fromRGB(255, 60, 50))
+	local clock = label(vf, "", UDim2.fromScale(0.03, 0.97), Vector2.new(0, 1), Color3.fromRGB(220, 240, 220))
+
+	return {
+		part = part,
+		gui = gui,
+		vf = vf,
+		cam = cam,
+		ground = ground,
+		road = road,
+		shown = {},
+		glitch = glitch,
+		rec = rec,
+		clock = clock,
+	}
+end
+
+local function destroyScreen(s: Screen)
+	s.gui:Destroy()
+end
+
+-- Doppel fuer eine Figur holen und mit der echten Figur verknuepfen
+local function makeShown(source: Model): Shown?
+	local template: Instance? = nil
+	local id = source:GetAttribute("CamId")
+	local doubles = ReplicatedStorage:FindFirstChild("CameraDoubles")
+	if typeof(id) == "string" and doubles then
+		template = doubles:FindFirstChild(id)
+	end
+	local clone: Model
+	if template and template:IsA("Model") then
+		clone = template:Clone()
+	else
+		-- Spieler und alles ohne Doppel: einfache Kopie (zeigt die Wahrheit)
+		local was = source.Archivable
+		source.Archivable = true
+		local c = source:Clone()
+		source.Archivable = was
+		if not c then
+			return nil
+		end
+		clone = c
+		for _, d in clone:GetDescendants() do
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("JointInstance") or d:IsA("Constraint") then
+				d:Destroy()
+			elseif d:IsA("Humanoid") then
+				d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			end
+		end
+	end
+	local links = {}
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			local followName = d:GetAttribute("Follow")
+			local offset = d:GetAttribute("Offset")
+			local src = source:FindFirstChild(if typeof(followName) == "string" then followName else d.Name, true)
+			if src and src:IsA("BasePart") then
+				table.insert(links, { part = d, src = src, offset = if typeof(offset) == "CFrame" then offset else CFrame.identity })
+			else
+				d:Destroy()
+			end
+		end
+	end
+	return { clone = clone, links = links }
+end
+
+local function subjects(camPos: Vector3): { Model }
+	local list: { Model } = {}
+	local function consider(m: Instance?)
+		if m and m:IsA("Model") and m.Parent then
+			local root = m:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") and (root.Position - camPos).Magnitude <= VIEW_RANGE then
+				table.insert(list, m)
+			end
+		end
+	end
+	for _, m in CollectionService:GetTagged("CamSubject") do
+		consider(m)
+	end
+	for _, p in Players:GetPlayers() do
+		consider(p.Character)
+	end
+	return list
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function render(s: Screen, lens: BasePart, now: number)
+	local camCf = lens.CFrame
+	s.cam.CFrame = camCf
+
+	-- Boden unter der Kamera finden (Wohnmobil und Figuren ignorieren)
+	local rv = lens:FindFirstAncestorOfClass("Model")
+	local ignore: { Instance } = {}
+	if rv then
+		table.insert(ignore, rv)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	rayParams.FilterDescendantsInstances = ignore
+	local hit = Workspace:Raycast(camCf.Position, Vector3.new(0, -40, 0), rayParams)
+	local groundY = if hit then hit.Position.Y else camCf.Position.Y - 12
+	s.ground.CFrame = CFrame.new(camCf.Position.X, groundY - 0.55, camCf.Position.Z)
+	s.road.CFrame = CFrame.new(0, groundY - 0.45, camCf.Position.Z)
+
+	-- Figuren abgleichen
+	local seen: { [Model]: boolean } = {}
+	for _, m in subjects(camCf.Position) do
+		seen[m] = true
+		local shown = s.shown[m]
+		if not shown then
+			local made = makeShown(m)
+			if made then
+				made.clone.Parent = s.vf
+				s.shown[m] = made
+				shown = made
+			end
+		end
+		if shown then
+			for _, link in shown.links do
+				link.part.CFrame = link.src.CFrame * link.offset
+			end
+		end
+	end
+	for m, shown in s.shown do
+		if not seen[m] then
+			shown.clone:Destroy()
+			s.shown[m] = nil
+		end
+	end
+
+	-- Stoerungen und Anzeige
+	s.rec.Visible = math.floor(now * 1.5) % 2 == 0
+	local h = Lighting.ClockTime
+	s.clock.Text = string.format("%02d:%02d:%02d", math.floor(h), math.floor(h % 1 * 60), math.floor(h * 3600 % 60))
+	if math.random() < 0.06 then
+		s.glitch.Visible = true
+		s.glitch.Position = UDim2.fromScale(0, math.random())
+		s.glitch.Size = UDim2.new(1, 0, math.random() * 0.12 + 0.02, 0)
+	else
+		s.glitch.Visible = false
+	end
+end
+
+local function myPosition(): Vector3?
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root.Position
+	end
+	return nil
+end
+
+local function update()
+	local now = os.clock()
+	if now - lastRender < 1 / FPS then
+		return
+	end
+	lastRender = now
+
+	-- Monitore abgleichen (Wohnmobil wird jede Runde neu gebaut)
+	local present: { [BasePart]: boolean } = {}
+	for _, inst in CollectionService:GetTagged("DoorCamScreen") do
+		if inst:IsA("BasePart") and inst:IsDescendantOf(Workspace) then
+			present[inst] = true
+			if not screens[inst] then
+				screens[inst] = makeScreen(inst)
+			end
+		end
+	end
+	for part, s in screens do
+		if not present[part] then
+			destroyScreen(s)
+			screens[part] = nil
+		end
+	end
+
+	local lens: BasePart? = nil
+	for _, inst in CollectionService:GetTagged("DoorCamLens") do
+		if inst:IsA("BasePart") and inst:IsDescendantOf(Workspace) then
+			lens = inst
+			break
+		end
+	end
+	local me = myPosition()
+	for part, s in screens do
+		local near = me ~= nil and lens ~= nil and (part.Position - (me :: Vector3)).Magnitude <= WATCH_RANGE
+		s.gui.Enabled = near
+		if near and lens then
+			render(s, lens, now)
+		end
+	end
+end
+
+function DoorCam.start()
+	RunService.RenderStepped:Connect(update)
+end
+
+return DoorCam

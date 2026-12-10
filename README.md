@@ -27,7 +27,9 @@ Das Spiel läuft immer in der Ego-Perspektive.
 
 ## 3D-Modelle (Blender)
 
-Wohnmobil, 33 Bäume, Sträucher, Felsen und Baumstämme entstehen per Skript in Blender (`tools/blender`).
+Wohnmobil, 33 Bäume, Sträucher, Felsen und Baumstämme sowie 11 Kulissen-Modelle
+(Autos, Zapfsäule, Bushaltestelle, Werkstatt, Wohnwagen, Zeltplatz, Hochsitz,
+Strommast, Telefonzelle, Kanister) entstehen per Skript in Blender (`tools/blender`).
 Die fertigen Dateien liegen in `assets/` und werden in Roblox Studio importiert.
 Anleitung: [docs/ASSETS.md](docs/ASSETS.md).
 

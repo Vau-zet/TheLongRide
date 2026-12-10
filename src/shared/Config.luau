@@ -76,6 +76,11 @@ Config.Passenger = {
 	HostileAttackRange = 4.5,
 	HostileWalkSpeed = 14,
 	DespawnAfterLeaving = 20, -- Sekunden
+	PerkFuelLiters = 20, -- Mechaniker fuellt beim Aussteigen nach
+	PerkHealAmount = 20, -- Sanitaeter heilt alle im Wohnmobil ...
+	PerkHealInterval = 20, -- ... alle so viele Sekunden
+	CanisterPrice = 25, -- Reservekanister in der Werkstatt
+	CanisterLiters = 20,
 }
 
 -- Atmosphaere
