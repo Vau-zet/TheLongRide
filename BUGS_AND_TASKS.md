@@ -10,14 +10,14 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - **Prüfen:** Output-Fenster in Studio nach Fehlern durchsuchen und hier eintragen.
 
 ### T-02 · Fahrtrichtung der Räder · hoch · offen · Claude
-- **Betroffen:** `Vehicle.luau` (drive), `Config.Vehicle.DriveSign`
+- **Betroffen:** `DriveController.luau`, `Config.Vehicle.DriveSign`
 - **Reproduktion:** Fahrersitz, W drücken.
 - **Erwartet:** Wohnmobil fährt vorwärts. **Falls rückwärts:** `DriveSign = -1` setzen.
 
 ### T-03 · Lenkrichtung · mittel · offen · Claude
-- **Betroffen:** `Vehicle.luau` (steerAngle)
+- **Betroffen:** `DriveController.luau`, `Config.Vehicle.SteerSign`
 - **Reproduktion:** Während der Fahrt D drücken. Erwartet: Kurve nach rechts.
-  Falls verkehrt: Vorzeichen bei `steerAngle` umdrehen.
+  Falls verkehrt: `Config.Vehicle.SteerSign = -1`.
 
 ### T-04 · Spieler im fahrenden Wohnmobil · hoch · offen · beide
 - **Betroffen:** Fahrphysik, Innenraum
@@ -55,6 +55,35 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - **Prüfen:** Kann man im Dialog und im Game-Over-Bildschirm klicken?
   (Lösung über `Modal = true` an den Buttons, ungetestet.)
 
+### T-12 · Fahrgefühl einstellen · mittel · offen · Claude
+- **Betroffen:** `Config.Vehicle` (AccelG, BrakeG, Gears, FinalDrive, AntiRoll)
+- **Prüfen:** Beschleunigt es zu schwach/stark? Bremst es zu hart? Schaltet die
+  Automatik sinnvoll? Drehen die Räder beim Anfahren durch?
+- Alle Werte sind geschätzt, nichts davon wurde in Studio gefahren.
+
+### T-13 · Stabilisator schwingt · mittel · offen · Claude
+- **Betroffen:** `DriveController.luau` (AntiRoll-Torque)
+- **Risiko:** Der Wert wird einmal pro Bild gesetzt, die Physik rechnet öfter.
+  Wackelt der Aufbau in Kurven, `Config.Vehicle.AntiRoll` senken (z. B. 8) oder 0.
+
+### T-14 · Leistung mit vielen Bäumen · mittel · offen · beide
+- **Betroffen:** `World.luau` (Vegetation, ca. 1 900 Objekte), `Regions.luau` (`count`)
+- **Prüfen:** Bildrate in Studio und auf dem Handy. Bei Problemen `count` je
+  Region senken oder in Studio `Workspace.StreamingEnabled` einschalten.
+
+### T-15 · Neue Remote „VehicleControl“ · niedrig · offen · Claude
+- **Prüfen:** L schaltet die Scheinwerfer für alle Spieler um, nur der Fahrer darf.
+
+### T-16 · Verfolgerkamera · mittel · offen · Claude
+- **Risiko:** Kamera ruckelt, steckt in Bäumen, oder die Maus bleibt nach dem
+  Zurückschalten nicht in der Mitte.
+- **Prüfen:** Am Steuer V drücken, fahren, rechte Maustaste drehen, V wieder,
+  aussteigen. Werte: `CHASE_DISTANCE`/`CHASE_HEIGHT` in `CameraController.luau`.
+
+### T-17 · Blender-Kulisse sitzt falsch · niedrig · offen · Claude
+- **Risiko:** Auto, Zapfsäule oder Haltestelle zeigen in die falsche Richtung
+  oder schweben. Ausrichtung in `World.luau` (`placeProp`-Aufrufe).
+
 ## Aufgaben
 
 | ID | Aufgabe | Priorität | Status | Zuständig |
@@ -64,4 +93,7 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 | A-03 | Blender-Modelle importieren (`docs/ASSETS.md`) | hoch | offen | Entwickler 2 |
 | A-04 | Sounds: Motor, Wald, Passagiere | mittel | offen | Entwickler 2 |
 | A-05 | Phase 3: Inventar und Vorräte | mittel | offen | Claude |
-| A-06 | Licht-Schalter im Wohnmobil | niedrig | offen | Claude |
+| A-06 | Licht-Schalter im Wohnmobil (Innenlicht) | niedrig | offen | Claude |
+| A-07 | Motorgeräusch (Sound-ID nötig, Tonhöhe nach Drehzahl) | mittel | offen | Entwickler 2 |
+| A-08 | Neue Blender-Bäume importieren (23 neue Dateien) | hoch | offen | Entwickler 2 |
+| A-09 | Blender-Kulisse importieren (`assets/Props/`, 4 Dateien) | mittel | offen | Entwickler 2 |

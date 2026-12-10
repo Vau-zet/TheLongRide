@@ -8,6 +8,7 @@ export type RemoteName =
 	| "Notify" -- Server -> Client: kurze Meldung
 	| "GameOver" -- Server -> Client: Rundenende mit Statistik
 	| "RequestNewRound" -- Client -> Server: bereit fuer neue Runde
+	| "VehicleControl" -- Client -> Server: Fahrer schaltet Licht ("lights")
 
 local Remotes = {}
 
@@ -19,6 +20,7 @@ Remotes.Names = {
 	"Notify",
 	"GameOver",
 	"RequestNewRound",
+	"VehicleControl",
 } :: { RemoteName }
 
 -- Client-Seite: liefert ein RemoteEvent, sobald der Server es angelegt hat.

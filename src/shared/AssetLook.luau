@@ -51,7 +51,47 @@ local LOOKS: { [string]: Look } = {
 	Leaves_Oak = { color = Color3.fromRGB(55, 80, 35), material = Enum.Material.SmoothPlastic },
 	Leaves_Birch = { color = Color3.fromRGB(95, 120, 50), material = Enum.Material.SmoothPlastic },
 	Leaves_Dry = { color = Color3.fromRGB(110, 85, 45), material = Enum.Material.SmoothPlastic },
+	Leaves_Fir = { color = Color3.fromRGB(24, 48, 36), material = Enum.Material.SmoothPlastic },
+	Leaves_Maple = { color = Color3.fromRGB(120, 75, 30), material = Enum.Material.SmoothPlastic },
+	Leaves_Willow = { color = Color3.fromRGB(85, 105, 55), material = Enum.Material.SmoothPlastic },
+	Leaves_Poplar = { color = Color3.fromRGB(70, 100, 45), material = Enum.Material.SmoothPlastic },
+	Leaves_Bush = { color = Color3.fromRGB(45, 70, 35), material = Enum.Material.SmoothPlastic },
+	Bark_Burnt = { color = Color3.fromRGB(22, 20, 19), material = Enum.Material.Slate },
+	Ember = { color = Color3.fromRGB(200, 70, 20), material = Enum.Material.Neon },
+	Berry = { color = Color3.fromRGB(120, 20, 30), material = Enum.Material.SmoothPlastic },
+	Rock = { color = Color3.fromRGB(105, 105, 100), material = Enum.Material.Rock },
+	Moss = { color = Color3.fromRGB(55, 75, 35), material = Enum.Material.Grass },
+	Wood_Cut = { color = Color3.fromRGB(175, 140, 95), material = Enum.Material.Wood },
+	-- Fahrzeuge und Kulisse (tools/blender/build_props.py)
+	Car_Paint = { color = Color3.fromRGB(70, 95, 120), material = Enum.Material.SmoothPlastic },
+	Car_Paint2 = { color = Color3.fromRGB(190, 180, 160), material = Enum.Material.SmoothPlastic },
+	Car_Burnt = { color = Color3.fromRGB(40, 34, 30), material = Enum.Material.CorrodedMetal },
+	Pump_Body = { color = Color3.fromRGB(175, 40, 35), material = Enum.Material.SmoothPlastic },
+	Pump_Panel = { color = Color3.fromRGB(225, 220, 205), material = Enum.Material.SmoothPlastic },
+	Concrete = { color = Color3.fromRGB(150, 148, 140), material = Enum.Material.Concrete },
+	Metal_Old = { color = Color3.fromRGB(110, 115, 115), material = Enum.Material.Metal },
+	Poster = { color = Color3.fromRGB(200, 190, 150), material = Enum.Material.SmoothPlastic },
 }
+
+-- Zu jedem Laub ein hellerer und ein dunklerer Ton (wie COLORS in rbxlib.py)
+local leafNames: { string } = {}
+for k in LOOKS do
+	if string.sub(k, 1, 7) == "Leaves_" then
+		table.insert(leafNames, k)
+	end
+end
+for _, k in leafNames do
+	local base = LOOKS[k]
+	local r, g, b = base.color.R * 255, base.color.G * 255, base.color.B * 255
+	LOOKS[k .. "Light"] = {
+		color = Color3.fromRGB(math.min(255, r * 1.3 + 8), math.min(255, g * 1.3 + 8), math.min(255, b * 1.3 + 8)),
+		material = base.material,
+	}
+	LOOKS[k .. "Dark"] = {
+		color = Color3.fromRGB(r * 0.72, g * 0.72, b * 0.72),
+		material = base.material,
+	}
+end
 
 -- Laengste passende Vorsilbe gewinnt ("Wood_Dark" vor "Wood").
 local keys: { string } = {}

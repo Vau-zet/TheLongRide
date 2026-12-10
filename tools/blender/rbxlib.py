@@ -47,6 +47,8 @@ COLORS = {
     "Dash": (40, 40, 42),
     "Plate": (235, 235, 225),
     "Underbody": (45, 45, 45),
+    "WheelTire": (28, 28, 28),
+    "WheelRim": (190, 190, 195),
     "Bark_Brown": (70, 52, 38),
     "Bark_Dark": (45, 38, 32),
     "Bark_Birch": (215, 210, 200),
@@ -56,8 +58,45 @@ COLORS = {
     "Leaves_Oak": (55, 80, 35),
     "Leaves_Birch": (95, 120, 50),
     "Leaves_Dry": (110, 85, 45),
+    "Leaves_Fir": (24, 48, 36),
+    "Leaves_Maple": (120, 75, 30),
+    "Leaves_Willow": (85, 105, 55),
+    "Leaves_Poplar": (70, 100, 45),
+    "Leaves_Bush": (45, 70, 35),
+    "Bark_Burnt": (22, 20, 19),
+    "Ember": (200, 70, 20),
+    "Berry": (120, 20, 30),
+    "Rock": (105, 105, 100),
+    "Moss": (55, 75, 35),
+    "Wood_Cut": (175, 140, 95),
     "Marker": (255, 0, 255),
+    # Fahrzeuge und Kulisse (build_props.py)
+    "Car_Paint": (70, 95, 120),
+    "Car_Paint2": (190, 180, 160),
+    "Car_Burnt": (40, 34, 30),
+    "Pump_Body": (175, 40, 35),
+    "Pump_Panel": (225, 220, 205),
+    "Concrete": (150, 148, 140),
+    "Metal_Old": (110, 115, 115),
+    "Poster": (200, 190, 150),
 }
+
+# Zu jedem Laub zwei Farbtoene (heller und dunkler), damit Kronen lebendig wirken.
+for _k in [k for k in COLORS if k.startswith("Leaves_")]:
+    _r, _g, _b = COLORS[_k]
+    COLORS[_k + "Light"] = tuple(min(255, int(c * 1.3 + 8)) for c in (_r, _g, _b))
+    COLORS[_k + "Dark"] = tuple(int(c * 0.72) for c in (_r, _g, _b))
+
+# Glaettung: Kanten unter diesem Winkel werden weich gezeichnet (Rundungen,
+# Bevels, Zylinder), schaerfere Kanten bleiben hart. Laub weicher als Blech.
+SMOOTH_ANGLE = {
+    "Leaves_": 75,
+    "Moss": 75,
+    "Rock": 45,
+    "Glass": 0,
+    "Door_Glass": 0,
+}
+DEFAULT_SMOOTH_ANGLE = 35
 
 
 def reset_scene():
@@ -208,6 +247,29 @@ class Builder:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         self.merge(group, bm, Matrix())
 
+    def arc(self, group, center, r_in, r_out, x0, x1, a0, a1, seg=16):
+        """Gebogenes Band um die x-Achse (z. B. Radlauf). Winkel in Grad,
+        0 = nach vorne (-z), 90 = nach oben."""
+        bm = bmesh.new()
+        cx, cy, cz = center
+        rows = []
+        for i in range(seg + 1):
+            a = math.radians(a0 + (a1 - a0) * i / seg)
+            dy, dz = math.sin(a), -math.cos(a)
+            ring = []
+            for r, x in ((r_in, x0), (r_out, x0), (r_out, x1), (r_in, x1)):
+                ring.append(bm.verts.new((cx + x, cy + dy * r, cz + dz * r)))
+            rows.append(ring)
+        for i in range(seg):
+            a, b2 = rows[i], rows[i + 1]
+            for k in range(4):
+                k2 = (k + 1) % 4
+                bm.faces.new((a[k], a[k2], b2[k2], b2[k]))
+        bm.faces.new(rows[0])
+        bm.faces.new(list(reversed(rows[-1])))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self.merge(group, bm, Matrix())
+
     def add_blender_mesh(self, group, mesh):
         """Fertiges Mesh (bereits im Blender-Raum) uebernehmen."""
         bm = bmesh.new()
@@ -225,8 +287,18 @@ class Builder:
             obj = bpy.data.objects.new(prefix + name, me)
             bpy.context.scene.collection.objects.link(obj)
             obj.data.materials.append(material(name))
-            for poly in me.polygons:
-                poly.use_smooth = False
+            angle = DEFAULT_SMOOTH_ANGLE
+            for k in sorted(SMOOTH_ANGLE, key=len, reverse=True):
+                if name.startswith(k):
+                    angle = SMOOTH_ANGLE[k]
+                    break
+            if angle > 0:
+                for poly in me.polygons:
+                    poly.use_smooth = True
+                me.set_sharp_from_angle(angle=math.radians(angle))
+            else:
+                for poly in me.polygons:
+                    poly.use_smooth = False
             objs.append(obj)
         self.groups = {}
         return objs
@@ -292,7 +364,7 @@ def export_fbx(path, objects):
 
 
 def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), samples=24, sun_angle=(50, 0, 30),
-                   clip_start=0.1):
+                   clip_start=0.1, ground_z=None, ground_color=(70, 78, 55)):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
@@ -304,8 +376,8 @@ def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), sa
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs["Color"].default_value = (0.35, 0.38, 0.45, 1)
-        bg.inputs["Strength"].default_value = 0.8
+        bg.inputs["Color"].default_value = (0.42, 0.5, 0.62, 1)
+        bg.inputs["Strength"].default_value = 0.9
 
     for o in list(scene.collection.objects):
         if o.type in ("CAMERA", "LIGHT"):
@@ -322,8 +394,29 @@ def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), sa
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
 
+    ground = None
+    if ground_z is not None:
+        gm = bpy.data.meshes.new("Ground")
+        gbm = bmesh.new()
+        bmesh.ops.create_grid(gbm, x_segments=1, y_segments=1, size=400)
+        bmesh.ops.translate(gbm, vec=Vector((0, 0, ground_z)), verts=gbm.verts)
+        gbm.to_mesh(gm)
+        gbm.free()
+        ground = bpy.data.objects.new("Ground", gm)
+        gmat = bpy.data.materials.new("GroundMat")
+        gmat.use_nodes = True
+        gb = gmat.node_tree.nodes.get("Principled BSDF")
+        if gb:
+            gb.inputs["Base Color"].default_value = tuple(srgb(c) for c in ground_color) + (1.0,)
+            gb.inputs["Roughness"].default_value = 0.95
+        gm.materials.append(gmat)
+        scene.collection.objects.link(ground)
+        objects = list(objects) + [ground]
+
     sun_data = bpy.data.lights.new("Sun", "SUN")
-    sun_data.energy = 3.0
+    sun_data.energy = 3.2
+    sun_data.color = (1.0, 0.93, 0.82)
+    sun_data.angle = math.radians(3)
     sun = bpy.data.objects.new("Sun", sun_data)
     sun.rotation_euler = tuple(math.radians(a) for a in sun_angle)
     scene.collection.objects.link(sun)
@@ -339,3 +432,5 @@ def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), sa
         o.hide_render = False
     bpy.data.objects.remove(cam)
     bpy.data.objects.remove(sun)
+    if ground is not None:
+        bpy.data.objects.remove(ground)

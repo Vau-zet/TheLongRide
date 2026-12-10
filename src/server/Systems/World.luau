@@ -1,7 +1,7 @@
 --!strict
--- Baut die Test-Welt als "Greybox" aus einfachen Teilen:
--- Startplatz, eine Landstrasse nach Norden, ein Passagier-Haltepunkt am
--- Strassenrand, ein Rastplatz mit Tankstelle und eine Strassensperre.
+-- Baut die Welt: Startplatz, eine 6 km lange Landstrasse nach Norden durch
+-- sechs Regionen (siehe Shared/Regions.luau), Passagier-Haltepunkte,
+-- zwei Rastplaetze mit Tankstelle und eine Strassensperre am Ende.
 --
 -- Spaeter koennen diese Teile durch in Studio gebaute Modelle ersetzt werden.
 -- Die Spiel-Logik nutzt nur die Marker im Ordner workspace.World.Markers.
@@ -13,18 +13,39 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local AssetLook = require(ReplicatedStorage.Shared.AssetLook)
+local Regions = require(ReplicatedStorage.Shared.Regions)
 
 local World = {}
 
 World.ROAD_START_Z = 80
-World.ROAD_END_Z = -1900
+World.ROAD_END_Z = -6000
 World.ROAD_WIDTH = 28
-World.REST_STOP_Z = -1200
-World.PASSENGER_SPOT_Z = -500
+World.REST_STOPS = { -1200, -3800 }
+
+-- Haltepunkte am rechten Strassenrand: Bushaltestelle, Panne, Autowrack
+local PASSENGER_SPOTS = {
+	{ z = -500, kind = "BusStop" },
+	{ z = -2600, kind = "Breakdown" },
+	{ z = -4600, kind = "Wreck" },
+}
 
 local root: Folder
 local markers: Folder
-World.gasPumpPrompt = nil :: ProximityPrompt?
+World.gasPumpPrompts = {} :: { ProximityPrompt }
+
+-- Bereiche ohne Baeume: { z-Mitte, halbe Laenge, xMin, xMax }
+local clearZones: { { number } } = {}
+local function keepClear(z: number, halfLength: number, xMin: number, xMax: number)
+	table.insert(clearZones, { z, halfLength, xMin, xMax })
+end
+local function isClear(x: number, z: number): boolean
+	for _, c in clearZones do
+		if math.abs(z - c[1]) < c[2] and x > c[3] and x < c[4] then
+			return false
+		end
+	end
+	return true
+end
 
 local function part(props: { [string]: any }): Part
 	local p = Instance.new("Part")
@@ -111,43 +132,71 @@ local function lamp(parent: Instance, pos: Vector3, color: Color3)
 	light.Parent = head
 end
 
-local function tree(parent: Instance, pos: Vector3, rng: Random)
-	local height = rng:NextNumber(18, 34)
-	local trunk = part({
-		Name = "Trunk",
-		Size = Vector3.new(1.8, height, 1.8),
-		Position = pos + Vector3.new(0, height / 2, 0),
-		Color = Color3.fromRGB(55, 40, 30),
-		Material = Enum.Material.Wood,
-		Parent = parent,
-	})
-	trunk.CastShadow = true
-	local crown = part({
-		Name = "Crown",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.one * rng:NextNumber(9, 15),
-		Position = pos + Vector3.new(0, height, 0),
-		Color = Color3.fromRGB(25, rng:NextInteger(45, 60), 30),
-		Material = Enum.Material.Grass,
-		CanCollide = false,
-		Parent = parent,
-	})
-	crown.CastShadow = true
-end
-
--- Blender-Baeume ---------------------------------------------------------------
+-- Vegetation ------------------------------------------------------------------
 -- Liegen in ServerStorage.Assets.Trees Modelle (Import aus assets/Trees/*.fbx),
--- werden sie statt der Greybox-Baeume benutzt. Haeufigkeit nach Baumart.
-local TREE_WEIGHTS = { Spruce = 4, Pine = 3, Birch = 2, Oak = 2, Dead = 1 }
+-- werden sie benutzt. Sonst einfache Ersatzformen. Die Art ist der Modellname
+-- bis zum Unterstrich ("Fir_B" -> "Fir"); welche Art wie oft vorkommt, steht
+-- je Region in Shared/Regions.luau.
 
-type TreeTemplate = { model: Model, weight: number, bottom: Vector3 }
+type Template = { model: Model, bottom: Vector3 }
+local templates: { [string]: { Template } } = {}
 
-local function loadTreeTemplates(): { TreeTemplate }
-	local list: { TreeTemplate } = {}
+-- Teile ohne Kollision (Laub, Kleinkram)
+local NO_COLLIDE = { "Leaves", "Ember", "Berry", "Moss" }
+
+local function loadTemplates()
 	local assets = ServerStorage:FindFirstChild("Assets")
 	local folder = assets and assets:FindFirstChild("Trees")
 	if not folder then
-		return list
+		return
+	end
+	local found = 0
+	for _, m in folder:GetChildren() do
+		if not m:IsA("Model") then
+			continue
+		end
+		local template = m:Clone()
+		for _, d in template:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				AssetLook.apply(d)
+				local solid = true
+				for _, prefix in NO_COLLIDE do
+					if string.sub(d.Name, 1, #prefix) == prefix then
+						solid = false
+					end
+				end
+				d.CanCollide = solid
+				d.CanQuery = solid
+				d.CanTouch = false
+				d.CastShadow = d.Size.Magnitude > 2
+			end
+		end
+		-- Falls der Import einen ganz anderen Massstab hatte (z. B. Faktor 100)
+		local _, size = template:GetBoundingBox()
+		if size.Y < 0.5 or size.Y > 300 then
+			template:ScaleTo(template:GetScale() * 28 / size.Y)
+		end
+		local cf, size2 = template:GetBoundingBox()
+		local kind = string.match(m.Name, "^([^_]+)") or m.Name
+		templates[kind] = templates[kind] or {}
+		table.insert(templates[kind], {
+			model = template,
+			bottom = cf.Position - Vector3.new(0, size2.Y / 2, 0),
+		})
+		found += 1
+	end
+	print(string.format("[World] %d Blender-Modelle fuer Baeume/Felsen geladen", found))
+end
+
+-- Fahrzeuge und Kulisse aus Blender (ServerStorage.Assets.Props) --------------------
+local props: { [string]: Model } = {}
+
+local function loadProps()
+	local assets = ServerStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild("Props")
+	if not folder then
+		return
 	end
 	for _, m in folder:GetChildren() do
 		if not m:IsA("Model") then
@@ -158,85 +207,309 @@ local function loadTreeTemplates(): { TreeTemplate }
 			if d:IsA("BasePart") then
 				d.Anchored = true
 				AssetLook.apply(d)
-				local isLeaves = string.sub(d.Name, 1, 6) == "Leaves"
-				d.CanCollide = not isLeaves
-				d.CanQuery = not isLeaves
 				d.CanTouch = false
-				d.CastShadow = true
+				local small = string.sub(d.Name, 1, 6) == "Light_" or string.sub(d.Name, 1, 5) == "Ember"
+				d.CanCollide = not small
+				d.CanQuery = not small
 			end
 		end
-		-- Falls der Import einen anderen Massstab hatte: auf sinnvolle Hoehe bringen
-		local _, size = template:GetBoundingBox()
-		if size.Y < 3 or size.Y > 200 then
-			template:ScaleTo(template:GetScale() * 28 / size.Y)
-		end
-		local cf, size2 = template:GetBoundingBox()
-		local weight = 1
-		for prefix, w in TREE_WEIGHTS do
-			if string.sub(m.Name, 1, #prefix) == prefix then
-				weight = w
-			end
-		end
-		table.insert(list, {
-			model = template,
-			weight = weight,
-			bottom = cf.Position - Vector3.new(0, size2.Y / 2, 0),
-		})
+		props[m.Name] = template
 	end
-	return list
+	print(string.format("[World] Blender-Kulisse geladen: %d Modelle", #folder:GetChildren()))
 end
 
-local function importedTree(parent: Instance, templates: { TreeTemplate }, pos: Vector3, rng: Random)
-	local total = 0
-	for _, t in templates do
-		total += t.weight
+-- Stellt ein Blender-Modell mit der Unterseite auf cf. nil, wenn es nicht importiert ist.
+local function placeProp(name: string, parent: Instance, cf: CFrame): Model?
+	local t = props[name]
+	if not t then
+		return nil
 	end
-	local roll = rng:NextNumber() * total
-	local chosen = templates[1]
-	for _, t in templates do
-		roll -= t.weight
-		if roll <= 0 then
-			chosen = t
-			break
+	local obj = t:Clone()
+	local pivot = obj:GetPivot()
+	local box, size = obj:GetBoundingBox()
+	local bottom = pivot:PointToObjectSpace(box.Position - Vector3.new(0, size.Y / 2, 0))
+	obj:PivotTo(cf * pivot.Rotation * CFrame.new(-bottom))
+	obj.Parent = parent
+	return obj
+end
+
+local function partsWithPrefix(m: Model, prefix: string): { BasePart }
+	local out = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+			table.insert(out, d)
 		end
 	end
-	local tree = chosen.model:Clone()
-	local scale = rng:NextNumber(0.8, 1.2)
-	-- Fusspunkt auf den Boden, zufaellig drehen und skalieren
-	local pivot = tree:GetPivot()
-	local bottomOffset = pivot:PointToObjectSpace(chosen.bottom)
-	tree:ScaleTo(tree:GetScale() * scale)
+	return out
+end
+
+local function placeTemplate(parent: Instance, t: Template, pos: Vector3, rng: Random, scale: number)
+	local obj = t.model:Clone()
+	local pivot = obj:GetPivot()
+	local bottomOffset = pivot:PointToObjectSpace(t.bottom)
+	obj:ScaleTo(obj:GetScale() * scale)
 	local placed = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
-	tree:PivotTo(placed * pivot.Rotation * CFrame.new(-bottomOffset * scale))
-	tree.Parent = parent
+	-- Fusspunkt leicht in den Boden, damit nichts schwebt
+	obj:PivotTo(placed * pivot.Rotation * CFrame.new(-bottomOffset * scale) * CFrame.new(0, -0.3, 0))
+	obj.Parent = parent
+end
+
+-- Ersatzformen, solange keine Blender-Modelle importiert sind
+local FALLBACK_LEAVES: { [string]: Color3 } = {
+	Spruce = Color3.fromRGB(30, 55, 38),
+	Fir = Color3.fromRGB(24, 48, 36),
+	Pine = Color3.fromRGB(45, 70, 40),
+	Birch = Color3.fromRGB(95, 120, 50),
+	Poplar = Color3.fromRGB(70, 100, 45),
+	Oak = Color3.fromRGB(55, 80, 35),
+	Maple = Color3.fromRGB(150, 85, 30),
+	Willow = Color3.fromRGB(85, 105, 55),
+}
+
+local function fallback(parent: Instance, kind: string, pos: Vector3, rng: Random, scale: number)
+	if kind == "Rock" then
+		local r = rng:NextNumber(3, 7) * scale
+		part({
+			Name = "Rock",
+			Size = Vector3.new(r * 1.3, r * 0.7, r),
+			Position = pos + Vector3.new(0, r * 0.25, 0),
+			Orientation = Vector3.new(0, rng:NextNumber(0, 360), 0),
+			Color = Color3.fromRGB(105, 105, 100),
+			Material = Enum.Material.Rock,
+			Parent = parent,
+		})
+		return
+	elseif kind == "Bush" then
+		part({
+			Name = "Leaves_Bush",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * rng:NextNumber(4, 7) * scale,
+			Position = pos + Vector3.new(0, 1.5, 0),
+			Color = Color3.fromRGB(45, 70, 35),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			Parent = parent,
+		})
+		return
+	elseif kind == "Log" then
+		part({
+			Name = "Log",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(rng:NextNumber(12, 18), 2, 2),
+			Position = pos + Vector3.new(0, 1, 0),
+			Orientation = Vector3.new(0, rng:NextNumber(0, 360), 0),
+			Color = Color3.fromRGB(55, 42, 32),
+			Material = Enum.Material.Wood,
+			Parent = parent,
+		})
+		return
+	end
+	local height = rng:NextNumber(18, 34) * scale
+	local barkColor = if kind == "Birch"
+		then Color3.fromRGB(215, 210, 200)
+		elseif kind == "Burnt" then Color3.fromRGB(22, 20, 19)
+		else Color3.fromRGB(55, 40, 30)
+	if kind == "Burnt" then
+		height *= 0.6
+	end
+	part({
+		Name = "Trunk",
+		Size = Vector3.new(1.8, height, 1.8),
+		Position = pos + Vector3.new(0, height / 2, 0),
+		Color = barkColor,
+		Material = Enum.Material.Wood,
+		Parent = parent,
+	})
+	local leaves = FALLBACK_LEAVES[kind]
+	if leaves then
+		local conical = kind == "Spruce" or kind == "Fir" or kind == "Poplar"
+		local crownSize = if conical
+			then Vector3.new(9, height * 0.75, 9)
+			else Vector3.one * rng:NextNumber(10, 16)
+		part({
+			Name = "Crown",
+			Shape = if conical then Enum.PartType.Block else Enum.PartType.Ball,
+			Size = crownSize,
+			Position = pos + Vector3.new(0, if conical then height * 0.6 else height, 0),
+			Color = leaves,
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
+end
+
+local function pickKind(weights: { [string]: number }, rng: Random, useTemplates: boolean): string?
+	local total = 0
+	for kind, w in weights do
+		if not useTemplates or templates[kind] then
+			total += w
+		end
+	end
+	if total <= 0 then
+		return nil
+	end
+	local roll = rng:NextNumber() * total
+	local last: string? = nil
+	for kind, w in weights do
+		if not useTemplates or templates[kind] then
+			roll -= w
+			last = kind
+			if roll <= 0 then
+				return kind
+			end
+		end
+	end
+	return last
+end
+
+local SMALL_KINDS = { Bush = true, Rock = true, Log = true }
+
+local function buildVegetation(region: Regions.Region, parent: Folder)
+	local rng = Random.new(4711 + math.floor(-region.startZ))
+	local useTemplates = next(templates) ~= nil
+	local zFrom = math.min(region.startZ, World.ROAD_START_Z + 150)
+	local zTo = math.max(region.endZ, World.ROAD_END_Z - 60)
+	for _ = 1, region.count do
+		local kind = pickKind(region.trees, rng, useTemplates)
+		if not kind then
+			return
+		end
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		-- dichter an der Strasse, nach aussen lichter
+		local minX = if SMALL_KINDS[kind] then 20 else 26
+		local x = side * (minX + 240 * rng:NextNumber() ^ 1.5)
+		local z = rng:NextNumber(zTo, zFrom)
+		if isClear(x, z) then
+			local scale = rng:NextNumber(0.8, 1.25)
+			local pos = Vector3.new(x, 0, z)
+			local list = templates[kind]
+			if useTemplates and list then
+				placeTemplate(parent, list[rng:NextInteger(1, #list)], pos, rng, scale)
+			else
+				fallback(parent, kind, pos, rng, scale)
+			end
+		end
+	end
+end
+
+local function buildPuddles(region: Regions.Region, parent: Folder, n: number)
+	local rng = Random.new(99 + math.floor(-region.startZ))
+	for _ = 1, n do
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		local x = side * rng:NextNumber(20, 220)
+		local z = rng:NextNumber(region.endZ, region.startZ)
+		if isClear(x, z) then
+			local w = rng:NextNumber(8, 30)
+			part({
+				Name = "Puddle",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.2, w, w),
+				CFrame = CFrame.new(x, 0.08, z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(90)),
+				Color = Color3.fromRGB(35, 45, 40),
+				Material = Enum.Material.Glass,
+				Reflectance = 0.15,
+				Transparency = 0.15,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	end
+end
+
+local function buildSmoke(region: Regions.Region, parent: Folder, n: number)
+	local rng = Random.new(7 + math.floor(-region.startZ))
+	for i = 1, n do
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		local pos = Vector3.new(side * rng:NextNumber(30, 200), 0.5, rng:NextNumber(region.endZ, region.startZ))
+		local holder = part({
+			Name = "SmokeSource",
+			Size = Vector3.new(1, 1, 1),
+			Position = pos,
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(70, 65, 60)
+		smoke.Opacity = 0.18
+		smoke.RiseVelocity = 3
+		smoke.Size = 6
+		smoke.Parent = holder
+		if i % 4 == 0 then
+			local fire = Instance.new("Fire")
+			fire.Size = 3
+			fire.Heat = 4
+			fire.Parent = holder
+			local glow = Instance.new("PointLight")
+			glow.Color = Color3.fromRGB(255, 120, 50)
+			glow.Range = 14
+			glow.Brightness = 1.5
+			glow.Parent = holder
+		end
+	end
 end
 
 local function buildGroundAndRoad()
-	local roadLength = World.ROAD_START_Z - World.ROAD_END_Z
-	local roadCenterZ = (World.ROAD_START_Z + World.ROAD_END_Z) / 2
+	-- Boden je Region (max. Teilgroesse in Roblox: 2048 Studs)
+	for _, region in Regions.LIST do
+		local len = region.startZ - region.endZ
+		part({
+			Name = "Ground_" .. region.id,
+			Size = Vector3.new(900, 4, len + 1),
+			Position = Vector3.new(0, -2, (region.startZ + region.endZ) / 2),
+			Color = region.groundColor,
+			Material = region.groundMaterial,
+			Parent = root,
+		})
+	end
 
-	-- Boden (max. Teilgroesse in Roblox: 2048 Studs)
-	part({
-		Name = "Ground",
-		Size = Vector3.new(900, 4, 2048),
-		Position = Vector3.new(0, -2, roadCenterZ),
-		Color = Color3.fromRGB(45, 55, 35),
-		Material = Enum.Material.Grass,
-		Parent = root,
-	})
+	-- Strasse in Stuecken von hoechstens 2000 Studs, exakt aneinander
+	local road = Instance.new("Folder")
+	road.Name = "Road"
+	road.Parent = root
+	local z0 = World.ROAD_START_Z
+	while z0 > World.ROAD_END_Z do
+		local z1 = math.max(z0 - 2000, World.ROAD_END_Z)
+		local len = z0 - z1
+		local cz = (z0 + z1) / 2
+		part({
+			Name = "Road",
+			Size = Vector3.new(World.ROAD_WIDTH, 0.4, len),
+			Position = Vector3.new(0, 0.2, cz),
+			Color = Color3.fromRGB(45, 45, 48),
+			Material = Enum.Material.Asphalt,
+			Parent = road,
+		})
+		-- Seitenstreifen (Schotter) und Randlinien
+		for _, s in { -1, 1 } do
+			part({
+				Name = "Shoulder",
+				Size = Vector3.new(5, 0.3, len),
+				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 + 2.5), 0.15, cz),
+				Color = Color3.fromRGB(85, 80, 70),
+				Material = Enum.Material.Pebble,
+				Parent = road,
+			})
+			part({
+				Name = "EdgeLine",
+				Size = Vector3.new(0.4, 0.05, len),
+				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 - 1), 0.42, cz),
+				Color = Color3.fromRGB(210, 210, 200),
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = road,
+			})
+		end
+		z0 = z1
+	end
 
-	-- Strasse: ein einziges langes Teil, damit es keine Kanten zwischen Stuecken gibt.
-	part({
-		Name = "Road",
-		Size = Vector3.new(World.ROAD_WIDTH, 0.4, roadLength),
-		Position = Vector3.new(0, 0.2, roadCenterZ),
-		Color = Color3.fromRGB(45, 45, 48),
-		Material = Enum.Material.Asphalt,
-		Parent = root,
-	})
-
-	-- Mittelstreifen (nur Optik, ohne Kollision)
+	-- Mittelstreifen und Leitpfosten (nur Optik, ohne Kollision)
 	local z = World.ROAD_START_Z - 10
+	local n = 0
 	while z > World.ROAD_END_Z + 10 do
 		part({
 			Name = "LaneMark",
@@ -246,31 +519,57 @@ local function buildGroundAndRoad()
 			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,
 			CanQuery = false,
-			Parent = root,
+			Parent = road,
 		})
+		if n % 3 == 0 then
+			for _, s in { -1, 1 } do
+				local post = part({
+					Name = "Delineator",
+					Size = Vector3.new(0.5, 3.2, 0.5),
+					Position = Vector3.new(s * (World.ROAD_WIDTH / 2 + 4.5), 1.6, z),
+					Color = Color3.fromRGB(225, 225, 220),
+					Material = Enum.Material.SmoothPlastic,
+					CanCollide = false,
+					Parent = road,
+				})
+				part({
+					Name = "Reflector",
+					Size = Vector3.new(0.52, 0.5, 0.52),
+					Position = post.Position + Vector3.new(0, 1.1, 0),
+					Color = if s > 0 then Color3.fromRGB(220, 120, 30) else Color3.fromRGB(230, 230, 230),
+					Material = Enum.Material.Neon,
+					Transparency = 0.3,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = road,
+				})
+			end
+		end
+		n += 1
 		z -= 24
 	end
+end
 
-	-- Wald links und rechts, gleiche Verteilung in jeder Runde (fester Seed)
-	local forest = Instance.new("Folder")
-	forest.Name = "Forest"
-	forest.Parent = root
-	local rng = Random.new(4711)
-	local templates = loadTreeTemplates()
-	for _ = 1, 320 do
-		local side = if rng:NextNumber() < 0.5 then -1 else 1
-		local x = side * rng:NextNumber(30, 300)
-		local tz = rng:NextNumber(World.ROAD_END_Z, World.ROAD_START_Z + 100)
-		-- Rastplatz und Haltepunkt freilassen
-		local nearRestStop = math.abs(tz - World.REST_STOP_Z) < 90 and x > 0 and x < 140
-		local nearSpot = math.abs(tz - World.PASSENGER_SPOT_Z) < 30 and x > 0 and x < 50
-		local nearStart = tz > -40 and math.abs(x) < 80
-		if not (nearRestStop or nearSpot or nearStart) then
-			if #templates > 0 then
-				importedTree(forest, templates, Vector3.new(x, 0, tz), rng)
-			else
-				tree(forest, Vector3.new(x, 0, tz), rng)
-			end
+local function buildRegions()
+	local veg = Instance.new("Folder")
+	veg.Name = "Vegetation"
+	veg.Parent = root
+	loadTemplates()
+	loadProps()
+	for i, region in Regions.LIST do
+		local f = Instance.new("Folder")
+		f.Name = region.id
+		f.Parent = veg
+		buildVegetation(region, f)
+		if region.puddles then
+			buildPuddles(region, f, region.puddles)
+		end
+		if region.smoke then
+			buildSmoke(region, f, region.smoke)
+		end
+		-- Ortsschild am Regionsbeginn (nicht bei der ersten)
+		if i > 1 then
+			sign(root, CFrame.new(24, 8, region.startZ), region.name)
 		end
 	end
 end
@@ -279,6 +578,7 @@ local function buildStartArea()
 	local area = Instance.new("Folder")
 	area.Name = "StartArea"
 	area.Parent = root
+	keepClear(20, 70, -90, 60)
 
 	part({
 		Name = "Gravel",
@@ -301,64 +601,194 @@ local function buildStartArea()
 	spawn.Parent = area
 
 	lamp(area, Vector3.new(-14, 0.4, 30), Color3.fromRGB(255, 200, 140))
-	sign(area, CFrame.new(-40, 8, -5) * CFrame.Angles(0, math.rad(90), 0), "Nordstrasse  >  Rastplatz 1200 m")
+	sign(area, CFrame.new(-40, 8, -5) * CFrame.Angles(0, math.rad(90), 0), "Nordstrasse  >  Tankstelle 1,2 km")
 
 	-- Wohnmobil-Startpunkt: rechte Spur, Blick nach -Z
 	marker("RVSpawn", CFrame.new(7, 0.4, 10))
 end
 
-local function buildPassengerSpot()
-	local spot = Instance.new("Folder")
-	spot.Name = "PassengerSpot"
-	spot.Parent = root
-
-	-- Kaputte Bushaltestelle am rechten Strassenrand (Tuerseite des Wohnmobils)
-	part({
-		Name = "BusStopRoof",
-		Size = Vector3.new(4, 0.4, 10),
-		Position = Vector3.new(21, 8, World.PASSENGER_SPOT_Z),
-		Color = Color3.fromRGB(60, 65, 70),
-		Material = Enum.Material.CorrodedMetal,
-		Parent = spot,
-	})
-	for _, dz in { -4.5, 4.5 } do
-		part({
-			Name = "BusStopPole",
-			Size = Vector3.new(0.4, 8, 0.4),
-			Position = Vector3.new(22.5, 4, World.PASSENGER_SPOT_Z + dz),
-			Color = Color3.fromRGB(60, 65, 70),
-			Material = Enum.Material.CorrodedMetal,
-			Parent = spot,
-		})
-	end
-	lamp(spot, Vector3.new(24, 0, World.PASSENGER_SPOT_Z - 8), Color3.fromRGB(200, 220, 255))
-
-	marker("PassengerSpot1", CFrame.new(18, 3, World.PASSENGER_SPOT_Z) * CFrame.Angles(0, math.rad(90), 0))
+-- Haltepunkte ------------------------------------------------------------------
+local spawnCount = 0
+local function passengerSpawn(cf: CFrame)
+	spawnCount += 1
+	marker("PassengerSpawn_" .. spawnCount, cf)
 end
 
-local function buildRestStop()
+local function oldCar(parent: Instance, cf: CFrame, color: Color3, burnt: boolean)
+	local model = placeProp(if burnt then "Wreck" else "Sedan", parent, cf)
+	if model then
+		if burnt then
+			local body = partsWithPrefix(model, "Car_Burnt")[1]
+			if body then
+				local smoke = Instance.new("Smoke")
+				smoke.Color = Color3.fromRGB(60, 55, 50)
+				smoke.Opacity = 0.15
+				smoke.Size = 5
+				smoke.Parent = body
+			end
+		else
+			-- Warnblinker: alle orangen Lampen des Modells
+			local amber = partsWithPrefix(model, "Light_Amber")
+			local lights = {}
+			for _, p in amber do
+				local light = Instance.new("PointLight")
+				light.Color = Color3.fromRGB(255, 150, 40)
+				light.Range = 12
+				light.Brightness = 2
+				light.Parent = p
+				table.insert(lights, light)
+			end
+			task.spawn(function()
+				local on = true
+				while model.Parent do
+					on = not on
+					for i, p in amber do
+						p.Transparency = if on then 0 else 0.7
+						lights[i].Enabled = on
+					end
+					task.wait(0.6)
+				end
+			end)
+		end
+		return
+	end
+	-- Ersatz-Graubox, solange das Blender-Modell fehlt
+	local mat = if burnt then Enum.Material.CorrodedMetal else Enum.Material.SmoothPlastic
+	local col = if burnt then Color3.fromRGB(40, 34, 30) else color
+	part({ Name = "CarBody", Size = Vector3.new(7, 3, 15), CFrame = cf * CFrame.new(0, 2.2, 0), Color = col, Material = mat, Parent = parent })
+	part({ Name = "CarCabin", Size = Vector3.new(6.4, 2.6, 7), CFrame = cf * CFrame.new(0, 5, 1), Color = col, Material = mat, Parent = parent })
+	part({
+		Name = "CarWindows",
+		Size = Vector3.new(6.5, 2, 7.1),
+		CFrame = cf * CFrame.new(0, 5, 1),
+		Color = Color3.fromRGB(25, 30, 35),
+		Material = Enum.Material.Glass,
+		Transparency = if burnt then 1 else 0.3,
+		CanCollide = false,
+		Parent = parent,
+	})
+	for _, wx in { -3.4, 3.4 } do
+		for _, wz in { -5, 5 } do
+			part({
+				Name = "CarWheel",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1, 2.6, 2.6),
+				CFrame = cf * CFrame.new(wx, 1.3, wz),
+				Color = Color3.fromRGB(25, 25, 25),
+				Material = Enum.Material.Plastic,
+				Parent = parent,
+			})
+		end
+	end
+	if not burnt then
+		-- offene Motorhaube und Warnblinker
+		part({
+			Name = "Hood",
+			Size = Vector3.new(6.6, 0.3, 4.5),
+			CFrame = cf * CFrame.new(0, 5.2, -7.6) * CFrame.Angles(math.rad(55), 0, 0),
+			Color = col,
+			Material = mat,
+			Parent = parent,
+		})
+		for _, sx in { -3, 3 } do
+			local blinker = part({
+				Name = "Hazard",
+				Size = Vector3.new(0.8, 0.5, 0.2),
+				CFrame = cf * CFrame.new(sx, 3, 7.55),
+				Color = Color3.fromRGB(230, 140, 30),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = parent,
+			})
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 150, 40)
+			light.Range = 12
+			light.Brightness = 2
+			light.Parent = blinker
+			-- Warnblinker: nur Optik, eigener Thread
+			task.spawn(function()
+				while blinker.Parent do
+					light.Enabled = not light.Enabled
+					blinker.Transparency = if light.Enabled then 0 else 0.7
+					task.wait(0.6)
+				end
+			end)
+		end
+	else
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(60, 55, 50)
+		smoke.Opacity = 0.15
+		smoke.Size = 5
+		smoke.Parent = parent:FindFirstChild("CarBody")
+	end
+end
+
+local function buildPassengerSpots()
+	for i, spot in PASSENGER_SPOTS do
+		local folder = Instance.new("Folder")
+		folder.Name = "PassengerSpot" .. i
+		folder.Parent = root
+		local z = spot.z
+		keepClear(z, 40, 14, 60)
+
+		if spot.kind == "BusStop" and placeProp("BusStop", folder, CFrame.new(22, 0.3, z) * CFrame.Angles(0, math.rad(90), 0)) then
+			lamp(folder, Vector3.new(24, 0, z - 10), Color3.fromRGB(200, 220, 255))
+		elseif spot.kind == "BusStop" then
+			-- Kaputte Bushaltestelle am rechten Strassenrand (Tuerseite des Wohnmobils)
+			part({
+				Name = "BusStopRoof",
+				Size = Vector3.new(4, 0.4, 10),
+				Position = Vector3.new(21, 8, z),
+				Color = Color3.fromRGB(60, 65, 70),
+				Material = Enum.Material.CorrodedMetal,
+				Parent = folder,
+			})
+			for _, dz in { -4.5, 4.5 } do
+				part({
+					Name = "BusStopPole",
+					Size = Vector3.new(0.4, 8, 0.4),
+					Position = Vector3.new(22.5, 4, z + dz),
+					Color = Color3.fromRGB(60, 65, 70),
+					Material = Enum.Material.CorrodedMetal,
+					Parent = folder,
+				})
+			end
+			lamp(folder, Vector3.new(24, 0, z - 8), Color3.fromRGB(200, 220, 255))
+		elseif spot.kind == "Breakdown" then
+			oldCar(folder, CFrame.new(26, 0.3, z + 12) * CFrame.Angles(0, math.rad(4), 0), Color3.fromRGB(70, 95, 120), false)
+		elseif spot.kind == "Wreck" then
+			oldCar(folder, CFrame.new(30, 0.3, z + 14) * CFrame.Angles(0, math.rad(-20), math.rad(4)), Color3.new(), true)
+		end
+
+		passengerSpawn(CFrame.new(18, 3, z) * CFrame.Angles(0, math.rad(90), 0))
+	end
+end
+
+-- Rastplatz mit Tankstelle (index 1 = normal, 2 = heruntergekommen) --------------
+local function buildRestStop(z0: number, index: number)
 	local stop = Instance.new("Folder")
-	stop.Name = "RestStop"
+	stop.Name = "RestStop" .. index
 	stop.Parent = root
-	local z0 = World.REST_STOP_Z
+	local shabby = index > 1
+	keepClear(z0, 90, 0, 140)
 
 	-- Parkplatz rechts neben der Strasse
 	part({
 		Name = "Lot",
 		Size = Vector3.new(90, 0.4, 120),
 		Position = Vector3.new(14 + 45, 0.2, z0),
-		Color = Color3.fromRGB(55, 55, 58),
-		Material = Enum.Material.Asphalt,
+		Color = if shabby then Color3.fromRGB(62, 60, 56) else Color3.fromRGB(55, 55, 58),
+		Material = if shabby then Enum.Material.Cobblestone else Enum.Material.Asphalt,
 		Parent = stop,
 	})
 
 	-- Tankstellen-Dach
-	part({
+	local canopy = part({
 		Name = "Canopy",
 		Size = Vector3.new(30, 1, 40),
-		Position = Vector3.new(40, 16, z0),
-		Color = Color3.fromRGB(150, 30, 30),
-		Material = Enum.Material.Metal,
+		CFrame = CFrame.new(40, 16, z0) * CFrame.Angles(0, 0, if shabby then math.rad(3) else 0),
+		Color = if shabby then Color3.fromRGB(70, 75, 60) else Color3.fromRGB(150, 30, 30),
+		Material = if shabby then Enum.Material.CorrodedMetal else Enum.Material.Metal,
 		Parent = stop,
 	})
 	for _, off in { Vector3.new(-12, 0, -17), Vector3.new(12, 0, -17), Vector3.new(-12, 0, 17), Vector3.new(12, 0, 17) } do
@@ -367,23 +797,33 @@ local function buildRestStop()
 			Size = Vector3.new(1, 16, 1),
 			Position = Vector3.new(40, 8, z0) + off,
 			Color = Color3.fromRGB(200, 200, 200),
-			Material = Enum.Material.Metal,
+			Material = if shabby then Enum.Material.CorrodedMetal else Enum.Material.Metal,
 			Parent = stop,
 		})
 	end
 	local canopyLight = Instance.new("SurfaceLight")
 	canopyLight.Face = Enum.NormalId.Bottom
 	canopyLight.Range = 22
-	canopyLight.Brightness = 1.2
-	canopyLight.Color = Color3.fromRGB(255, 240, 210)
-	canopyLight.Parent = stop:FindFirstChild("Canopy")
+	canopyLight.Brightness = if shabby then 0.6 else 1.2
+	canopyLight.Color = if shabby then Color3.fromRGB(200, 235, 210) else Color3.fromRGB(255, 240, 210)
+	canopyLight.Parent = canopy
+	if shabby then
+		-- flackerndes Licht
+		task.spawn(function()
+			local rng = Random.new(5)
+			while canopy.Parent do
+				canopyLight.Enabled = rng:NextNumber() > 0.15
+				task.wait(rng:NextNumber(0.05, 0.6))
+			end
+		end)
+	end
 
 	-- Zapfsaeule mit Tank-Prompt
 	local pump = part({
 		Name = "GasPump",
 		Size = Vector3.new(3, 6, 2),
 		Position = Vector3.new(34, 3.4, z0),
-		Color = Color3.fromRGB(180, 170, 150),
+		Color = if shabby then Color3.fromRGB(120, 110, 95) else Color3.fromRGB(180, 170, 150),
 		Material = Enum.Material.Metal,
 		Parent = stop,
 	})
@@ -394,14 +834,19 @@ local function buildRestStop()
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = pump
-	World.gasPumpPrompt = prompt
+	table.insert(World.gasPumpPrompts, prompt)
+	-- Blender-Zapfsaeule; die Graubox bleibt unsichtbar als Halter fuer den Prompt
+	if placeProp("GasPump", stop, CFrame.new(34, 0.4, z0) * CFrame.Angles(0, math.rad(90), 0)) then
+		pump.Transparency = 1
+		pump.CanCollide = false
+	end
 
 	-- Kleiner Laden (geschlossen, nur Kulisse)
 	part({
 		Name = "Shop",
 		Size = Vector3.new(30, 14, 26),
 		Position = Vector3.new(85, 7.4, z0 + 20),
-		Color = Color3.fromRGB(120, 110, 95),
+		Color = if shabby then Color3.fromRGB(95, 90, 80) else Color3.fromRGB(120, 110, 95),
 		Material = Enum.Material.Brick,
 		Parent = stop,
 	})
@@ -411,15 +856,33 @@ local function buildRestStop()
 		Position = Vector3.new(69.9, 6, z0 + 20),
 		Color = Color3.fromRGB(30, 35, 40),
 		Material = Enum.Material.Glass,
-		Transparency = 0.3,
+		Transparency = if shabby then 0.6 else 0.3,
 		Parent = stop,
 	})
-	sign(stop, CFrame.new(70, 17, z0 + 20) * CFrame.Angles(0, math.rad(-90), 0), "TANKSTELLE  -  24h")
+	if shabby then
+		-- Bretter vor dem Fenster
+		for k = -1, 1 do
+			part({
+				Name = "Plank",
+				Size = Vector3.new(0.3, 1, 15),
+				CFrame = CFrame.new(69.6, 6 + k * 1.8, z0 + 20) * CFrame.Angles(math.rad(k * 6), 0, 0),
+				Color = Color3.fromRGB(110, 85, 60),
+				Material = Enum.Material.WoodPlanks,
+				Parent = stop,
+			})
+		end
+	end
+	sign(
+		stop,
+		CFrame.new(70, 17, z0 + 20) * CFrame.Angles(0, math.rad(-90), 0),
+		if shabby then "TANKSTELLE  -  letzte vor der Sperre" else "TANKSTELLE  -  24h"
+	)
 
 	lamp(stop, Vector3.new(18, 0.4, z0 - 50), Color3.fromRGB(255, 190, 120))
 	lamp(stop, Vector3.new(18, 0.4, z0 + 50), Color3.fromRGB(255, 190, 120))
 
-	marker("RestStopCenter", CFrame.new(40, 2, z0))
+	marker("RestStopCenter" .. index, CFrame.new(40, 2, z0))
+	passengerSpawn(CFrame.new(58, 3, z0 - 22) * CFrame.Angles(0, math.rad(90), 0))
 end
 
 local function buildRoadBlock()
@@ -445,11 +908,15 @@ function World.init()
 	markers.Name = "Markers"
 	markers.Parent = root
 
+	-- Zuerst alles, was Platz braucht (keepClear), dann die Vegetation
 	buildGroundAndRoad()
 	buildStartArea()
-	buildPassengerSpot()
-	buildRestStop()
+	buildPassengerSpots()
+	for i, z in World.REST_STOPS do
+		buildRestStop(z, i)
+	end
 	buildRoadBlock()
+	buildRegions()
 
 	root.Parent = Workspace
 end
@@ -458,6 +925,17 @@ function World.getMarker(name: string): BasePart
 	local m = markers:FindFirstChild(name)
 	assert(m and m:IsA("BasePart"), "Marker fehlt: " .. name)
 	return m
+end
+
+-- Alle Marker, deren Name mit prefix beginnt
+function World.getMarkers(prefix: string): { BasePart }
+	local list: { BasePart } = {}
+	for _, m in markers:GetChildren() do
+		if m:IsA("BasePart") and string.sub(m.Name, 1, #prefix) == prefix then
+			table.insert(list, m)
+		end
+	end
+	return list
 end
 
 return World

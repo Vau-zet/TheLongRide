@@ -36,6 +36,12 @@ export type RVParts = {
 	wheels: { WheelInfo },
 	lights: { Light },
 	doorVisuals: { BasePart }, -- Teile des Blender-Modells, die zur Tuer gehoeren
+	headlights: { SpotLight },
+	headParts: { BasePart }, -- leuchtende Scheinwerfer-Teile (Greybox + Blender)
+	tailParts: { BasePart }, -- Ruecklicht-Teile (Greybox + Blender)
+	brakeLights: { PointLight },
+	reverseLights: { PointLight },
+	antiRoll: Torque, -- Stabilisator, wird vom Fahrer-Client gesetzt
 }
 
 local W = 12 -- Breite
@@ -362,6 +368,11 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 
 	-- Licht -------------------------------------------------------------------
 	local lights: { Light } = {}
+	local headlights: { SpotLight } = {}
+	local headParts: { BasePart } = {}
+	local tailParts: { BasePart } = {}
+	local brakeLights: { PointLight } = {}
+	local reverseLights: { PointLight } = {}
 	for _, s in { -1, 1 } do
 		local head = body("Headlight", Vector3.new(1.6, 1, 0.3), at(s * 4.4, 1.5, -L / 2 - 0.15), {
 			Color = Color3.fromRGB(255, 245, 220),
@@ -377,12 +388,30 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		spot.Color = Color3.fromRGB(255, 240, 210)
 		spot.Parent = head
 		table.insert(lights, spot)
+		table.insert(headlights, spot)
+		table.insert(headParts, head)
 
-		body("Taillight", Vector3.new(1.2, 1, 0.3), at(s * 4.8, 2, L / 2 + 0.15), {
+		local tail = body("Taillight", Vector3.new(1.2, 1, 0.3), at(s * 4.8, 2, L / 2 + 0.15), {
 			Color = Color3.fromRGB(160, 20, 20),
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 		})
+		table.insert(tailParts, tail)
+		local brake = Instance.new("PointLight")
+		brake.Name = "BrakeGlow"
+		brake.Color = Color3.fromRGB(255, 30, 20)
+		brake.Range = 10
+		brake.Brightness = 0
+		brake.Parent = tail
+		table.insert(brakeLights, brake)
+		local rev = Instance.new("PointLight")
+		rev.Name = "ReverseLight"
+		rev.Color = Color3.fromRGB(240, 240, 255)
+		rev.Range = 16
+		rev.Brightness = 1.5
+		rev.Enabled = false
+		rev.Parent = tail
+		table.insert(reverseLights, rev)
 	end
 	for _, z in { -8, 3, 13 } do
 		local panel = body("CeilingLight", Vector3.new(2, 0.15, 2), at(0, H - 0.1, z), {
@@ -483,10 +512,13 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 			hinge.ActuatorType = Enum.ActuatorType.Servo
 			hinge.Attachment0 = a0
 			hinge.Attachment1 = a1
-			hinge.AngularSpeed = Config.Vehicle.SteerSpeed
+			hinge.Name = "Steer"
+			-- Glaettung macht der Fahrer-Client, der Servo folgt schnell.
+			-- Etwas Reserve ueber MaxSteerAngle fuer das kurveninnere Rad (Ackermann).
+			hinge.AngularSpeed = 8
 			hinge.LimitsEnabled = true
-			hinge.LowerAngle = -Config.Vehicle.MaxSteerAngle
-			hinge.UpperAngle = Config.Vehicle.MaxSteerAngle
+			hinge.LowerAngle = -(Config.Vehicle.MaxSteerAngle + 8)
+			hinge.UpperAngle = Config.Vehicle.MaxSteerAngle + 8
 			hinge.Parent = knuckle
 			steer = hinge
 			hub = knuckle
@@ -513,8 +545,13 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		local axle = Instance.new("HingeConstraint")
 		axle.Attachment0 = hubAtt
 		axle.Attachment1 = wheelAtt
-		axle.ActuatorType = if front then Enum.ActuatorType.None else Enum.ActuatorType.Motor
+		axle.Name = "Axle"
+		-- Alle Raeder haben einen Motor: hinten Antrieb, ueberall Bremse
+		axle.ActuatorType = Enum.ActuatorType.Motor
+		axle.MotorMaxAcceleration = math.huge
 		axle.Parent = wheel
+		wheel:SetAttribute("Front", front)
+		wheel:SetAttribute("Driven", not front)
 
 		table.insert(wheels, {
 			wheel = wheel,
@@ -525,6 +562,17 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 			driven = not front,
 		})
 	end
+
+	-- Stabilisator: Drehmoment am Fahrgestell, Wert setzt der Fahrer-Client
+	local rollAtt = Instance.new("Attachment")
+	rollAtt.Name = "RollCenter"
+	rollAtt.Parent = chassis
+	local antiRoll = Instance.new("Torque")
+	antiRoll.Name = "AntiRoll"
+	antiRoll.Attachment0 = rollAtt
+	antiRoll.RelativeTo = Enum.ActuatorRelativeTo.World
+	antiRoll.Torque = Vector3.zero
+	antiRoll.Parent = chassis
 
 	makeWheel(-WHEEL_X, FRONT_AXLE_Z, true)
 	makeWheel(WHEEL_X, FRONT_AXLE_Z, true)
@@ -541,6 +589,12 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		wheels = wheels,
 		lights = lights,
 		doorVisuals = {},
+		headlights = headlights,
+		headParts = headParts,
+		tailParts = tailParts,
+		brakeLights = brakeLights,
+		reverseLights = reverseLights,
+		antiRoll = antiRoll,
 	}
 end
 
@@ -565,16 +619,15 @@ function RVBuilder.tuneSuspension(rv: RVParts)
 		w.spring.Damping = damping
 		-- Gleichgewicht genau in der gebauten Lage
 		w.spring.FreeLength = SPRING_LENGTH + sag
-		if w.driven then
-			-- Zwei angetriebene Raeder -> zusammen ca. 0.4 g Beschleunigung
-			w.axle.MotorMaxTorque = total * workspace.Gravity * R * 0.2
-			w.axle.MotorMaxAcceleration = math.huge
-			w.axle:SetAttribute("BaseTorque", w.axle.MotorMaxTorque)
-		end
+		-- Parkbremse, bis ein Fahrer einsteigt
+		w.axle.AngularVelocity = 0
+		w.axle.MotorMaxTorque = total * workspace.Gravity * R * 0.3
 		if w.steer then
 			w.steer.ServoMaxTorque = total * workspace.Gravity * 2
 		end
 	end
+	-- Fuer den Fahrer-Client: Kraefte werden aus der Masse berechnet
+	rv.chassis:SetAttribute("TotalMass", total)
 	return total
 end
 
@@ -687,6 +740,12 @@ function RVBuilder.attachVisual(rv: RVParts): boolean
 				end
 			end
 			weldTo(best, d)
+		elseif string.sub(d.Name, 1, 10) == "Light_Head" then
+			weldTo(rv.chassis, d)
+			table.insert(rv.headParts, d)
+		elseif string.sub(d.Name, 1, 10) == "Light_Tail" then
+			weldTo(rv.chassis, d)
+			table.insert(rv.tailParts, d)
 		elseif string.sub(d.Name, 1, 5) == "Door_" then
 			weldTo(rv.door, d)
 			d:SetAttribute("BaseTransparency", d.Transparency)

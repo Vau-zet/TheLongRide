@@ -38,6 +38,8 @@ RIGHT_WINDOWS = [(-16, -12), (0, 4), (11, 15)]
 DOOR = (-7, -3)
 DOOR_Z = -5.0
 HOOD_FRONT = -20.4
+ARCH_R = 2.75  # Radius der Radkaesten
+SKIRT_Y = -2.4  # Unterkante der Karosserie
 
 
 def obj_from_builder(b, name, group):
@@ -51,7 +53,8 @@ def obj_from_builder(b, name, group):
 def body_shell():
     """Karosserie mit Fenster- und Tueroeffnungen ueber Boolean-Modifier."""
     b = rbxlib.Builder()
-    b.box("Shell", (0, 4.2, 0), (W, 10.8, L), bevel=0.7, seg=3)
+    # Unterkante bei y = -2.4 (Schuerze), damit die Raeder in Radkaesten sitzen
+    b.box("Shell", (0, 3.6, 0), (W, 12.0, L), bevel=0.8, seg=4)
     shell = obj_from_builder(b, "__Shell", "Shell")
 
     cutters = []
@@ -72,6 +75,13 @@ def body_shell():
     cutter((W / 2, 3.75, DOOR_Z), (2, 7.5, DOOR[1] - DOOR[0]), bevel=0.15)
     cutter((0, 5.75, -L / 2), (W - 1.0, 4.5, 2), bevel=0.4)  # Windschutzscheibe
     cutter((0, 5.5, L / 2), (6, 3, 2), bevel=0.3)  # Heckfenster
+    for _, (wx, wz) in WHEELS.items():  # Radkaesten
+        if wx < 0:
+            cb = rbxlib.Builder()
+            cb.cyl("Cut", (0, WHEEL_Y, wz), ARCH_R, W + 2, axis="x", seg=32)
+            o = obj_from_builder(cb, "__Arch", "Cut")
+            o.hide_render = True
+            cutters.append(o)
 
     for c in cutters:
         mod = shell.modifiers.new("cut", "BOOLEAN")
@@ -117,7 +127,7 @@ def wheel(b, tag, x, z):
 
 def exterior(b):
     # Motorhaube, Kuehlergrill, Scheinwerfer, Stossstange -------------------
-    b.box("Body_Paint", (0, 1.1, -18.6), (10.8, 4.6, 3.6), bevel=0.6, seg=3)
+    b.box("Body_Paint", (0, 0.5, -18.6), (10.8, 5.8, 3.6), bevel=0.7, seg=4)
     b.box("Body_Paint", (0, 3.35, -17.9), (10.4, 0.5, 2.0), bevel=0.2,
           rot=Matrix.Rotation(math.radians(-12), 4, "X"))
     b.box("Chrome", (0, 1.5, HOOD_FRONT - 0.05), (5.2, 2.4, 0.2), bevel=0.08)
@@ -135,9 +145,12 @@ def exterior(b):
         # Scheibenwischer
         b.box("Trim_Dark", (s * 2.4, 4.4, -17.05), (0.08, 3.4, 0.08),
               rot=Matrix.Rotation(math.radians(s * 25), 4, "Z"))
-    b.box("Chrome", (0, -0.6, HOOD_FRONT - 0.3), (11.6, 0.9, 0.7), bevel=0.25)
-    b.box("Plate", (0, -0.6, HOOD_FRONT - 0.7), (3.0, 0.8, 0.1), bevel=0.03)
-    b.box("Trim_Dark", (0, -0.6, HOOD_FRONT - 0.66), (3.2, 1.0, 0.05))
+    b.box("Chrome", (0, -2.0, HOOD_FRONT - 0.3), (11.8, 1.0, 0.8), bevel=0.35, seg=3)
+    b.box("Trim_Dark", (0, -2.0, HOOD_FRONT - 0.72), (11.0, 0.25, 0.06))
+    b.box("Plate", (0, -0.75, HOOD_FRONT - 0.12), (3.0, 0.8, 0.1), bevel=0.03)
+    b.box("Trim_Dark", (0, -0.75, HOOD_FRONT - 0.08), (3.2, 1.0, 0.05))
+    for s in (-1, 1):  # Nebelscheinwerfer in der Stossstange
+        b.cyl("Light_Amber", (s * 4.2, -2.0, HOOD_FRONT - 0.72), 0.32, 0.1, axis="z", seg=16)
 
     # Alkoven ueber dem Fahrerhaus (klassisches Wohnmobil)
     b.box("Body_Paint", (0, 9.6, -14.0), (11.8, 2.6, 11.0), bevel=1.0, seg=4)
@@ -177,20 +190,34 @@ def exterior(b):
             zc, ln = (z0 + z1) / 2, z1 - z0
             b.box("Stripe_Orange", (x, 2.3, zc), (0.05, 0.6, ln))
             b.box("Stripe_Brown", (x, 2.9, zc), (0.05, 0.4, ln))
-            b.box("Body_Lower", (x, -0.5, zc), (0.05, 1.3, ln))
-        # Kotfluegel-Verbreiterungen und Schmutzfaenger
+        # Untere Farbe bis zur Schuerze, an den Radkaesten nur ueber dem Bogen
+        arch_top = WHEEL_Y + ARCH_R
+        pieces = [(-16.6, -11 - ARCH_R, SKIRT_Y + 0.1), (-11 - ARCH_R, -11 + ARCH_R, arch_top),
+                  (-11 + ARCH_R, 11 - ARCH_R, SKIRT_Y + 0.1), (11 - ARCH_R, 11 + ARCH_R, arch_top),
+                  (11 + ARCH_R, 16.6, SKIRT_Y + 0.1)]
+        for z0, z1, y0 in pieces:
+            y1 = 0.15
+            b.box("Body_Lower", (x, (y0 + y1) / 2, (z0 + z1) / 2), (0.05, y1 - y0, z1 - z0))
+        # Chromleiste an der Schuerze
+        b.box("Chrome", (s * (W / 2 + 0.05), 0.2, 0), (0.06, 0.12, L - 1.0))
+        # Radlauf-Verbreiterungen, Innenkotfluegel und Schmutzfaenger
         for _, (wx, wz) in WHEELS.items():
             if (wx > 0) == (s > 0):
-                b.box("Trim_Dark", (s * 6.1, -1.05, wz), (0.35, 0.35, 5.2), bevel=0.1)
-        b.box("Rubber", (s * 5.2, -3.3, 13.6), (1.6, 2.4, 0.1))
-        b.box("Rubber", (s * 5.2, -3.3, -8.4), (1.6, 2.0, 0.1))
-    b.box("Body_Lower", (0, -0.5, L / 2 + 0.02), (W - 1.0, 1.3, 0.05))
+                x0, x1 = (W / 2 - 0.05, W / 2 + 0.22) if s > 0 else (-W / 2 - 0.22, -W / 2 + 0.05)
+                b.arc("Rubber", (0, WHEEL_Y, wz), ARCH_R - 0.02, ARCH_R + 0.35, x0, x1, 12, 168, seg=20)
+                b.box("Rubber", (s * 5.2, SKIRT_Y - 1.0, wz + ARCH_R + 0.25), (1.8, 2.0, 0.1))
+                b.box("Light_Amber", (s * (W / 2 + 0.06), -0.4, wz - ARCH_R - 0.8), (0.06, 0.35, 0.7))
+    for _, (wx, wz) in WHEELS.items():
+        if wx < 0:
+            b.arc("Trim_Dark", (0, WHEEL_Y, wz), ARCH_R - 0.08, ARCH_R - 0.02, -W / 2 + 0.03, W / 2 - 0.03,
+                  20, 160, seg=20)
+    b.box("Body_Lower", (0, (SKIRT_Y + 0.15) / 2, L / 2 + 0.02), (W - 1.0, 0.15 - SKIRT_Y, 0.05))
 
     # Rost an den Ecken (Spiel spielt in einer verlassenen Gegend)
     for _ in range(14):
         s = rng.choice((-1, 1))
         z = rng.uniform(-16, 16)
-        y = rng.uniform(-1.0, 1.2)
+        y = rng.uniform(-2.0, 1.2)
         b.box("Rust", (s * (W / 2 + 0.04), y, z), (0.04, rng.uniform(0.2, 0.7), rng.uniform(0.3, 1.2)), bevel=0.02)
 
     # Staukasten-Klappen, Tankdeckel, Tuerrahmen links ------------------------
@@ -242,7 +269,8 @@ def exterior(b):
         b.box("Light_Tail", (s * 5.25, 1.9, L / 2 + 0.05), (0.8, 1.4, 0.15), bevel=0.05)
         b.box("Light_Amber", (s * 5.25, 0.85, L / 2 + 0.05), (0.8, 0.5, 0.15), bevel=0.05)
         b.box("Light_Tail", (s * 5.6, 0.0, L / 2 + 0.38), (0.6, 0.2, 0.08))  # Reflektor
-    b.box("Chrome", (0, -0.6, L / 2 + 0.3), (11.8, 0.9, 0.6), bevel=0.25)
+    b.box("Chrome", (0, -2.0, L / 2 + 0.3), (11.8, 1.0, 0.7), bevel=0.35, seg=3)
+    b.box("Trim_Dark", (0, -1.4, L / 2 + 0.66), (1.2, 0.5, 0.3), bevel=0.1)  # Anhaengerkupplung
     b.box("Plate", (1.2, 0.6, L / 2 + 0.05), (3.0, 0.8, 0.1), bevel=0.03)
 
     # Unterboden: Rahmen, Tank, Auspuff, Achsschutz ---------------------------
@@ -459,9 +487,11 @@ def main():
     visible = [o for o in objs if not o.name.startswith("Marker_")]
     # Blender-Raum: x = -Roblox x, y = Roblox z, z = Roblox y (vorne = -y)
     rbxlib.render_preview(os.path.join(out, "previews", "rv_front_right.png"), visible,
-                          cam_loc=(-34, -46, 16), look_at=(0, -2, 3))
+                          cam_loc=(-34, -46, 12), look_at=(0, -2, 1), ground_z=-5.7, size=(1280, 800),
+                          samples=48)
     rbxlib.render_preview(os.path.join(out, "previews", "rv_rear_left.png"), visible,
-                          cam_loc=(30, 44, 14), look_at=(0, 2, 3))
+                          cam_loc=(30, 44, 10), look_at=(0, 2, 1), ground_z=-5.7, size=(1280, 800),
+                          samples=48)
     # Innenraum von oben: Kamera schneidet alles oberhalb der Decke ab
     rbxlib.render_preview(os.path.join(out, "previews", "rv_interior_top.png"), visible,
                           cam_loc=(0, 0.5, 60), look_at=(0, 0.5, 0), lens=40, size=(700, 1100),

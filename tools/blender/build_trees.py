@@ -42,14 +42,49 @@ def curve_points(start, direction, length, rng, bend=0.15, steps=6, gravity=0.0)
     return pts
 
 
+def clump(b, group, center, size, rng, lumps=(4, 6), flat=0.75, stretch=1.0):
+    """Laubbueschel aus mehreren Ballen. Oben heller, unten dunkler
+    (wirkt wie Licht von oben und Schatten im Inneren der Krone)."""
+    c = Vector(center)
+    n = rng.randint(*lumps)
+    for i in range(n):
+        if i == 0:
+            off = Vector((0, 0, 0))
+            r = size * 0.72
+        else:
+            d = Vector((rng.uniform(-1, 1), rng.uniform(-0.6, 0.9), rng.uniform(-1, 1))).normalized()
+            off = d * size * rng.uniform(0.45, 0.8)
+            off.y *= flat * stretch
+            r = size * rng.uniform(0.38, 0.6)
+        h = off.y / max(size * flat * stretch, 0.01)
+        roll = rng.random()
+        if h > 0.2 and roll < 0.85:
+            g = group + "Light"
+        elif h < -0.1 and roll < 0.85:
+            g = group + "Dark"
+        else:
+            g = group
+        b.ico(g, tuple(c + off), r, scale=(1, flat * stretch, 1), subdiv=1, jitter=0.12, rng=rng,
+              rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
+
+
+def tone(group, t, rng):
+    """Farbton nach Hoehe t (0 unten, 1 oben)."""
+    roll = rng.random() * 0.3
+    if t + roll < 0.4:
+        return group + "Dark"
+    if t + roll > 0.95:
+        return group + "Light"
+    return group
+
+
 def branch(b, bark, leaves, start, direction, length, radius, depth, rng, cfg):
     pts = curve_points(start, direction, length, rng, bend=cfg["bend"], gravity=cfg.get("gravity", 0))
     b.tube(bark, [tuple(p) for p in pts], radius, seg=cfg["seg"], taper_to=radius * cfg["taper"])
     if depth <= 0:
         if leaves:
             r = cfg["leaf_size"] * rng.uniform(0.8, 1.2)
-            b.ico(leaves, tuple(pts[-1]), r, scale=(1, cfg.get("leaf_flat", 0.75), 1), subdiv=2,
-                  jitter=0.22, rng=rng)
+            clump(b, leaves, pts[-1], r, rng, lumps=cfg.get("lumps", (3, 5)), flat=cfg.get("leaf_flat", 0.75))
         return
     children = rng.randint(cfg["children"][0], cfg["children"][1])
     for _ in range(children):
@@ -85,15 +120,16 @@ def spruce(b, rng):
         radius = (1 - t) * rng.uniform(7.5, 9.0) + 1.2
         depth = 5.5 - 2.5 * t
         bm_center = (rng.uniform(-0.3, 0.3), y, rng.uniform(-0.3, 0.3))
-        b.cyl("Leaves_Spruce", bm_center, radius, depth, axis="y", seg=11, radius2=0.25,
+        g = tone("Leaves_Spruce", t, rng)
+        b.cyl(g, bm_center, radius, depth, axis="y", seg=11, radius2=0.25,
               rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
         # Zweigspitzen, damit der Rand nicht glatt wirkt
         for k in range(7):
             a = 2 * math.pi * k / 7 + rng.uniform(-0.2, 0.2)
             tip = Vector((math.cos(a) * radius * 1.02, y - depth * 0.45, math.sin(a) * radius * 1.02))
-            b.cyl("Leaves_Spruce", tuple(tip), 0.9, 1.8, axis="y", seg=5, radius2=0.1,
+            b.cyl(g, tuple(tip), 0.9, 1.8, axis="y", seg=5, radius2=0.1,
                   rot=Matrix.Rotation(-a, 4, "Y") @ Matrix.Rotation(math.radians(-35), 4, "X"))
-    b.cyl("Leaves_Spruce", (0, h + 1.0, 0), 1.0, 3.5, axis="y", seg=7, radius2=0.05)
+    b.cyl("Leaves_SpruceLight", (0, h + 1.0, 0), 1.0, 3.5, axis="y", seg=7, radius2=0.05)
 
 
 def pine(b, rng):
@@ -113,7 +149,7 @@ def pine(b, rng):
         y = rng.uniform(h * 0.68, h * 0.95)
         d = rotate_random(UP, rng, 55, 85)
         branch(b, "Bark_Brown", "Leaves_Pine", Vector((0, y, 0)), d, rng.uniform(6, 9), 0.45, 1, rng, cfg)
-    b.ico("Leaves_Pine", (0, h + 0.5, 0), 4.5, scale=(1, 0.5, 1), subdiv=2, jitter=0.2, rng=rng)
+    clump(b, "Leaves_Pine", (0, h + 0.5, 0), 4.5, rng, lumps=(4, 6), flat=0.5)
 
 
 def oak(b, rng):
@@ -166,12 +202,173 @@ def dead(b, rng):
         branch(b, "Bark_Dark", None, trunk[idx], d, rng.uniform(5, 9), 0.45, 2, rng, cfg)
 
 
+def fir(b, rng):
+    """Tanne: dichte, waagrechte Astetagen, schmaler als die Fichte."""
+    h = rng.uniform(38, 46)
+    trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.015, steps=9)
+    b.tube("Bark_Grey", [tuple(p) for p in trunk], 1.1, seg=10, taper_to=0.1)
+    roots(b, "Bark_Grey", 1.1, rng, count=5)
+    whorls = 14
+    for i in range(whorls):
+        t = i / (whorls - 1)
+        y = h * (0.15 + 0.8 * t)
+        reach = (1 - t) ** 0.9 * rng.uniform(6.0, 7.0) + 0.8
+        for k in range(rng.randint(6, 8)):
+            a = 2 * math.pi * k / 7 + rng.uniform(-0.3, 0.3)
+            d = Vector((math.cos(a), rng.uniform(-0.25, -0.05), math.sin(a))).normalized()
+            p0 = Vector((0, y, 0))
+            p1 = p0 + d * reach
+            b.tube("Bark_Brown", [tuple(p0), tuple(p1)], 0.16, seg=4, taper_to=0.04)
+            # Nadelpolster als flache Ellipse entlang des Astes
+            mid = p0.lerp(p1, 0.6)
+            b.ico(tone("Leaves_Fir", t, rng), tuple(mid), reach * 0.62, scale=(1, 0.32, 0.62), subdiv=1,
+                  jitter=0.15, rng=rng, rot=Matrix.Rotation(-a, 4, "Y"))
+    b.cyl("Leaves_FirLight", (0, h + 0.6, 0), 0.8, 3.0, axis="y", seg=6, radius2=0.05)
+
+
+def maple(b, rng):
+    """Ahorn: breite, runde Krone mit vielen Blattbuescheln."""
+    h = rng.uniform(9, 12)
+    trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.06, steps=5)
+    b.tube("Bark_Grey", [tuple(p) for p in trunk], 1.6, seg=11, taper_to=1.0)
+    roots(b, "Bark_Grey", 1.6, rng, count=5)
+    cfg = dict(bend=0.14, seg=6, taper=0.58, children=(2, 3), spread=(20, 45), shrink=0.62,
+               leaf_size=4.2, leaf_flat=0.8, up_bias=0.55)
+    top = trunk[-1]
+    for _ in range(rng.randint(4, 6)):
+        d = rotate_random(UP, rng, 15, 50)
+        branch(b, "Bark_Grey", "Leaves_Maple", top, d, rng.uniform(8, 11), 0.9, 2, rng, cfg)
+
+
+def willow(b, rng):
+    """Trauerweide: dicker, schiefer Stamm, haengende Zweige."""
+    h = rng.uniform(10, 13)
+    lean = rotate_random(UP, rng, 5, 14)
+    trunk = curve_points((0, -0.5, 0), lean, h, rng, bend=0.1, steps=5)
+    b.tube("Bark_Dark", [tuple(p) for p in trunk], 2.0, seg=11, taper_to=1.2)
+    roots(b, "Bark_Dark", 2.0, rng, count=6)
+    top = trunk[-1]
+    for _ in range(rng.randint(5, 6)):
+        d = rotate_random(UP, rng, 30, 65)
+        arm = curve_points(top, d, rng.uniform(7, 10), rng, bend=0.1, steps=4)
+        b.tube("Bark_Dark", [tuple(p) for p in arm], 0.8, seg=7, taper_to=0.3)
+        tip = arm[-1]
+        clump(b, "Leaves_Willow", tip + Vector((0, 1.0, 0)), 4.0, rng, lumps=(4, 6), flat=0.6)
+        # haengende Vorhaenge aus Zweigen
+        for _ in range(9):
+            off = Vector((rng.uniform(-3.5, 3.5), 0, rng.uniform(-3.5, 3.5)))
+            start = tip + off + Vector((0, rng.uniform(-0.5, 1.0), 0))
+            drop = rng.uniform(5, max(5.5, start.y - 1.0))
+            g = rng.choice(("Leaves_Willow", "Leaves_WillowDark", "Leaves_WillowLight"))
+            b.cyl(g, tuple(start - Vector((0, drop / 2, 0))), 0.8, drop, axis="y",
+                  seg=5, radius2=0.25)
+
+
+def poplar(b, rng):
+    """Pappel: hohe, schlanke Saeulenkrone aus vielen kleinen Bueschen,
+    Stamm und steile Aeste schauen zwischen dem Laub hervor."""
+    h = rng.uniform(30, 36)
+    trunk = curve_points((0, -0.5, 0), UP, h * 0.92, rng, bend=0.03, steps=9)
+    b.tube("Bark_Grey", [tuple(p) for p in trunk], 0.95, seg=9, taper_to=0.12)
+    roots(b, "Bark_Grey", 0.95, rng, count=4)
+    # steile Aeste
+    for _ in range(9):
+        t = rng.uniform(0.2, 0.8)
+        idx = min(int(t * (len(trunk) - 1)), len(trunk) - 2)
+        d = rotate_random(UP, rng, 12, 28)
+        arm = curve_points(trunk[idx], d, rng.uniform(4, 7), rng, bend=0.05, steps=3)
+        b.tube("Bark_Grey", [tuple(p) for p in arm], 0.22, seg=5, taper_to=0.06)
+    levels = 13
+    for i in range(levels):
+        t = i / (levels - 1)
+        y = h * (0.22 + 0.76 * t)
+        # Umriss: unten schmal, Mitte am breitesten, oben spitz
+        r = (math.sin(math.pi * (0.12 + 0.88 * t)) ** 0.8) * 3.4 + 0.5
+        for k in range(rng.randint(2, 3)):
+            a = rng.uniform(0, 2 * math.pi)
+            off = Vector((math.cos(a), 0, math.sin(a))) * r * rng.uniform(0.25, 0.6)
+            clump(b, "Leaves_Poplar", Vector((0, y, 0)) + off, max(r * 0.75, 1.0), rng,
+                  lumps=(3, 4), flat=1.0, stretch=1.35)
+
+
+def burnt(b, rng):
+    """Verbrannter Baum: schwarzer, abgebrochener Stamm mit wenigen Stummeln."""
+    h = rng.uniform(12, 20)
+    trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.08, steps=6)
+    b.tube("Bark_Burnt", [tuple(p) for p in trunk], 1.2, seg=8, taper_to=0.45)
+    roots(b, "Bark_Burnt", 1.2, rng, count=5)
+    # abgebrochene Spitze
+    b.cyl("Bark_Burnt", tuple(trunk[-1] + Vector((0, 0.6, 0))), 0.45, 1.4, axis="y", seg=5, radius2=0.05)
+    cfg = dict(bend=0.3, seg=4, taper=0.4, children=(0, 1), spread=(40, 80), shrink=0.5,
+               leaf_size=0, up_bias=0.1, gravity=0.04)
+    for _ in range(rng.randint(3, 5)):
+        t = rng.uniform(0.3, 0.9)
+        idx = min(int(t * (len(trunk) - 1)), len(trunk) - 2)
+        d = rotate_random(UP, rng, 50, 100)
+        branch(b, "Bark_Burnt", None, trunk[idx], d, rng.uniform(2, 4.5), 0.3, 1, rng, cfg)
+    # Glut-Reste am Fuss
+    for _ in range(4):
+        a = rng.uniform(0, 2 * math.pi)
+        b.ico("Ember", (math.cos(a) * 1.3, 0.2, math.sin(a) * 1.3), rng.uniform(0.15, 0.3), subdiv=1)
+
+
+def bush(b, rng, group="Leaves_Bush"):
+    """Strauch: mehrere Blattballen auf kurzen Zweigen."""
+    for _ in range(rng.randint(4, 6)):
+        d = rotate_random(UP, rng, 15, 60)
+        L = rng.uniform(2.0, 3.5)
+        p1 = Vector((0, -0.3, 0)) + d * L
+        b.tube("Bark_Brown", [(0, -0.3, 0), tuple(p1)], 0.18, seg=4, taper_to=0.06)
+        clump(b, group, p1, rng.uniform(2.0, 2.8), rng, lumps=(3, 5), flat=0.75)
+    if rng.random() < 0.6:
+        for _ in range(rng.randint(5, 9)):
+            a = rng.uniform(0, 2 * math.pi)
+            r = rng.uniform(1.0, 3.0)
+            b.ico("Berry", (math.cos(a) * r, rng.uniform(1.5, 3.2), math.sin(a) * r), 0.22, subdiv=1)
+
+
+def rock(b, rng):
+    """Felsbrocken (zaehlt mit in den Wald)."""
+    for k in range(rng.randint(1, 3)):
+        r = rng.uniform(2.5, 5.0) if k == 0 else rng.uniform(1.2, 2.5)
+        off = Vector((rng.uniform(-3, 3), 0, rng.uniform(-3, 3))) if k else Vector()
+        b.ico("Rock", tuple(off + Vector((0, r * 0.35, 0))), r, scale=(1.2, 0.7, rng.uniform(0.8, 1.1)),
+              subdiv=2, jitter=0.18, rng=rng)
+        if rng.random() < 0.7:
+            b.ico("Moss", tuple(off + Vector((0, r * 0.82, 0))), r * 0.7, scale=(1.1, 0.2, 0.9), subdiv=2,
+                  jitter=0.2, rng=rng)
+
+
+def log(b, rng):
+    """Umgestuerzter Baumstamm mit Stumpf."""
+    L = rng.uniform(14, 20)
+    a = rng.uniform(0, math.pi)
+    d = Vector((math.cos(a), 0, math.sin(a)))
+    pts = [Vector((0, 0.9, 0)) + d * (2.5 + L * t / 4) + Vector((0, rng.uniform(-0.1, 0.1), 0)) for t in range(5)]
+    b.tube("Bark_Dark", [tuple(p) for p in pts], 1.0, seg=9, taper_to=0.7)
+    b.cyl("Wood_Cut", tuple(pts[0] - d * 0.03), 0.95, 0.05, axis="y", seg=9,
+          rot=UP.rotation_difference(d).to_matrix().to_4x4())
+    b.ico("Moss", tuple(pts[2] + Vector((0, 0.9, 0))), 1.2, scale=(2.2, 0.3, 1), subdiv=1, jitter=0.2, rng=rng)
+    b.cyl("Bark_Dark", (0, 1.0, 0), 1.1, 2.6, axis="y", seg=9)
+    b.cyl("Wood_Cut", (0, 2.31, 0), 1.05, 0.04, axis="y", seg=9)
+    roots(b, "Bark_Dark", 1.1, rng, count=4)
+
+
 TREES = [
     ("Spruce_A", spruce, 11), ("Spruce_B", spruce, 12),
     ("Pine_A", pine, 21), ("Pine_B", pine, 22),
     ("Oak_A", oak, 31), ("Oak_B", oak, 32),
     ("Birch_A", birch, 41), ("Birch_B", birch, 42),
     ("Dead_A", dead, 51), ("Dead_B", dead, 52),
+    ("Spruce_C", spruce, 13), ("Pine_C", pine, 23), ("Birch_C", birch, 43),
+    ("Fir_A", fir, 61), ("Fir_B", fir, 62), ("Fir_C", fir, 63),
+    ("Maple_A", maple, 71), ("Maple_B", maple, 72),
+    ("Willow_A", willow, 81), ("Willow_B", willow, 82),
+    ("Poplar_A", poplar, 91), ("Poplar_B", poplar, 92),
+    ("Burnt_A", burnt, 101), ("Burnt_B", burnt, 102), ("Burnt_C", burnt, 103),
+    ("Bush_A", bush, 111), ("Bush_B", bush, 112), ("Bush_C", bush, 113),
+    ("Rock_A", rock, 121), ("Rock_B", rock, 122), ("Rock_C", rock, 123),
+    ("Log_A", log, 131), ("Log_B", log, 132),
 ]
 
 
@@ -200,11 +397,28 @@ def main():
             o.name = name + "_" + o.name
         all_objs.append(objs)
 
-    for row in range(2):
+    # Nahaufnahme der kleinen Teile (Straeucher, Felsen, Staemme)
+    small = [(name, group) for (name, _, _), group in zip(TREES, all_objs)
+             if name.split("_")[0] in ("Bush", "Rock", "Log")]
+    props = []
+    for k, (_, group) in enumerate(small):
+        for o in group:
+            o.location.x = -(k - (len(small) - 1) / 2) * 14
+            props.append(o)
+    rbxlib.render_preview(os.path.join(out, "previews", "props.png"), props,
+                          cam_loc=(0, -75, 22), look_at=(0, 0, 2), lens=30, size=(1400, 600),
+                          sun_angle=(55, 0, -40), ground_z=-0.2)
+    for k, (_, group) in enumerate(small):
+        idx = all_objs.index(group)
+        for o in group:
+            o.location.x = -(idx % 5) * 28 + 56
+
+    rows = (len(all_objs) + 4) // 5
+    for row in range(rows):
         objs = [o for group in all_objs[row * 5:(row + 1) * 5] for o in group]
         rbxlib.render_preview(os.path.join(out, "previews", f"trees_{row + 1}.png"), objs,
                               cam_loc=(0, -105, 30), look_at=(0, 0, 17), lens=32, size=(1400, 650),
-                              sun_angle=(55, 0, -40))
+                              sun_angle=(55, 0, -40), ground_z=-0.2)
 
 
 if __name__ == "__main__":

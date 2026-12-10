@@ -46,10 +46,10 @@ Mechaniken nach Phasen:
 
 | Mechanik | Phase | Stand |
 | --- | --- | --- |
-| Fahren, Lenken, Federung, Räder | 2 | Umgesetzt (ungetestet) |
+| Fahren, Lenken, Federung, Räder | 2 | Umgesetzt (ungetestet): Motor mit Drehmomentkurve, 4-Gang-Automatik, Rückwärtsgang, Bremsen, Handbremse, Motorbremse, Ackermann-Lenkung, Stabilisator |
 | Tür öffnen/schließen | 2 | Umgesetzt (ungetestet) |
 | Benzinverbrauch, Tankanzeige, Tanken | 2/3 | Umgesetzt (ungetestet) |
-| Licht (Scheinwerfer, Innenlicht) | 2 | Immer an, Schalter fehlt |
+| Licht (Scheinwerfer, Innenlicht) | 2 | Scheinwerfer schaltbar (L), Brems- und Rückfahrlicht; Innenlicht immer an |
 | Motorzustand, Schäden, optische Schäden | 3 | Offen |
 | Reifenschaden, Reifenwechsel | 3 | Offen |
 | Fenster öffnen | 3 | Offen |
@@ -95,6 +95,11 @@ Das Spiel läuft **immer in der Ego-Perspektive** (Entscheidung vom 10.12.2026,
 ersetzt den ursprünglich geplanten Wechsel zu Third Person). Tote Spieler sehen
 aus dem Kopf eines lebenden Mitreisenden zu. Bei offenen Dialogen wird die Maus
 freigegeben.
+
+Ausnahme (Wunsch vom 10.12.2026): Wer **fährt**, kann mit **V** auf eine
+Verfolgerkamera hinter dem Wohnmobil umschalten (rechte Maustaste dreht die
+Kamera). Beim Aussteigen oder Sterben springt die Kamera sofort zurück in die
+Ego-Perspektive. Beifahrer und Mitfahrer bleiben immer in der Ego-Perspektive.
 
 ## 9. Offene Konzeptfragen (nicht eigenmächtig entscheiden)
 

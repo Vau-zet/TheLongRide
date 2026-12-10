@@ -6,10 +6,10 @@ reproduzierbar, versioniert und lassen sich durch Ändern des Skripts anpassen.
 | Datei | Inhalt |
 | --- | --- |
 | `tools/blender/build_rv.py` | Wohnmobil: Karosserie, Alkoven, Motorhaube, Grill, Scheinwerfer, Spiegel, Wischer, Zierstreifen, Rost, Staukästen, Markise, Dachträger mit Gepäck, Klimaanlage, Leiter, Ersatzrad, Unterboden, Auspuff, Treppe, Tür, Räder mit Profil und Felgen, Innenraum (Armaturenbrett mit Instrumenten, Lenkrad, Schalthebel, Kapitänssitze, Sitzecke mit Tisch, Vorhänge, Küche mit Spüle, Herd und Töpfen, Kühlschrank, Schränke, Trennwand, Bett mit Decke und Kissen, Deckenlampen) |
-| `tools/blender/build_trees.py` | 10 Bäume: 2 Fichten, 2 Kiefern, 2 Eichen, 2 Birken, 2 tote Bäume |
+| `tools/blender/build_trees.py` | 33 Objekte für den Wald: je 3 Fichten, Kiefern, Birken, Tannen und verbrannte Bäume; je 2 Eichen, Ahorne (Herbstlaub), Trauerweiden, Pappeln und tote Bäume; 3 Sträucher (teils mit Beeren), 3 Felsen mit Moos, 2 umgestürzte Stämme mit Baumstumpf |
 | `tools/blender/rbxlib.py` | Gemeinsame Helfer (Formen, Farben, Export, Vorschau) |
 | `assets/RV.fbx` | Fertiges Wohnmobil (ca. 27 000 Dreiecke in 44 Teilen) |
-| `assets/Trees/*.fbx` | Fertige Bäume (je 300 bis 5 500 Dreiecke) |
+| `assets/Trees/*.fbx` | Fertige Bäume und Kleinteile (je 100 bis 6 500 Dreiecke) |
 | `assets/previews/*.png` | Vorschaubilder |
 
 ## Neu erzeugen
@@ -19,6 +19,7 @@ Mit installiertem Blender (4.2 oder neuer):
 ```bash
 blender -b -P tools/blender/build_rv.py -- assets
 blender -b -P tools/blender/build_trees.py -- assets
+blender -b -P tools/blender/build_props.py -- assets
 ```
 
 Oder mit dem Python-Modul `bpy` (`pip install bpy`): `python tools/blender/build_rv.py assets`.
@@ -35,7 +36,13 @@ Roblox-Konto hochgeladen werden.
    (Ordner `Assets` anlegen, falls er fehlt) und in **`RV`** umbenennen.
 4. Für jede Datei in `assets/Trees/` dasselbe: importieren und als Modell
    nach **ServerStorage → Assets → Trees** schieben. Name bleibt z. B. `Oak_A`.
-5. **Play** drücken. Im Output steht `Blender-Modell: true`.
+   Wichtig ist nur der Teil vor dem Unterstrich (`Oak`, `Fir`, `Rock` …):
+   Er bestimmt, in welcher Region das Objekt wächst. Man muss nicht alle
+   33 importieren; fehlende Arten werden übersprungen.
+5. Für jede Datei in `assets/Props/` (`Sedan`, `Wreck`, `GasPump`, `BusStop`)
+   dasselbe nach **ServerStorage → Assets → Props**. Der Name muss genau so
+   bleiben. Fehlt eines, baut das Spiel an der Stelle die alte Graubox.
+6. **Play** drücken. Im Output steht `Blender-Modell: true`.
 
 Fehlen die Modelle, nutzt das Spiel automatisch die einfachen Greybox-Formen.
 
@@ -52,9 +59,10 @@ Fehlen die Modelle, nutzt das Spiel automatisch die einfachen Greybox-Formen.
 - **Farben und Materialien** setzt `src/shared/AssetLook.luau` anhand der Namen.
   Neue Teilgruppe in Blender = neuer Eintrag in `AssetLook.luau` und in `COLORS`
   in `rbxlib.py`.
-- **Bäume:** Teile mit `Bark*` haben Kollision, `Leaves*` nicht. Jeder Baum wird
-  zufällig gedreht und um ±20 % skaliert. Häufigkeit: Fichte 4, Kiefer 3,
-  Birke 2, Eiche 2, tot 1.
+- **Bäume und Kleinteile:** `Leaves*`, `Moss`, `Berry` und `Ember` haben keine
+  Kollision, Stämme und Felsen schon. Jedes Objekt wird zufällig gedreht und
+  zwischen 80 und 125 % skaliert. Welche Arten wie oft vorkommen, steht je
+  Region in `src/shared/Regions.luau`.
 
 ## Grenzen
 

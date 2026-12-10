@@ -48,11 +48,6 @@ local nextId = 0
 local rng = Random.new()
 local folder: Folder
 
-local SPAWN_MARKERS = {
-	{ marker = "PassengerSpot1", offset = CFrame.new() },
-	{ marker = "RestStopCenter", offset = CFrame.new(18, 1, -22) * CFrame.Angles(0, math.rad(90), 0) },
-}
-
 local function pick<T>(list: { T }): T
 	return list[rng:NextInteger(1, #list)]
 end
@@ -451,9 +446,9 @@ end
 
 function Passengers.spawnForNewRound()
 	Passengers.clearAll()
-	for _, s in SPAWN_MARKERS do
-		local m = World.getMarker(s.marker)
-		spawnEncounter(m.CFrame * s.offset)
+	-- Ein Fremder an jedem Haltepunkt (Bushaltestelle, Panne, Wrack, Rastplaetze)
+	for _, m in World.getMarkers("PassengerSpawn_") do
+		spawnEncounter(m.CFrame)
 	end
 end
 

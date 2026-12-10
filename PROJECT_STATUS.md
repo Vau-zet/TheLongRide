@@ -12,17 +12,23 @@ daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 ## Was es gibt (geschrieben, ungetestet)
 
 - Projektstruktur mit je einem Server- und Client-Einstiegspunkt.
-- Teststrecke: Startplatz, 2 km Landstraße durch den Wald, Bushaltestelle,
-  Rastplatz mit Tankstelle, Straßensperre.
+- Strecke: 6 km Landstraße durch sechs Regionen (Dunkelwald, Birkenhain,
+  Herbstwald, Moor, Brandgebiet, Kiefernhöhen) mit eigenem Boden, eigenen
+  Bäumen, Nebel und Farben. Fünf Haltepunkte, zwei Tankstellen, Straßensperre.
 - Begehbares Wohnmobil mit Fahrerkabine, Beifahrersitz, Sitzecke, Küche,
   Kühlschrank, Schränken, Schlafbereich, Fenstern, Tür und Stufen.
-- Fahren mit Federung, Lenkung, Heckantrieb, Bremse und Rückwärtsgang.
+- Fahrsystem: Motor mit Drehmomentkurve, 4-Gang-Automatik, Rückwärtsgang,
+  Bremsen, Handbremse (Q), Motorbremse, Ackermann-Lenkung, Stabilisator,
+  Scheinwerfer schaltbar (L), Brems- und Rückfahrlicht, Gang/Drehzahl im HUD.
 - Benzinverbrauch, Tankanzeige, Tanken gegen Geld an der Zapfsäule.
 - Passagiere: freundlich, verdächtig, gefährlich, mit Dialog und Entscheidung.
 - Tod, Zuschauen, gemeinsames Game Over und neue Runde.
-- Feste Ego-Perspektive.
-- Detailliertes Wohnmobil und 10 Bäume aus Blender (`assets/`), werden nach
-  dem Import in Studio automatisch benutzt (Anleitung `docs/ASSETS.md`).
+- Feste Ego-Perspektive; nur am Steuer mit V umschaltbar auf eine Verfolgerkamera.
+- Detailliertes Wohnmobil und 33 Wald-Objekte aus Blender (`assets/`): 25 Bäume
+  in 10 Arten, Sträucher, Felsen, Baumstämme. Werden nach dem Import in Studio
+  automatisch benutzt (Anleitung `docs/ASSETS.md`). Dazu vier Kulissen-Modelle
+  (Pannenauto, Autowrack, Zapfsäule, Bushaltestelle). Laub mit hellen und
+  dunklen Tönen und weicher Schattierung.
 - Grundstimmung: Dämmerung, Nebel, Tag-Nacht-Wechsel.
 
 ## Was gerade entwickelt wird
@@ -43,7 +49,8 @@ daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 | Entscheidung | Begründung |
 | --- | --- |
 | Welt und Wohnmobil im Prototyp per Code (Greybox) | Versionierbar in Git, beide Entwickler können ändern, später durch Modelle ersetzbar |
-| Fahrphysik simuliert der Fahrer (Network Owner), Motor setzt der Server | Flüssiges Fahren, trotzdem kontrolliert der Server Benzin und Tempo |
+| Fahrsystem läuft beim Fahrer (Network Owner) | Keine Verzögerung bei Gas und Lenkung; der Server misst Strecke und Benzin |
+| Regionen als Datentabelle (`Regions.luau`) | Neue Gebiete ohne Code-Änderung, gleiche Daten für Server und Client |
 | Federhärte wird aus der Masse berechnet | Modelländerungen zerstören die Federung nicht |
 | Passagiertyp nur auf dem Server | Spieler sollen Hinweise deuten, nicht im Code nachsehen |
 | Keine Waffen, nur Rauswerfen (F halten) | Passt zum Konzept „Vertrauen“; Waffen sind offene Frage |
@@ -59,9 +66,13 @@ daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 2. Wohnmobil steht auf der Straße, fällt nicht um, federt leicht ein?
 3. Einsteigen über die Stufen, Tür öffnen/schließen (E).
 4. Fahrersitz: W/S/A/D. Fährt es vorwärts? (Wenn rückwärts: `Config.Vehicle.DriveSign = -1`.)
+   Lenkt D nach rechts? (Sonst `SteerSign = -1`.) Schaltet die Automatik hoch
+   (Gang im HUD)? S im Stand halten = Rückwärtsgang, Q Handbremse, L Licht.
+   V: Verfolgerkamera an/aus, rechte Maustaste dreht sie. Aussteigen → wieder Ego.
 5. Während der Fahrt im Innenraum herumlaufen: Bleibt man drin?
 6. Zur Bushaltestelle fahren, Fremden ansprechen, Mitnehmen testen.
 7. Rastplatz: Tanken an der Zapfsäule.
+7a. Weiterfahren bis ins Moor: Wechseln Nebel und Farben, erscheint der Regionsname?
 8. **Test → Clients and Servers → 2 Spieler**: Einer fährt, einer läuft im Innenraum.
 9. Tod testen (z. B. vom Dach springen oder gefährlicher Passagier), Game Over mit 2 Spielern.
 

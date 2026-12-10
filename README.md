@@ -15,6 +15,11 @@ Wen lasst ihr in euer Wohnmobil, und wem vertraut ihr nicht?
 | Taste | Aktion |
 | --- | --- |
 | W A S D | Laufen / Fahren (im Fahrersitz) |
+| S im Stand halten | Rückwärtsgang |
+| Q | Handbremse (im Fahrersitz) |
+| L | Scheinwerfer an/aus (im Fahrersitz) |
+| V | Kamera: Ego-Perspektive / Verfolgerkamera (nur am Steuer) |
+| Leertaste | Aussteigen |
 | E | Interagieren (Tür, Ansprechen, Tanken) |
 | F (halten) | Passagier rauswerfen |
 
@@ -22,7 +27,7 @@ Das Spiel läuft immer in der Ego-Perspektive.
 
 ## 3D-Modelle (Blender)
 
-Wohnmobil und Bäume entstehen per Skript in Blender (`tools/blender`).
+Wohnmobil, 33 Bäume, Sträucher, Felsen und Baumstämme entstehen per Skript in Blender (`tools/blender`).
 Die fertigen Dateien liegen in `assets/` und werden in Roblox Studio importiert.
 Anleitung: [docs/ASSETS.md](docs/ASSETS.md).
 

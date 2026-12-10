@@ -1,5 +1,6 @@
 --!strict
--- Anzeige: Geld, Benzin, Tempo, Strecke, lebende Mitreisende.
+-- Anzeige: Geld, Benzin, Tempo, Strecke, lebende Mitreisende, Gebiet.
+-- Fuer den Fahrer zusaetzlich Gang, Drehzahl und Tasten.
 -- Liest nur Attribute, die der Server setzt (ReplicatedStorage.GameState).
 
 local Players = game:GetService("Players")
@@ -7,6 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local DriveController = require(script.Parent.DriveController)
+local Region = require(script.Parent.Region)
 local Ui = require(script.Parent.Ui)
 
 local Hud = {}
@@ -18,7 +22,12 @@ local fuelFill: Frame
 local speedLabel: TextLabel
 local distLabel: TextLabel
 local aliveLabel: TextLabel
+local regionLabel: TextLabel
 local root: Frame
+local drivePanel: Frame
+local gearLabel: TextLabel
+local rpmFill: Frame
+local hintLabel: TextLabel
 
 local function num(name: string): number
 	return (state:GetAttribute(name) :: number?) or 0
@@ -47,7 +56,7 @@ function Hud.init()
 	state = ReplicatedStorage:WaitForChild("GameState") :: Folder
 	local gui = Ui.gui :: ScreenGui
 
-	root = Ui.panel(gui, UDim2.new(0, 260, 0, 170), UDim2.new(0, 12, 0, 12))
+	root = Ui.panel(gui, UDim2.new(0, 260, 0, 200), UDim2.new(0, 12, 0, 12))
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -80,6 +89,26 @@ function Hud.init()
 	distLabel.LayoutOrder = 5
 	aliveLabel = Ui.label(root, "", rowSize, UDim2.new())
 	aliveLabel.LayoutOrder = 6
+	regionLabel = Ui.label(root, "", rowSize, UDim2.new())
+	regionLabel.LayoutOrder = 7
+
+	-- Fahrer-Anzeige unten rechts: Gang, Drehzahl, Tasten
+	drivePanel = Ui.panel(gui, UDim2.new(0, 300, 0, 96), UDim2.new(1, -312, 1, -108))
+	drivePanel.Visible = false
+	gearLabel = Ui.label(drivePanel, "", UDim2.new(1, -20, 0, 26), UDim2.new(0, 10, 0, 6))
+	local rpmBar = Instance.new("Frame")
+	rpmBar.Size = UDim2.new(1, -20, 0, 10)
+	rpmBar.Position = UDim2.new(0, 10, 0, 36)
+	rpmBar.BackgroundColor3 = Color3.fromRGB(40, 38, 35)
+	rpmBar.BorderSizePixel = 0
+	rpmBar.Parent = drivePanel
+	rpmFill = Instance.new("Frame")
+	rpmFill.BorderSizePixel = 0
+	rpmFill.Parent = rpmBar
+	hintLabel = Ui.label(drivePanel, "W/S Gas/Bremse  A/D Lenken  Q Handbremse\nL Licht  V Kamera  Leertaste Aussteigen", UDim2.new(1, -20, 0, 40), UDim2.new(0, 10, 0, 50))
+	hintLabel.TextScaled = false
+	hintLabel.TextSize = 14
+	hintLabel.TextWrapped = true
 
 	state.AttributeChanged:Connect(refresh)
 	Players.PlayerAdded:Connect(function(p)
@@ -105,6 +134,29 @@ function Hud.start()
 			speedLabel.Text = string.format("Tempo: %d km/h", math.floor(math.abs(studsPerSec) * 0.28 * 3.6 + 0.5))
 		else
 			speedLabel.Text = "Tempo: -"
+		end
+		local r = Region.current()
+		regionLabel.Text = if r then "Gebiet: " .. r.name else ""
+
+		local d = DriveController.getState()
+		drivePanel.Visible = d.active and root.Visible
+		if d.active then
+			local gear = if d.gear < 0 then "R" else tostring(d.gear)
+			local extra = ""
+			if d.handbrake then
+				extra ..= "  HANDBREMSE"
+			end
+			if not d.engineOn then
+				extra ..= "  TANK LEER"
+			end
+			local rv = Workspace:FindFirstChild("RV")
+			if rv and rv:GetAttribute("Headlights") == false then
+				extra ..= "  Licht aus"
+			end
+			gearLabel.Text = string.format("Gang %s   %d U/min%s", gear, math.floor(d.rpm / 50 + 0.5) * 50, extra)
+			local ratio = math.clamp(d.rpm / Config.Vehicle.Engine.RedlineRPM, 0, 1)
+			rpmFill.Size = UDim2.fromScale(ratio, 1)
+			rpmFill.BackgroundColor3 = if ratio > 0.88 then Color3.fromRGB(200, 60, 40) else Color3.fromRGB(200, 160, 60)
 		end
 	end)
 end

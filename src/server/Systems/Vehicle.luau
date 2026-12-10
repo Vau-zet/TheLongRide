@@ -1,8 +1,9 @@
 --!strict
--- Wohnmobil: Erzeugen, Fahren, Benzin, Tuer, Tanken.
--- Der Server steuert Motor und Lenkung anhand der Eingaben am VehicleSeat
--- (ThrottleFloat/SteerFloat werden vom Fahrer-Client automatisch gesetzt).
--- Die Physik simuliert der Fahrer-Client (Network Owner) fuer fluessiges Fahren.
+-- Wohnmobil: Erzeugen, Strecke, Benzin, Licht, Tuer, Tanken.
+-- Gefahren wird auf dem Client des Fahrers (Client/Controllers/DriveController):
+-- Er ist Network Owner und setzt Motor, Bremsen, Lenkung und Stabilisator selbst,
+-- damit es ohne Verzoegerung reagiert. Ohne Fahrer haelt der Server das
+-- Fahrzeug mit der Parkbremse fest.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -115,6 +116,51 @@ local function onDriverChanged(parts: RVBuilder.RVParts)
 	end
 end
 
+local headlightsOn = true
+local function setHeadlights(parts: RVBuilder.RVParts, on: boolean)
+	headlightsOn = on
+	for _, l in parts.headlights do
+		l.Enabled = on
+	end
+	for _, p in parts.headParts do
+		p.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Color = if on then Color3.fromRGB(255, 245, 215) else Color3.fromRGB(150, 150, 140)
+	end
+	parts.model:SetAttribute("Headlights", on)
+end
+
+local lastBrake: boolean? = nil
+local lastReverse: boolean? = nil
+local function setRearLights(parts: RVBuilder.RVParts, braking: boolean, reversing: boolean)
+	if braking ~= lastBrake then
+		lastBrake = braking
+		for _, l in parts.brakeLights do
+			l.Brightness = if braking then 2.5 else 0
+		end
+		for _, p in parts.tailParts do
+			p.Color = if braking then Color3.fromRGB(255, 40, 30) else Color3.fromRGB(150, 18, 18)
+		end
+	end
+	if reversing ~= lastReverse then
+		lastReverse = reversing
+		for _, l in parts.reverseLights do
+			l.Enabled = reversing
+		end
+	end
+end
+
+local function parkBrake(parts: RVBuilder.RVParts)
+	local mass = (parts.chassis:GetAttribute("TotalMass") :: number?) or 0
+	for _, w in parts.wheels do
+		w.axle.AngularVelocity = 0
+		w.axle.MotorMaxTorque = mass * workspace.Gravity * RVBuilder.WHEEL_RADIUS * 0.3
+		if w.steer then
+			w.steer.TargetAngle = 0
+		end
+	end
+	parts.antiRoll.Torque = Vector3.zero
+end
+
 local function drive(dt: number)
 	local parts = rv
 	if not parts then
@@ -122,55 +168,27 @@ local function drive(dt: number)
 	end
 	local seat = parts.driverSeat
 	local hasDriver = seat.Occupant ~= nil
-	local fuel = GameState.getFuel()
-
-	local throttle = if hasDriver and fuel > 0 then seat.ThrottleFloat else 0
-	local steer = if hasDriver then seat.SteerFloat else 0
 	local speed = Vehicle.getForwardSpeed()
-	local maxSpeed = Config.Vehicle.MaxSpeed
-	local R = RVBuilder.WHEEL_RADIUS
 
-	local targetLinear = 0
-	local torqueScale = 0.08 -- im Leerlauf leicht ausrollen statt hart bremsen
-	if throttle > 0.05 then
-		if speed < -2 then
-			targetLinear, torqueScale = 0, 1 -- erst abbremsen
-		else
-			targetLinear, torqueScale = maxSpeed * throttle, 1
-		end
-	elseif throttle < -0.05 then
-		if speed > 2 then
-			targetLinear, torqueScale = 0, 1 -- Bremse
-		else
-			targetLinear, torqueScale = -Config.Vehicle.MaxReverseSpeed, 1
-		end
-	elseif not hasDriver then
-		torqueScale = 1 -- ohne Fahrer: Handbremse
-	end
-
-	-- Raddrehung: Vorwaerts (-Z) entspricht negativer Drehung um die +X-Achse.
-	local angular = -(targetLinear / R) * Config.Vehicle.DriveSign
-
-	-- Bei hoher Geschwindigkeit weniger stark einlenken
-	local steerScale = 1 - 0.6 * math.clamp(math.abs(speed) / maxSpeed, 0, 1)
-	local steerAngle = -steer * Config.Vehicle.MaxSteerAngle * steerScale
-
-	for _, w in parts.wheels do
-		if w.driven then
-			w.axle.AngularVelocity = angular
-			w.axle.MotorMaxTorque = (w.axle:GetAttribute("BaseTorque") :: number? or 0) * torqueScale
-		end
-		if w.steer then
-			w.steer.TargetAngle = steerAngle
-		end
+	if hasDriver then
+		-- Brems- und Rueckfahrlicht fuer alle sichtbar (Eingabe kommt vom Fahrer-Client)
+		local throttle = seat.ThrottleFloat
+		local braking = (throttle < -0.05 and speed > 1.5) or (throttle > 0.05 and speed < -1.5)
+		local reversing = throttle < -0.05 and speed <= 1.5
+		setRearLights(parts, braking, reversing)
+	else
+		parkBrake(parts)
+		setRearLights(parts, false, false)
 	end
 
 	-- Strecke und Benzinverbrauch (nur horizontal gemessen)
+	local fuel = GameState.getFuel()
+	local maxSpeed = Config.Vehicle.MaxSpeed
 	local pos = parts.chassis.Position
 	if lastPos then
 		local delta = Vector3.new(pos.X - lastPos.X, 0, pos.Z - lastPos.Z).Magnitude
 		-- Teleport/Physik-Ausreisser ignorieren
-		if delta < maxSpeed * 3 * math.max(dt, 1 / 60) then
+		if delta < maxSpeed * 2 * math.max(dt, 1 / 60) then
 			GameState.addDistance(delta)
 			if hasDriver then
 				GameState.setFuel(fuel - delta * Config.Vehicle.FuelPerStud)
@@ -178,6 +196,21 @@ local function drive(dt: number)
 		end
 	end
 	lastPos = pos
+end
+
+local function onVehicleControl(player: Player, action: any)
+	local parts = rv
+	if not parts or typeof(action) ~= "string" then
+		return
+	end
+	-- Nur der Fahrer darf schalten
+	local occupant = parts.driverSeat.Occupant
+	if not occupant or Players:GetPlayerFromCharacter(occupant.Parent) ~= player then
+		return
+	end
+	if action == "lights" then
+		setHeadlights(parts, not headlightsOn)
+	end
 end
 
 function Vehicle.destroyRV()
@@ -206,6 +239,8 @@ function Vehicle.spawnRV()
 	print(string.format("[Vehicle] Wohnmobil erzeugt, Masse %.0f, Blender-Modell: %s", mass, tostring(hasVisual)))
 
 	rv = parts
+	lastBrake, lastReverse = nil, nil
+	setHeadlights(parts, true)
 	setupDoor(parts)
 	table.insert(
 		connections,
@@ -216,13 +251,11 @@ function Vehicle.spawnRV()
 	onDriverChanged(parts)
 end
 
-local function onRefuel(player: Player)
+local function onRefuel(player: Player, pump: BasePart)
 	local parts = rv
-	local prompt = World.gasPumpPrompt
-	if not parts or not prompt or GameState.getRoundState() ~= "Playing" then
+	if not parts or GameState.getRoundState() ~= "Playing" then
 		return
 	end
-	local pump = prompt.Parent :: BasePart
 	if (parts.chassis.Position - pump.Position).Magnitude > 35 then
 		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg von der Zapfsaeule.")
 		return
@@ -245,11 +278,14 @@ local function onRefuel(player: Player)
 end
 
 function Vehicle.init()
-	local prompt = World.gasPumpPrompt
-	if prompt then
+	for _, prompt in World.gasPumpPrompts do
+		local pump = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Zapfsaeule (%d $ pro Liter)", Config.FuelPricePerLiter)
-		prompt.Triggered:Connect(onRefuel)
+		prompt.Triggered:Connect(function(player)
+			onRefuel(player, pump)
+		end)
 	end
+	Net.on("VehicleControl", 0.25, onVehicleControl)
 end
 
 function Vehicle.start()

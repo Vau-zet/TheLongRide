@@ -12,16 +12,53 @@ Config.StartFuel = 60 -- Liter
 Config.FuelMax = 80 -- Liter
 
 -- Fahrzeug
+-- Gefahren wird auf dem Client des Fahrers (Controllers/DriveController),
+-- der Server misst Strecke und Benzin. Einheiten: Studs, Sekunden.
+-- Kraefte in "g" sind Anteile der Gewichtskraft (Masse * workspace.Gravity),
+-- damit sich das Fahrgefuehl nicht aendert, wenn das Modell schwerer wird.
 Config.Vehicle = {
-	MaxSpeed = 55, -- Studs pro Sekunde vorwaerts
+	MaxSpeed = 85, -- Studs/s (ca. 85 km/h), Hoechstgeschwindigkeit im 4. Gang
 	MaxReverseSpeed = 15,
 	WheelRadius = 2.2,
-	MaxSteerAngle = 30, -- Grad
-	SteerSpeed = 3, -- Rad/s, wie schnell die Vorderraeder einlenken
-	FuelPerStud = 0.012, -- Liter pro gefahrenem Stud
-	-- Falls das Wohnmobil beim Gasgeben rueckwaerts faehrt: auf -1 setzen.
-	-- (Nicht in Studio getestet, siehe BUGS_AND_TASKS.md)
+
+	-- Lenkung
+	MaxSteerAngle = 32, -- Grad im Stand
+	SteerAtSpeed = 0.6, -- bei Hoechstgeschwindigkeit 60 % weniger Lenkeinschlag
+	SteerSpeed = 2.2, -- wie schnell das Lenkrad eingeschlagen wird (Einschlag pro Sekunde)
+	SteerReturnSpeed = 3.5, -- wie schnell es zurueckdreht
+	-- Falls Lenken oder Gas falsch herum wirkt: auf -1 setzen (siehe BUGS_AND_TASKS.md)
+	SteerSign = 1,
 	DriveSign = 1,
+
+	-- Motor und Automatikgetriebe
+	Engine = {
+		IdleRPM = 800,
+		PeakRPM = 2400, -- groesstes Drehmoment
+		RedlineRPM = 4200,
+		UpshiftRPM = 3700,
+		DownshiftRPM = 1500,
+		AccelG = 0.09, -- Zugkraft im 1. Gang bei vollem Drehmoment
+		EngineBrakeG = 0.015, -- Motorbremse beim Gaswegnehmen
+	},
+	Gears = { 3.4, 2.1, 1.4, 1.0 },
+	ReverseGear = 3.6,
+	FinalDrive = 11.4, -- 4. Gang bei Drehzahlgrenze = 85 Studs/s
+	ShiftTime = 0.35, -- Sekunden ohne Zugkraft beim Schalten
+	ThrottleRise = 2.5, -- Gaspedal: Anstieg pro Sekunde
+	ThrottleFall = 5,
+
+	-- Bremsen und Rollwiderstand
+	BrakeG = 0.2,
+	BrakeFront = 0.6, -- Anteil vorne
+	HandbrakeG = 0.18, -- nur Hinterraeder
+	RollingG = 0.008,
+
+	-- Stabilisator gegen Wanken (Wohnmobile sind hoch)
+	-- Nicht zu hoch: der Wert wird einmal pro Bild gesetzt, die Physik rechnet oefter.
+	AntiRoll = 15, -- Rueckstellmoment pro Radiant in Masse * g * Studs
+	AntiRollDamping = 0.5,
+
+	FuelPerStud = 0.012, -- Liter pro gefahrenem Stud
 	SuspensionTravel = 1.2, -- Studs Federweg nach oben/unten
 	SuspensionSag = 0.5, -- Einfederung im Stand
 	MaxSpeedForThrowOut = 6, -- Passagiere nur bei (fast) Stillstand rauswerfen
