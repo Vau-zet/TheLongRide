@@ -20,7 +20,9 @@ daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 - Benzinverbrauch, Tankanzeige, Tanken gegen Geld an der Zapfsäule.
 - Passagiere: freundlich, verdächtig, gefährlich, mit Dialog und Entscheidung.
 - Tod, Zuschauen, gemeinsames Game Over und neue Runde.
-- Ego-/Third-Person-Wechsel (Taste V).
+- Feste Ego-Perspektive.
+- Detailliertes Wohnmobil und 10 Bäume aus Blender (`assets/`), werden nach
+  dem Import in Studio automatisch benutzt (Anleitung `docs/ASSETS.md`).
 - Grundstimmung: Dämmerung, Nebel, Tag-Nacht-Wechsel.
 
 ## Was gerade entwickelt wird
@@ -47,10 +49,13 @@ daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 | Keine Waffen, nur Rauswerfen (F halten) | Passt zum Konzept „Vertrauen“; Waffen sind offene Frage |
 | Spieler, die mitten in einer Runde beitreten, leben | Freunde können später dazukommen |
 | Kein Speichern zwischen Runden | Noch nicht nötig, siehe offene Fragen im GDD |
+| Immer Ego-Perspektive | Wunsch des Teams (10.12.2026) |
+| Blender-Modelle per Skript statt von Hand | Reproduzierbar und änderbar; Greybox bleibt für Kollision |
 
 ## Testplan für Studio (zuerst)
 
-1. `rojo serve` starten, in Studio verbinden, **Play** (1 Spieler).
+1. `rojo serve` starten, in Studio verbinden. Modelle nach `docs/ASSETS.md`
+   importieren. **Play** (1 Spieler). Im Output muss `Blender-Modell: true` stehen.
 2. Wohnmobil steht auf der Straße, fällt nicht um, federt leicht ein?
 3. Einsteigen über die Stufen, Tür öffnen/schließen (E).
 4. Fahrersitz: W/S/A/D. Fährt es vorwärts? (Wenn rückwärts: `Config.Vehicle.DriveSign = -1`.)
@@ -66,7 +71,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 
 | Bereich | Wer | Dateien |
 | --- | --- | --- |
-| Wohnmobil-Modell in Blender/Studio (ersetzt Greybox, gleiche Teilnamen) | Entwickler 2 | `ServerStorage/Assets/RV` (neu), später `RVBuilder.luau` anpassen |
+| Blender-Modelle in Studio importieren und prüfen | Entwickler 2 | `ServerStorage/Assets` (siehe `docs/ASSETS.md`) |
 | Gebäude und Kulisse an Haltestelle und Rastplatz | Entwickler 2 | `World.luau` Abschnitte `buildPassengerSpot`, `buildRestStop` oder Studio-Modelle |
 | Sounds (Motor, Wald, Wind, Stimmen) | Entwickler 2 | neue `Assets`-Ordner |
 | Systeme: Inventar, Bedürfnisse, Schäden | Entwickler 1 / Claude | `server/Systems/*` neu |

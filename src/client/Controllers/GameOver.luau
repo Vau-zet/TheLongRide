@@ -47,8 +47,7 @@ local function updateSpectate()
 	local target = others[spectateIndex]
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
-		camera.CameraSubject = hum
-		player.CameraMode = Enum.CameraMode.Classic
+		camera.CameraSubject = hum -- Ego-Sicht aus dem Kopf des Mitreisenden
 		spectateLabel.Text = "Du bist tot. Du siehst zu: " .. target.DisplayName
 	end
 end
@@ -97,6 +96,7 @@ function GameOver.init()
 	statsLabel.ZIndex = 11
 	readyButton = Ui.button(overlay, "", UDim2.new(0.34, 0, 0, 54), UDim2.new(0.33, 0, 0.6, 0))
 	readyButton.ZIndex = 11
+	readyButton.Modal = true -- Maus in der Ego-Sicht freigeben
 	local request = Remotes.get("RequestNewRound")
 	readyButton.Activated:Connect(function()
 		if not isReady then
@@ -110,6 +110,7 @@ function GameOver.init()
 	spectateBar.Visible = false
 	spectateLabel = Ui.label(spectateBar, "", UDim2.new(0.68, 0, 1, -12), UDim2.new(0, 10, 0, 6))
 	local nextButton = Ui.button(spectateBar, "Naechster", UDim2.new(0.28, 0, 1, -12), UDim2.new(0.7, 0, 0, 6))
+	nextButton.Modal = true
 	nextButton.Activated:Connect(function()
 		spectateIndex += 1
 		updateSpectate()

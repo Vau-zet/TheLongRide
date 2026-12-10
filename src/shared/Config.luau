@@ -45,11 +45,4 @@ Config.Passenger = {
 Config.DayLengthMinutes = 16 -- Dauer eines kompletten Tag-Nacht-Zyklus
 Config.StartClockTime = 18.2
 
--- Kamera
-Config.Camera = {
-	ThirdPersonMinZoom = 6,
-	ThirdPersonMaxZoom = 12,
-	ToggleKey = Enum.KeyCode.V,
-}
-
 return Config

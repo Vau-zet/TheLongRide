@@ -1,0 +1,475 @@
+"""Baut das detaillierte Wohnmobil fuer TheLongRide in Blender.
+
+Aufruf (mit dem bpy-Modul oder Blender selbst):
+    python build_rv.py <ausgabeordner>
+    blender -b -P build_rv.py -- <ausgabeordner>
+
+Ergebnis:
+    <ausgabe>/RV.fbx          zum Import in Roblox Studio
+    <ausgabe>/previews/*.png  Vorschaubilder
+
+Masse und Positionen entsprechen der Greybox in RVBuilder.luau
+(Roblox-Raum, Boden-Oberkante y = 0, vorne = -z, rechts = +x).
+Die Greybox bleibt im Spiel fuer Kollision und Physik zustaendig,
+dieses Modell ist die sichtbare Huelle.
+"""
+
+import math
+import os
+import random
+import sys
+
+import bpy
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rbxlib  # noqa: E402
+from rbxlib import ROT  # noqa: E402
+
+rng = random.Random(1987)
+
+W, L, H = 12.0, 34.0, 9.0
+WHEEL_R = 2.2
+WHEEL_Y = -3.5
+WHEELS = {"FL": (-5.2, -11.0), "FR": (5.2, -11.0), "RL": (-5.2, 11.0), "RR": (5.2, 11.0)}
+
+LEFT_WINDOWS = [(-16, -12), (-10, -4), (11, 15)]
+RIGHT_WINDOWS = [(-16, -12), (0, 4), (11, 15)]
+DOOR = (-7, -3)
+DOOR_Z = -5.0
+HOOD_FRONT = -20.4
+
+
+def obj_from_builder(b, name, group):
+    """Hilfsobjekt (fuer Boolean) aus einer einzelnen Builder-Gruppe."""
+    objs = b.build_objects(prefix="__")
+    obj = objs[0]
+    obj.name = name
+    return obj
+
+
+def body_shell():
+    """Karosserie mit Fenster- und Tueroeffnungen ueber Boolean-Modifier."""
+    b = rbxlib.Builder()
+    b.box("Shell", (0, 4.2, 0), (W, 10.8, L), bevel=0.7, seg=3)
+    shell = obj_from_builder(b, "__Shell", "Shell")
+
+    cutters = []
+
+    def cutter(center, size, bevel=0.25):
+        cb = rbxlib.Builder()
+        cb.box("Cut", center, size, bevel=bevel, seg=2)
+        o = obj_from_builder(cb, "__Cut", "Cut")
+        o.hide_render = True
+        cutters.append(o)
+        return o
+
+    cutter((0, 4.5, 0), (W - 1.0, H, L - 1.0), bevel=0.0)  # Innenraum
+    for z0, z1 in LEFT_WINDOWS:
+        cutter((-W / 2, 5.0, (z0 + z1) / 2), (2, 3, z1 - z0))
+    for z0, z1 in RIGHT_WINDOWS:
+        cutter((W / 2, 5.0, (z0 + z1) / 2), (2, 3, z1 - z0))
+    cutter((W / 2, 3.75, DOOR_Z), (2, 7.5, DOOR[1] - DOOR[0]), bevel=0.15)
+    cutter((0, 5.75, -L / 2), (W - 1.0, 4.5, 2), bevel=0.4)  # Windschutzscheibe
+    cutter((0, 5.5, L / 2), (6, 3, 2), bevel=0.3)  # Heckfenster
+
+    for c in cutters:
+        mod = shell.modifiers.new("cut", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.solver = "EXACT"
+        mod.object = c
+
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = shell.evaluated_get(depsgraph)
+    mesh = bpy.data.meshes.new_from_object(evaluated)
+    for c in cutters:
+        bpy.data.objects.remove(c)
+    bpy.data.objects.remove(shell)
+    return mesh
+
+
+def wheel(b, tag, x, z):
+    side = -1 if x < 0 else 1
+    c = (x, WHEEL_Y, z)
+    # Reifen: abgerundetes Profil, Laufflaeche mit Rillen
+    prof = []
+    w = 0.8
+    for i in range(9):
+        a = math.pi * (i / 8)
+        prof.append((WHEEL_R - 0.25 + 0.25 * math.sin(a), -w + (1 - math.cos(a)) * w))
+    prof = [(1.35, -w + 0.05)] + prof + [(1.35, w - 0.05)]
+    b.lathe("WheelTire_" + tag, c, prof, axis="x", seg=28)
+    for k in range(14):  # Profilbloecke
+        a = 2 * math.pi * k / 14
+        pos = (x, WHEEL_Y + math.sin(a) * (WHEEL_R - 0.02), z + math.cos(a) * (WHEEL_R - 0.02))
+        b.box("WheelTire_" + tag, pos, (1.3, 0.5, 0.12),
+              rot=Matrix.Rotation(-a, 4, "X"))
+    # Felge mit Schuessel, Nabe und Radmuttern
+    rim = [(1.38, -0.55), (1.3, -0.4), (0.9, -0.2), (0.5, -0.15), (0.3, -0.3), (0.0, -0.3)]
+    rim = [(r, t * side * -1) for r, t in rim]
+    b.lathe("WheelRim_" + tag, c, rim, axis="x", seg=24)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        b.cyl("WheelRim_" + tag, (x + side * 0.38, WHEEL_Y + math.sin(a) * 0.55, z + math.cos(a) * 0.55),
+              0.09, 0.2, axis="x", seg=6)
+    b.cyl("WheelRim_" + tag, (x + side * 0.42, WHEEL_Y, z), 0.25, 0.12, axis="x", seg=12)
+
+
+def exterior(b):
+    # Motorhaube, Kuehlergrill, Scheinwerfer, Stossstange -------------------
+    b.box("Body_Paint", (0, 1.1, -18.6), (10.8, 4.6, 3.6), bevel=0.6, seg=3)
+    b.box("Body_Paint", (0, 3.35, -17.9), (10.4, 0.5, 2.0), bevel=0.2,
+          rot=Matrix.Rotation(math.radians(-12), 4, "X"))
+    b.box("Chrome", (0, 1.5, HOOD_FRONT - 0.05), (5.2, 2.4, 0.2), bevel=0.08)
+    for i in range(6):
+        b.box("Trim_Dark", (0, 0.6 + i * 0.36, HOOD_FRONT - 0.12), (4.8, 0.18, 0.12))
+    b.box("Chrome", (0, 1.5, HOOD_FRONT - 0.2), (0.25, 2.2, 0.12))  # Mittelsteg
+    for s in (-1, 1):
+        b.cyl("Light_Head", (s * 3.9, 1.6, HOOD_FRONT - 0.05), 0.72, 0.2, axis="z", seg=20)
+        b.torus("Chrome", (s * 3.9, 1.6, HOOD_FRONT - 0.1), 0.78, 0.1, axis="z", seg=20, ring=6)
+        b.box("Light_Amber", (s * 4.95, 0.4, HOOD_FRONT - 0.05), (0.6, 0.4, 0.15), bevel=0.05)
+        # Seitenspiegel
+        b.box("Chrome", (s * 6.5, 5.4, -15.8), (1.2, 0.12, 0.12))
+        b.box("Chrome", (s * 6.9, 6.2, -15.8), (0.12, 1.6, 0.12))
+        b.box("Trim_Dark", (s * 7.05, 6.4, -15.7), (0.35, 1.9, 1.0), bevel=0.12)
+        # Scheibenwischer
+        b.box("Trim_Dark", (s * 2.4, 4.4, -17.05), (0.08, 3.4, 0.08),
+              rot=Matrix.Rotation(math.radians(s * 25), 4, "Z"))
+    b.box("Chrome", (0, -0.6, HOOD_FRONT - 0.3), (11.6, 0.9, 0.7), bevel=0.25)
+    b.box("Plate", (0, -0.6, HOOD_FRONT - 0.7), (3.0, 0.8, 0.1), bevel=0.03)
+    b.box("Trim_Dark", (0, -0.6, HOOD_FRONT - 0.66), (3.2, 1.0, 0.05))
+
+    # Alkoven ueber dem Fahrerhaus (klassisches Wohnmobil)
+    b.box("Body_Paint", (0, 9.6, -14.0), (11.8, 2.6, 11.0), bevel=1.0, seg=4)
+    b.box("Glass", (0, 9.7, -19.52), (5.0, 0.9, 0.1), bevel=0.2)
+    b.box("Trim_Dark", (0, 9.7, -19.47), (5.4, 1.2, 0.05), bevel=0.2)
+
+    # Scheiben und Gummirahmen ------------------------------------------------
+    def window(x, zc, length, y0=3.5, y1=6.5):
+        yc = (y0 + y1) / 2
+        sx = 1 if x > 0 else -1
+        b.box("Glass", (x - sx * 0.2, yc, zc), (0.1, y1 - y0, length))
+        b.box("Trim_Dark", (x + sx * 0.03, y1 + 0.1, zc), (0.1, 0.2, length + 0.4))
+        b.box("Trim_Dark", (x + sx * 0.03, y0 - 0.1, zc), (0.1, 0.2, length + 0.4))
+        b.box("Trim_Dark", (x + sx * 0.03, yc, zc - length / 2 - 0.1), (0.1, y1 - y0 + 0.4, 0.2))
+        b.box("Trim_Dark", (x + sx * 0.03, yc, zc + length / 2 + 0.1), (0.1, y1 - y0 + 0.4, 0.2))
+
+    for z0, z1 in LEFT_WINDOWS:
+        window(-W / 2, (z0 + z1) / 2, z1 - z0)
+    for z0, z1 in RIGHT_WINDOWS:
+        window(W / 2, (z0 + z1) / 2, z1 - z0)
+    b.box("Glass", (0, 5.75, -L / 2 + 0.25), (W - 1.0, 4.5, 0.1))
+    b.box("Trim_Dark", (0, 8.05, -L / 2 - 0.02), (W - 0.6, 0.2, 0.1))
+    b.box("Trim_Dark", (0, 3.45, -L / 2 - 0.02), (W - 0.6, 0.2, 0.1))
+    b.box("Glass", (0, 5.5, L / 2 - 0.25), (6.0, 3.0, 0.1))
+    for dy in (-1.6, 1.6):
+        b.box("Trim_Dark", (0, 5.5 + dy, L / 2 + 0.02), (6.4, 0.2, 0.06))
+    for dx in (-3.1, 3.1):
+        b.box("Trim_Dark", (dx, 5.5, L / 2 + 0.02), (0.2, 3.4, 0.06))
+
+    # Zierstreifen und zweifarbige Schuerze -----------------------------------
+    for s in (-1, 1):
+        x = s * (W / 2 + 0.02)
+        segments = [(-16.6, 16.6)]
+        if s == 1:
+            segments = [(-16.6, DOOR[0] - 0.2), (DOOR[1] + 0.2, 16.6)]
+        for z0, z1 in segments:
+            zc, ln = (z0 + z1) / 2, z1 - z0
+            b.box("Stripe_Orange", (x, 2.3, zc), (0.05, 0.6, ln))
+            b.box("Stripe_Brown", (x, 2.9, zc), (0.05, 0.4, ln))
+            b.box("Body_Lower", (x, -0.5, zc), (0.05, 1.3, ln))
+        # Kotfluegel-Verbreiterungen und Schmutzfaenger
+        for _, (wx, wz) in WHEELS.items():
+            if (wx > 0) == (s > 0):
+                b.box("Trim_Dark", (s * 6.1, -1.05, wz), (0.35, 0.35, 5.2), bevel=0.1)
+        b.box("Rubber", (s * 5.2, -3.3, 13.6), (1.6, 2.4, 0.1))
+        b.box("Rubber", (s * 5.2, -3.3, -8.4), (1.6, 2.0, 0.1))
+    b.box("Body_Lower", (0, -0.5, L / 2 + 0.02), (W - 1.0, 1.3, 0.05))
+
+    # Rost an den Ecken (Spiel spielt in einer verlassenen Gegend)
+    for _ in range(14):
+        s = rng.choice((-1, 1))
+        z = rng.uniform(-16, 16)
+        y = rng.uniform(-1.0, 1.2)
+        b.box("Rust", (s * (W / 2 + 0.04), y, z), (0.04, rng.uniform(0.2, 0.7), rng.uniform(0.3, 1.2)), bevel=0.02)
+
+    # Staukasten-Klappen, Tankdeckel, Tuerrahmen links ------------------------
+    for zc in (-1.0, 5.5):
+        b.box("Trim_Dark", (-W / 2 - 0.03, 0.4, zc), (0.05, 1.9, 3.2), bevel=0.1)
+        b.box("Body_Paint", (-W / 2 - 0.05, 0.4, zc), (0.05, 1.7, 3.0), bevel=0.1)
+        b.box("Chrome", (-W / 2 - 0.1, 0.4, zc + 1.1), (0.1, 0.15, 0.5))
+    b.cyl("Chrome", (-W / 2 - 0.05, 0.6, 9.5), 0.35, 0.1, axis="x", seg=14)
+    b.box("Trim_Dark", (W / 2 + 0.03, 7.65, DOOR_Z), (0.08, 0.25, 4.4))
+    b.box("Trim_Dark", (W / 2 + 0.03, 3.75, DOOR[0] - 0.12), (0.08, 7.6, 0.25))
+    b.box("Trim_Dark", (W / 2 + 0.03, 3.75, DOOR[1] + 0.12), (0.08, 7.6, 0.25))
+
+    # Markise auf der Tuerseite
+    b.cyl("Body_Lower", (W / 2 + 0.45, 8.6, 1.0), 0.35, 19.0, axis="z", seg=12)
+    for z in (-8.0, 10.0):
+        b.box("Chrome", (W / 2 + 0.2, 8.6, z), (0.5, 0.25, 0.25))
+
+    # Dach: Klimaanlage, Dachluken, Dachtraeger mit Gepaeck -------------------
+    b.box("Fridge", (0, 10.15, 4.0), (3.2, 1.1, 3.8), bevel=0.35, seg=3)
+    for i in range(5):
+        b.box("Trim_Dark", (0, 10.2, 2.6 + i * 0.7), (2.4, 0.6, 0.12))
+    for z in (-4.5, 12.5):
+        b.box("Trim_Dark", (0, 9.75, z), (2.2, 0.35, 2.2), bevel=0.1)
+        b.box("Glass", (0, 9.95, z), (1.8, 0.1, 1.8), bevel=0.1)
+    for s in (-1, 1):
+        b.box("Chrome", (s * 4.6, 10.3, 9.5), (0.15, 0.15, 10.0))
+        for z in (5.0, 9.5, 14.0):
+            b.box("Chrome", (s * 4.6, 9.95, z), (0.15, 0.6, 0.15))
+    for z in (5.5, 8.0, 10.5, 13.0):
+        b.box("Chrome", (0, 10.3, z), (9.2, 0.12, 0.12))
+    b.box("Fabric_Blanket", (-2.4, 10.9, 7.0), (2.6, 1.2, 3.2), bevel=0.45, seg=3)
+    b.box("Fabric_Curtain", (2.2, 10.8, 8.4), (2.2, 1.0, 2.0), bevel=0.4, seg=3)
+    b.box("Wood_Dark", (0.5, 10.85, 12.6), (3.0, 1.1, 2.0), bevel=0.05)
+    b.cyl("Kitchen_Metal", (3.2, 11.0, 12.6), 0.5, 1.4, axis="y", seg=14)  # Benzinkanister (rund)
+
+    # Heck: Leiter, Ersatzrad, Ruecklichter, Stossstange -----------------------
+    for x in (3.6, 4.6):
+        b.box("Chrome", (x, 5.4, L / 2 + 0.35), (0.12, 8.8, 0.12))
+    for i in range(10):
+        b.box("Chrome", (4.1, 1.4 + i * 0.9, L / 2 + 0.35), (1.0, 0.1, 0.1))
+    for x in (3.6, 4.6):
+        b.box("Chrome", (x, 9.7, L / 2 + 0.2), (0.12, 0.12, 0.4))
+    b.lathe("Rubber", (-2.4, 3.0, L / 2 + 0.75),
+            [(1.2, -0.45), (1.6, -0.45), (1.8, -0.3), (1.8, 0.3), (1.6, 0.45), (1.2, 0.45)],
+            axis="z", seg=24)
+    b.cyl("Body_Lower", (-2.4, 3.0, L / 2 + 1.22), 1.62, 0.08, axis="z", seg=24)
+    b.cyl("Chrome", (-2.4, 3.0, L / 2 + 0.3), 0.2, 0.6, axis="z", seg=8)
+    for s in (-1, 1):
+        b.box("Light_Tail", (s * 5.25, 1.9, L / 2 + 0.05), (0.8, 1.4, 0.15), bevel=0.05)
+        b.box("Light_Amber", (s * 5.25, 0.85, L / 2 + 0.05), (0.8, 0.5, 0.15), bevel=0.05)
+        b.box("Light_Tail", (s * 5.6, 0.0, L / 2 + 0.38), (0.6, 0.2, 0.08))  # Reflektor
+    b.box("Chrome", (0, -0.6, L / 2 + 0.3), (11.8, 0.9, 0.6), bevel=0.25)
+    b.box("Plate", (1.2, 0.6, L / 2 + 0.05), (3.0, 0.8, 0.1), bevel=0.03)
+
+    # Unterboden: Rahmen, Tank, Auspuff, Achsschutz ---------------------------
+    for s in (-1, 1):
+        b.box("Underbody", (s * 3.0, -1.7, 0), (0.6, 0.8, L + 1.0))
+    for z in (-14, -6, 2, 8, 15):
+        b.box("Underbody", (0, -1.6, z), (6.6, 0.5, 0.5))
+    b.box("Underbody", (2.6, -2.1, 4.0), (2.4, 1.2, 4.0), bevel=0.2)
+    b.cyl("Underbody", (-4.0, -2.2, 15.5), 0.22, 5.0, axis="z", seg=10)
+    b.cyl("Chrome", (-4.0, -2.2, 18.1), 0.26, 0.5, axis="z", seg=10)
+
+    # Einstiegsstufen (wie Greybox)
+    for i, top in enumerate((-1.4, -2.8, -4.2)):
+        x = W / 2 + 0.45 + 0.9 * i
+        b.box("Kitchen_Metal", (x, top - 0.2, DOOR_Z), (0.9, 0.4, 3.6), bevel=0.05)
+        for k in range(4):
+            b.box("Chrome", (x, top + 0.02, DOOR_Z - 1.35 + k * 0.9), (0.7, 0.04, 0.2))
+    # Seitenwangen der Treppe, schraeg vom Boden zum Wohnmobil
+    slope = Matrix.Rotation(-math.atan2(3.0, 2.7), 4, "Z")
+    for dz in (-1.85, 1.85):
+        b.box("Kitchen_Metal", (W / 2 + 1.35, -2.6, DOOR_Z + dz), (3.6, 0.5, 0.1), rot=slope)
+
+
+def door(b):
+    """Einstiegstuer als eigene Teile (Door_*), damit sie im Spiel auf/zu gehen kann."""
+    x = W / 2 - 0.05
+    b.box("Door_Paint", (x, 3.75, DOOR_Z), (0.3, 7.4, 3.9), bevel=0.12)
+    b.box("Door_Glass", (x + 0.16, 5.6, DOOR_Z), (0.05, 1.8, 2.2), bevel=0.15)
+    b.box("Door_Trim", (x + 0.17, 5.6, DOOR_Z), (0.04, 2.1, 2.5), bevel=0.15)
+    b.box("Door_Chrome", (x + 0.22, 3.7, DOOR_Z - 1.4), (0.12, 0.25, 0.7), bevel=0.05)
+    b.box("Door_Chrome", (x - 0.22, 3.7, DOOR_Z - 1.4), (0.12, 0.25, 0.7), bevel=0.05)
+    b.box("Door_StripeOrange", (x + 0.17, 2.3, DOOR_Z), (0.04, 0.6, 3.8))
+    b.box("Door_StripeBrown", (x + 0.17, 2.9, DOOR_Z), (0.04, 0.4, 3.8))
+    b.box("Door_Trim", (x + 0.17, 0.3, DOOR_Z), (0.04, 0.12, 3.8))
+
+
+def interior(b):
+    # Boden, Teppich ------------------------------------------------------------
+    b.box("Floor", (0, 0.02, 0), (W - 1.02, 0.04, L - 1.02))
+    for z in range(-16, 17, 2):
+        b.box("Wood_Dark", (0, 0.045, z), (W - 1.05, 0.01, 0.06))
+    b.box("Fabric_Blanket", (0.3, 0.06, -1.0), (3.0, 0.03, 6.0), bevel=0.01)
+
+    # Fahrerhaus ---------------------------------------------------------------
+    b.box("Dash", (0, 1.6, -15.5), (W - 1.0, 3.2, 2.0), bevel=0.3, seg=3)
+    b.box("Dash", (0, 3.3, -15.9), (W - 1.2, 0.5, 1.6), bevel=0.2,
+          rot=Matrix.Rotation(math.radians(-15), 4, "X"))
+    for dx in (-0.55, 0.55):
+        b.cyl("Light_Amber", (-2.8 + dx, 2.9, -14.47), 0.38, 0.05, axis="z", seg=16)
+        b.torus("Chrome", (-2.8 + dx, 2.9, -14.45), 0.4, 0.05, axis="z", seg=16, ring=5)
+    b.box("Chrome", (0.2, 2.2, -14.45), (1.6, 0.5, 0.06), bevel=0.04)  # Radio
+    b.box("Trim_Dark", (2.8, 2.0, -14.47), (2.2, 0.9, 0.05), bevel=0.08)  # Handschuhfach
+    b.box("Plate", (3.0, 3.58, -15.3), (1.4, 0.02, 1.0),
+          rot=Matrix.Rotation(math.radians(8), 4, "Y"))  # Landkarte
+
+    tilt = Matrix.Rotation(math.radians(-35), 4, "X")
+    sw = Vector((-2.8, 3.8, -14.3))
+    b.torus("Dash", tuple(sw), 0.95, 0.11, axis="z", seg=28, ring=6, rot=tilt)
+    for k in range(3):
+        rot = tilt @ Matrix.Rotation(math.radians(90 + k * 120), 4, "Z")
+        off = (rot @ Vector((0.45, 0, 0)))
+        b.box("Dash", tuple(sw + off), (0.9, 0.1, 0.08), rot=rot)
+    b.cyl("Chrome", tuple(sw), 0.18, 0.12, axis="z", seg=12, rot=tilt)
+    b.cyl("Dash", (-2.8, 3.2, -14.9), 0.14, 1.4, axis="z", seg=10, rot=tilt)
+    b.cyl("Chrome", (-0.3, 1.4, -13.6), 0.06, 1.6, axis="y", seg=8,
+          rot=Matrix.Rotation(math.radians(-15), 4, "X"))
+    b.sphere("Trim_Dark", (-0.3, 2.2, -13.8), 0.2)
+
+    def captain_chair(x):
+        z = -12.5
+        b.cyl("Trim_Dark", (x, 0.35, z), 0.5, 0.7, axis="y", seg=12)
+        b.box("Trim_Dark", (x, 0.85, z), (2.4, 0.3, 2.4), bevel=0.1)
+        b.box("Fabric_Seat", (x, 1.8, z), (2.6, 0.6, 2.6), bevel=0.25, seg=3)
+        b.box("Fabric_Seat", (x, 3.5, -11.1), (2.6, 3.4, 0.6), bevel=0.25, seg=3)
+        b.box("Fabric_Seat", (x, 5.6, -11.1), (1.6, 0.9, 0.5), bevel=0.2, seg=2)
+        for s in (-1, 1):
+            b.box("Fabric_Seat", (x + s * 1.35, 2.6, -12.2), (0.3, 0.3, 1.8), bevel=0.1)
+
+    captain_chair(-2.8)
+    captain_chair(2.8)
+
+    # Sitzecke mit Tisch -----------------------------------------------------------
+    def bench(z, back_z):
+        b.box("Wood_Dark", (-4.0, 0.75, z), (2.6, 1.5, 2.6), bevel=0.05)
+        b.box("Fabric_Seat", (-4.0, 1.8, z), (2.6, 0.6, 2.6), bevel=0.22, seg=3)
+        b.box("Fabric_Seat", (-4.0, 3.6, back_z), (2.6, 3.0, 0.6), bevel=0.22, seg=3)
+        for k in (-0.65, 0.65):
+            b.box("Fabric_Seat", (-4.0 + k, 2.15, z), (1.2, 0.15, 2.4), bevel=0.06)
+
+    bench(-9.5, -11.0)
+    bench(-4.0, -2.5)
+    b.box("Wood", (-4.0, 3.2, -6.75), (3.0, 0.3, 2.6), bevel=0.1)
+    b.cyl("Chrome", (-4.0, 1.5, -6.75), 0.12, 3.0, axis="y", seg=10)
+    b.cyl("Chrome", (-4.0, 0.06, -6.75), 0.6, 0.08, axis="y", seg=14)
+    b.cyl("Fridge", (-3.6, 3.55, -6.4), 0.2, 0.4, axis="y", seg=12)  # Tasse
+    b.box("Wood_Dark", (-4.5, 3.42, -7.1), (0.8, 0.12, 1.1), bevel=0.02)  # Buch
+
+    # Vorhaenge an den Fenstern
+    for z0, z1 in LEFT_WINDOWS:
+        for zc in (z0 + 0.35, z1 - 0.35):
+            b.box("Fabric_Curtain", (-W / 2 + 0.7, 5.1, zc), (0.2, 3.6, 0.7), bevel=0.08)
+        b.cyl("Chrome", (-W / 2 + 0.7, 6.95, (z0 + z1) / 2), 0.05, z1 - z0 + 0.6, axis="z", seg=6)
+    for z0, z1 in RIGHT_WINDOWS:
+        for zc in (z0 + 0.35, z1 - 0.35):
+            b.box("Fabric_Curtain", (W / 2 - 0.7, 5.1, zc), (0.2, 3.6, 0.7), bevel=0.08)
+        b.cyl("Chrome", (W / 2 - 0.7, 6.95, (z0 + z1) / 2), 0.05, z1 - z0 + 0.6, axis="z", seg=6)
+
+    # Kueche -------------------------------------------------------------------
+    kx = W / 2 - 0.5 - 1.3
+    b.box("Wood", (kx, 1.75, 2.0), (2.6, 3.5, 6.0), bevel=0.05)
+    b.box("Trim_Dark", (kx, 3.6, 2.0), (2.8, 0.2, 6.1), bevel=0.05)
+    for zc in (0.0, 2.0, 4.0):
+        b.box("Wood_Dark", (kx - 1.31, 1.6, zc), (0.04, 2.6, 1.8), bevel=0.04)
+        b.box("Chrome", (kx - 1.38, 2.6, zc + 0.6), (0.08, 0.4, 0.1))
+    b.box("Wood_Dark", (kx - 1.31, 3.2, 2.0), (0.04, 0.5, 5.8))  # Schublade
+    b.box("Kitchen_Metal", (kx, 3.72, 0.6), (1.8, 0.06, 1.8), bevel=0.15)
+    b.box("Trim_Dark", (kx, 3.73, 0.6), (1.3, 0.06, 1.3), bevel=0.2)
+    b.cyl("Chrome", (kx + 0.85, 4.2, 0.6), 0.07, 1.0, axis="y", seg=8)
+    b.cyl("Chrome", (kx + 0.55, 4.65, 0.6), 0.06, 0.7, axis="x", seg=8)
+    b.box("Dash", (kx, 3.72, 3.5), (2.0, 0.05, 2.0), bevel=0.05)
+    for dx, dz in ((-0.45, -0.45), (0.45, -0.45), (-0.45, 0.45), (0.45, 0.45)):
+        b.torus("Trim_Dark", (kx + dx, 3.78, 3.5 + dz), 0.28, 0.05, axis="y", seg=14, ring=4)
+    b.cyl("Kitchen_Metal", (kx - 0.45, 4.0, 3.05), 0.3, 0.45, axis="y", seg=14)  # Topf
+    b.cyl("Kitchen_Metal", (kx + 0.45, 3.95, 3.95), 0.22, 0.4, axis="y", seg=12, radius2=0.15)  # Kessel
+
+    # Kuehlschrank
+    b.box("Fridge", (kx, 3.5, 6.6), (2.6, 7.0, 2.6), bevel=0.15)
+    b.box("Trim_Dark", (kx - 1.31, 4.8, 6.6), (0.03, 0.06, 2.4))
+    b.box("Chrome", (kx - 1.4, 3.6, 5.6), (0.1, 1.2, 0.12), bevel=0.04)
+    b.box("Chrome", (kx - 1.4, 5.6, 5.6), (0.1, 0.8, 0.12), bevel=0.04)
+    b.box("Trim_Dark", (kx - 1.31, 0.2, 6.6), (0.03, 0.3, 2.3))
+
+    # Schraenke ---------------------------------------------------------------
+    cx = -(W / 2 - 0.5 - 1.2)
+    b.box("Wood", (cx, 1.8, 4.5), (2.4, 3.6, 7.0), bevel=0.05)
+    b.box("Trim_Dark", (cx, 3.65, 4.5), (2.5, 0.12, 7.1), bevel=0.03)
+    for zc in (2.3, 4.5, 6.7):
+        b.box("Wood_Dark", (cx + 1.21, 1.7, zc), (0.04, 2.8, 2.0), bevel=0.04)
+        b.box("Chrome", (cx + 1.28, 2.6, zc - 0.7), (0.08, 0.4, 0.1))
+    for x, zc, ln in ((-(W / 2 - 0.5 - 1.0), 4.5, 7.0), (W / 2 - 0.5 - 1.0, 2.0, 6.0)):
+        b.box("Wood", (x, H - 1.0, zc), (2.0, 2.0, ln), bevel=0.05)
+        inner = 1 if x < 0 else -1
+        for k in range(int(ln // 2)):
+            z = zc - ln / 2 + 1.0 + k * 2.0
+            b.box("Wood_Dark", (x + inner * 1.01, H - 1.0, z), (0.04, 1.6, 1.8), bevel=0.04)
+            b.box("Chrome", (x + inner * 1.08, H - 1.6, z), (0.08, 0.1, 0.5))
+    b.box("Wood_Dark", (-(W / 2 - 0.5 - 1.0) + 0.6, H + 0.0 - 0.02, 3.0), (0.7, 0.05, 1.0))
+
+    # Trennwand mit Durchgang zum Schlafbereich
+    gap = 3.4
+    side_len = (W - 1.0 - gap) / 2
+    for s in (-1, 1):
+        b.box("Wood", (s * (gap / 2 + side_len / 2), H / 2, 9.0), (side_len, H, 0.4), bevel=0.03)
+        b.box("Wood_Dark", (s * (gap / 2 + 0.08), H / 2 - 0.4, 9.0), (0.16, H - 0.8, 0.5))
+    b.box("Wood", (0, (7.5 + H) / 2, 9.0), (gap, H - 7.5, 0.4))
+    b.box("Fabric_Curtain", (-1.2, 4.2, 8.75), (1.0, 6.4, 0.12), bevel=0.04)
+
+    # Bett ------------------------------------------------------------------------
+    b.box("Wood", (0, 1.2, 13.5), (W - 1.0, 2.4, 6.0), bevel=0.05)
+    b.box("Fabric_Bed", (0, 2.8, 13.5), (W - 1.4, 0.8, 5.6), bevel=0.3, seg=3)
+    b.box("Fabric_Blanket", (0, 3.28, 12.6), (W - 1.6, 0.25, 3.7), bevel=0.1, seg=2)
+    b.box("Fabric_Blanket", (0, 3.3, 10.82), (W - 1.6, 0.35, 0.4), bevel=0.12)
+    for s in (-2.6, 2.6):
+        b.sphere("Fabric_Bed", (s, 3.55, 15.6), 1.0, scale=(1.1, 0.3, 0.6), seg=14, rings=8)
+    b.box("Wood_Dark", (0, 4.6, 16.3), (W - 1.0, 1.2, 0.3), bevel=0.05)  # Kopfteil
+
+    # Deckenlampen
+    for z in (-8, 3, 13):
+        b.box("Light_Ceiling", (0, H - 0.07, z), (1.8, 0.08, 1.8), bevel=0.05)
+        b.box("Trim_Dark", (0, H - 0.04, z), (2.1, 0.06, 2.1), bevel=0.05)
+
+
+def markers(b):
+    for name, pos in (
+        ("Marker_Origin", (0, 0, 0)),
+        ("Marker_Front", (0, 0, -17)),
+        ("Marker_Right", (6, 0, 0)),
+        ("Marker_HeadlightL", (-3.9, 1.6, HOOD_FRONT - 0.3)),
+        ("Marker_HeadlightR", (3.9, 1.6, HOOD_FRONT - 0.3)),
+    ):
+        b.box(name, pos, (0.2, 0.2, 0.2))
+
+
+def main():
+    out = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith(".py") else "."
+    os.makedirs(os.path.join(out, "previews"), exist_ok=True)
+    rbxlib.reset_scene()
+
+    shell_mesh = body_shell()
+    b = rbxlib.Builder()
+    b.add_blender_mesh("Body_Paint", shell_mesh)
+    bpy.data.meshes.remove(shell_mesh)
+
+    exterior(b)
+    door(b)
+    interior(b)
+    for tag, (x, z) in WHEELS.items():
+        wheel(b, tag, x, z)
+    markers(b)
+
+    objs = b.build_objects()
+    total = 0
+    print("Objekt, Dreiecke:")
+    for o in sorted(objs, key=lambda o: o.name):
+        t = rbxlib.triangle_count(o)
+        total += t
+        print(f"  {o.name:22s} {t:6d}")
+        if t > 20000:
+            raise SystemExit(f"{o.name} hat {t} Dreiecke (Roblox-Grenze 20000)")
+    print(f"Gesamt: {total} Dreiecke in {len(objs)} Objekten")
+
+    rbxlib.export_fbx(os.path.join(out, "RV.fbx"), objs)
+
+    visible = [o for o in objs if not o.name.startswith("Marker_")]
+    # Blender-Raum: x = -Roblox x, y = Roblox z, z = Roblox y (vorne = -y)
+    rbxlib.render_preview(os.path.join(out, "previews", "rv_front_right.png"), visible,
+                          cam_loc=(-34, -46, 16), look_at=(0, -2, 3))
+    rbxlib.render_preview(os.path.join(out, "previews", "rv_rear_left.png"), visible,
+                          cam_loc=(30, 44, 14), look_at=(0, 2, 3))
+    # Innenraum von oben: Kamera schneidet alles oberhalb der Decke ab
+    rbxlib.render_preview(os.path.join(out, "previews", "rv_interior_top.png"), visible,
+                          cam_loc=(0, 0.5, 60), look_at=(0, 0.5, 0), lens=40, size=(700, 1100),
+                          clip_start=51.3)
+    # Ego-Perspektive vom Fahrersitz nach hinten
+    rbxlib.render_preview(os.path.join(out, "previews", "rv_interior_firstperson.png"), visible,
+                          cam_loc=(-0.5, -13.5, 5.6), look_at=(1.0, 10.0, 3.6), lens=18, samples=48)
+
+
+if __name__ == "__main__":
+    main()

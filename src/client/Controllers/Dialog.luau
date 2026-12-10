@@ -51,6 +51,7 @@ function Dialog.init()
 
 	local take = Ui.button(frame, "Mitnehmen", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.03, 0, 1, -54))
 	take.BackgroundColor3 = Color3.fromRGB(45, 70, 45)
+	take.Modal = true -- gibt in der Ego-Sicht die Maus frei, solange der Dialog offen ist
 	take.Activated:Connect(function()
 		choose("take")
 	end)

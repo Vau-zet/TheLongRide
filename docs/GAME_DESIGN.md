@@ -35,7 +35,9 @@ reisen. Ein festes Reiseziel oder Ende ist bewusst **noch nicht** festgelegt
 
 ## 4. Wohnmobil
 
-Echtes, begehbares Physik-Fahrzeug: Fahrerkabine mit Lenkrad und
+Echtes, begehbares Physik-Fahrzeug. Das Aussehen kommt aus einem detaillierten
+Blender-Modell (siehe `docs/ASSETS.md`), Kollision und Physik aus einer
+unsichtbaren Greybox. Inhalt: Fahrerkabine mit Lenkrad und
 Armaturenbrett, Beifahrersitz, Sitzecke mit Tisch, Küche, Kühlschrank,
 Schränke, Trennwand, Doppelbett, Fenster, Seitentür mit Stufen, Scheinwerfer
 und Innenlicht.
@@ -89,9 +91,10 @@ Gefährliche Passagiere können vor und während des Angriffs rausgeworfen werde
 
 ## 8. Perspektive
 
-Wechsel zwischen Ego- und Third-Person jederzeit (Taste V oder Button unten rechts).
-Third Person mit kurzem Zoom (6 bis 12 Studs), Roblox-Kamera-Kollision zieht die
-Kamera vor Wände.
+Das Spiel läuft **immer in der Ego-Perspektive** (Entscheidung vom 10.12.2026,
+ersetzt den ursprünglich geplanten Wechsel zu Third Person). Tote Spieler sehen
+aus dem Kopf eines lebenden Mitreisenden zu. Bei offenen Dialogen wird die Maus
+freigegeben.
 
 ## 9. Offene Konzeptfragen (nicht eigenmächtig entscheiden)
 

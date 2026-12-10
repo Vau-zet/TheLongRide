@@ -43,13 +43,25 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - **Betroffen:** `Passengers.luau` (updateHostile)
 - **Prüfen:** Läuft der feindliche Passagier sinnvoll durch den Innenraum?
 
+### T-09 · Blender-Modell sitzt falsch · mittel · offen · Claude
+- **Betroffen:** `RVBuilder.attachVisual`, `assets/RV.fbx`
+- **Prüfen:** Passt die sichtbare Hülle genau auf die Greybox (Tür, Sitze,
+  Räder)? Warnungen im Output beachten (`Marker`, `Unbekannte Teilnamen`).
+
+### T-10 · Bäume schweben oder stecken im Boden · niedrig · offen · Claude
+- **Betroffen:** `World.luau` (importedTree)
+
+### T-11 · Maus in der Ego-Perspektive · mittel · offen · Claude
+- **Prüfen:** Kann man im Dialog und im Game-Over-Bildschirm klicken?
+  (Lösung über `Modal = true` an den Buttons, ungetestet.)
+
 ## Aufgaben
 
 | ID | Aufgabe | Priorität | Status | Zuständig |
 | --- | --- | --- | --- | --- |
 | A-01 | Studio-Test nach Testplan in PROJECT_STATUS.md | hoch | offen | beide |
 | A-02 | `MaxPlayers = 4` in den Spieleinstellungen setzen | hoch | offen | Besitzer des Spiels |
-| A-03 | Wohnmobil-Modell (Blender/Studio) mit gleichen Teilnamen | mittel | offen | Entwickler 2 |
+| A-03 | Blender-Modelle importieren (`docs/ASSETS.md`) | hoch | offen | Entwickler 2 |
 | A-04 | Sounds: Motor, Wald, Passagiere | mittel | offen | Entwickler 2 |
 | A-05 | Phase 3: Inventar und Vorräte | mittel | offen | Claude |
 | A-06 | Licht-Schalter im Wohnmobil | niedrig | offen | Claude |

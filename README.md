@@ -17,7 +17,14 @@ Wen lasst ihr in euer Wohnmobil, und wem vertraut ihr nicht?
 | W A S D | Laufen / Fahren (im Fahrersitz) |
 | E | Interagieren (Tür, Ansprechen, Tanken) |
 | F (halten) | Passagier rauswerfen |
-| V | Ego- / Third-Person-Ansicht |
+
+Das Spiel läuft immer in der Ego-Perspektive.
+
+## 3D-Modelle (Blender)
+
+Wohnmobil und Bäume entstehen per Skript in Blender (`tools/blender`).
+Die fertigen Dateien liegen in `assets/` und werden in Roblox Studio importiert.
+Anleitung: [docs/ASSETS.md](docs/ASSETS.md).
 
 ## Dokumente
 

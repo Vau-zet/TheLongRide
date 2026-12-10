@@ -1,0 +1,341 @@
+"""Gemeinsame Helfer fuer die Blender-Skripte von TheLongRide.
+
+Alle Koordinaten werden im Roblox-Raum angegeben (x = rechts, y = oben,
+z = hinten; vorne ist -z), damit sie direkt zu den Greybox-Massen in
+src/server/Builders/RVBuilder.luau passen. Beim Zusammenfuegen werden sie in
+den Blender-Raum (z = oben) gedreht. 1 Blender-Einheit = 1 Stud.
+
+Jede Materialgruppe wird zu genau EINEM Mesh-Objekt mit dem Gruppennamen.
+In Roblox wird daraus ein MeshPart; Farbe und Material setzt der Code anhand
+des Namens (siehe src/shared/AssetLook.luau).
+"""
+
+import math
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+# Roblox (x, y, z) -> Blender (-x, z, y). Reine Drehung (Determinante +1).
+ROT = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+
+# Farben fuer Vorschau-Renders und FBX-Materialien (RGB 0..255).
+# Muss zu src/shared/AssetLook.luau passen.
+COLORS = {
+    "Body_Paint": (222, 212, 186),
+    "Body_Lower": (120, 70, 45),
+    "Stripe_Orange": (200, 110, 40),
+    "Stripe_Brown": (110, 55, 35),
+    "Trim_Dark": (30, 30, 32),
+    "Chrome": (200, 200, 205),
+    "Glass": (120, 140, 150),
+    "Light_Head": (255, 245, 215),
+    "Light_Tail": (170, 20, 20),
+    "Light_Amber": (230, 140, 30),
+    "Light_Ceiling": (255, 220, 170),
+    "Rubber": (25, 25, 25),
+    "Rust": (95, 55, 35),
+    "Wood": (140, 105, 75),
+    "Wood_Dark": (95, 65, 45),
+    "Floor": (105, 80, 60),
+    "Fabric_Seat": (95, 70, 65),
+    "Fabric_Bed": (170, 160, 150),
+    "Fabric_Curtain": (120, 95, 70),
+    "Fabric_Blanket": (80, 95, 110),
+    "Kitchen_Metal": (160, 160, 165),
+    "Fridge": (225, 225, 218),
+    "Dash": (40, 40, 42),
+    "Plate": (235, 235, 225),
+    "Underbody": (45, 45, 45),
+    "Bark_Brown": (70, 52, 38),
+    "Bark_Dark": (45, 38, 32),
+    "Bark_Birch": (215, 210, 200),
+    "Bark_Grey": (95, 90, 85),
+    "Leaves_Spruce": (30, 55, 38),
+    "Leaves_Pine": (45, 70, 40),
+    "Leaves_Oak": (55, 80, 35),
+    "Leaves_Birch": (95, 120, 50),
+    "Leaves_Dry": (110, 85, 45),
+    "Marker": (255, 0, 255),
+}
+
+
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+class Builder:
+    """Sammelt Geometrie je Materialgruppe in einem BMesh."""
+
+    def __init__(self):
+        self.groups = {}
+
+    def _group(self, name):
+        if name not in self.groups:
+            self.groups[name] = bmesh.new()
+        return self.groups[name]
+
+    def merge(self, group, bm, matrix=Matrix(), already_blender=False):
+        """Fuegt ein temporaeres BMesh (im Roblox-Raum) in eine Gruppe ein."""
+        m = matrix if already_blender else ROT @ matrix
+        bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
+        me = bpy.data.meshes.new("tmp")
+        bm.to_mesh(me)
+        bm.free()
+        self._group(group).from_mesh(me)
+        bpy.data.meshes.remove(me)
+
+    # --- Grundformen (Roblox-Raum) --------------------------------------
+    def box(self, group, center, size, bevel=0.0, seg=2, rot=Matrix()):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
+        if bevel > 0:
+            limit = min(size) * 0.49
+            bmesh.ops.bevel(
+                bm,
+                geom=list(bm.edges),
+                offset=min(bevel, limit),
+                offset_type="OFFSET",
+                segments=seg,
+                profile=0.5,
+                affect="EDGES",
+                clamp_overlap=True,
+            )
+        self.merge(group, bm, Matrix.Translation(Vector(center)) @ rot)
+
+    def cyl(self, group, center, radius, depth, axis="y", seg=16, radius2=None, rot=Matrix()):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(
+            bm,
+            cap_ends=True,
+            cap_tris=False,
+            segments=seg,
+            radius1=radius,
+            radius2=radius if radius2 is None else radius2,
+            depth=depth,
+        )
+        # create_cone liegt entlang der lokalen Z-Achse (hier: Roblox z)
+        align = {
+            "z": Matrix(),
+            "x": Matrix.Rotation(math.radians(90), 4, "Y"),
+            "y": Matrix.Rotation(math.radians(-90), 4, "X"),
+        }[axis]
+        self.merge(group, bm, Matrix.Translation(Vector(center)) @ rot @ align)
+
+    def sphere(self, group, center, radius, scale=(1, 1, 1), seg=12, rings=8, rot=Matrix()):
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=radius)
+        bmesh.ops.scale(bm, vec=Vector(scale), verts=bm.verts)
+        self.merge(group, bm, Matrix.Translation(Vector(center)) @ rot)
+
+    def ico(self, group, center, radius, scale=(1, 1, 1), subdiv=2, jitter=0.0, rng=None, rot=Matrix()):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=radius)
+        if jitter > 0 and rng is not None:
+            for v in bm.verts:
+                v.co *= 1.0 + rng.uniform(-jitter, jitter)
+        bmesh.ops.scale(bm, vec=Vector(scale), verts=bm.verts)
+        self.merge(group, bm, Matrix.Translation(Vector(center)) @ rot)
+
+    def torus(self, group, center, major, minor, axis="z", seg=24, ring=8, rot=Matrix()):
+        """Ring um die angegebene Achse."""
+        self.lathe(
+            group,
+            center,
+            [(major + minor * math.cos(a), minor * math.sin(a))
+             for a in [2 * math.pi * i / ring for i in range(ring)]],
+            axis=axis,
+            seg=seg,
+            closed=True,
+            rot=rot,
+        )
+
+    def lathe(self, group, center, profile, axis="x", seg=24, closed=False, rot=Matrix()):
+        """Drehkoerper. profile = Liste (radius, position_entlang_achse)."""
+        bm = bmesh.new()
+        rings = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            ring = []
+            for r, t in profile:
+                # lokale Achse = Z, Radius in XY
+                ring.append(bm.verts.new((r * math.cos(a), r * math.sin(a), t)))
+            rings.append(ring)
+        n = len(profile)
+        for i in range(seg):
+            a, b = rings[i], rings[(i + 1) % seg]
+            last = n if closed else n - 1
+            for j in range(last):
+                j2 = (j + 1) % n
+                bm.faces.new((a[j], b[j], b[j2], a[j2]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        align = {
+            "z": Matrix(),
+            "x": Matrix.Rotation(math.radians(90), 4, "Y"),
+            "y": Matrix.Rotation(math.radians(-90), 4, "X"),
+        }[axis]
+        self.merge(group, bm, Matrix.Translation(Vector(center)) @ rot @ align)
+
+    def tube(self, group, points, radius, seg=8, taper_to=None):
+        """Rohr entlang einer Punktliste (Roblox-Raum), z. B. fuer Aeste."""
+        bm = bmesh.new()
+        rings = []
+        count = len(points)
+        for i, p in enumerate(points):
+            p = Vector(p)
+            if i < count - 1:
+                d = (Vector(points[i + 1]) - p).normalized()
+            else:
+                d = (p - Vector(points[i - 1])).normalized()
+            up = Vector((0, 1, 0)) if abs(d.y) < 0.95 else Vector((1, 0, 0))
+            side = d.cross(up).normalized()
+            up2 = side.cross(d).normalized()
+            t = i / max(count - 1, 1)
+            r = radius if taper_to is None else radius + (taper_to - radius) * t
+            ring = []
+            for k in range(seg):
+                a = 2 * math.pi * k / seg
+                ring.append(bm.verts.new(p + (side * math.cos(a) + up2 * math.sin(a)) * r))
+            rings.append(ring)
+        for i in range(count - 1):
+            a, b = rings[i], rings[i + 1]
+            for k in range(seg):
+                k2 = (k + 1) % seg
+                bm.faces.new((a[k], a[k2], b[k2], b[k]))
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self.merge(group, bm, Matrix())
+
+    def add_blender_mesh(self, group, mesh):
+        """Fertiges Mesh (bereits im Blender-Raum) uebernehmen."""
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        self.merge(group, bm, Matrix(), already_blender=True)
+
+    # --- Ausgabe ---------------------------------------------------------
+    def build_objects(self, prefix=""):
+        objs = []
+        for name, bm in self.groups.items():
+            me = bpy.data.meshes.new(prefix + name)
+            bm.to_mesh(me)
+            bm.free()
+            me.validate()
+            obj = bpy.data.objects.new(prefix + name, me)
+            bpy.context.scene.collection.objects.link(obj)
+            obj.data.materials.append(material(name))
+            for poly in me.polygons:
+                poly.use_smooth = False
+            objs.append(obj)
+        self.groups = {}
+        return objs
+
+
+_materials = {}
+
+
+def material(group):
+    key = group
+    for k in sorted(COLORS, key=len, reverse=True):  # laengste Vorsilbe zuerst
+        if group.startswith(k):
+            key = k
+            break
+    if key in _materials:
+        return _materials[key]
+    mat = bpy.data.materials.new(key)
+    r, g, b = COLORS.get(key, (200, 200, 200))
+    mat.diffuse_color = (srgb(r), srgb(g), srgb(b), 1.0)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (srgb(r), srgb(g), srgb(b), 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.7
+        if key == "Glass":
+            bsdf.inputs["Alpha"].default_value = 0.45
+        if key.startswith("Light_"):
+            bsdf.inputs["Emission Color"].default_value = (srgb(r), srgb(g), srgb(b), 1.0)
+            bsdf.inputs["Emission Strength"].default_value = 2.0
+        if key == "Chrome":
+            bsdf.inputs["Metallic"].default_value = 1.0
+            bsdf.inputs["Roughness"].default_value = 0.25
+    _materials[key] = mat
+    return mat
+
+
+def srgb(c):
+    c = c / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def triangle_count(obj):
+    return sum(len(p.vertices) - 2 for p in obj.data.polygons)
+
+
+def export_fbx(path, objects):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.select_set(True)
+    bpy.ops.export_scene.fbx(
+        filepath=path,
+        use_selection=True,
+        object_types={"MESH"},
+        axis_forward="-Z",
+        axis_up="Y",
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_ALL",
+        mesh_smooth_type="FACE",
+        use_mesh_modifiers=True,
+        add_leaf_bones=False,
+        bake_anim=False,
+    )
+
+
+def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), samples=24, sun_angle=(50, 0, 30),
+                   clip_start=0.1):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.cycles.device = "CPU"
+    scene.render.resolution_x, scene.render.resolution_y = size
+    scene.render.film_transparent = False
+    world = bpy.data.worlds.new("World") if scene.world is None else scene.world
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    if bg:
+        bg.inputs["Color"].default_value = (0.35, 0.38, 0.45, 1)
+        bg.inputs["Strength"].default_value = 0.8
+
+    for o in list(scene.collection.objects):
+        if o.type in ("CAMERA", "LIGHT"):
+            bpy.data.objects.remove(o)
+
+    cam_data = bpy.data.cameras.new("Cam")
+    cam_data.lens = lens
+    cam_data.clip_start = clip_start
+    cam_data.clip_end = 1000
+    cam = bpy.data.objects.new("Cam", cam_data)
+    scene.collection.objects.link(cam)
+    cam.location = Vector(cam_loc)
+    direction = Vector(look_at) - cam.location
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+
+    sun_data = bpy.data.lights.new("Sun", "SUN")
+    sun_data.energy = 3.0
+    sun = bpy.data.objects.new("Sun", sun_data)
+    sun.rotation_euler = tuple(math.radians(a) for a in sun_angle)
+    scene.collection.objects.link(sun)
+
+    hidden = []
+    for o in scene.collection.objects:
+        if o.type == "MESH" and o not in objects:
+            o.hide_render = True
+            hidden.append(o)
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    for o in hidden:
+        o.hide_render = False
+    bpy.data.objects.remove(cam)
+    bpy.data.objects.remove(sun)

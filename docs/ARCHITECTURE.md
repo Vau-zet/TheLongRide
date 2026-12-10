@@ -4,10 +4,10 @@
 
 - Rojo 7.7.1 (über Aftman, siehe `aftman.toml`) synchronisiert `src/` nach Roblox Studio.
 - Luau mit `--!strict` in allen Dateien.
-- Welt und Wohnmobil werden im Prototyp **per Code als Greybox** gebaut, weil
-  sie so im Repository versioniert und von beiden Entwicklern geändert werden
-  können. Später werden sie durch in Studio/Blender gebaute Modelle ersetzt,
-  die dieselben Namen und Marker verwenden.
+- Welt und Wohnmobil werden **per Code als Greybox** gebaut (Kollision, Physik).
+- Das sichtbare Wohnmobil und die Bäume kommen aus **Blender-Skripten**
+  (`tools/blender`, Ergebnis in `assets/`). Nach dem Import liegen sie in
+  `ServerStorage.Assets` und werden automatisch benutzt. Details: `docs/ASSETS.md`.
 
 ## Ordnerstruktur
 
@@ -16,6 +16,7 @@ src/
 ├── shared/                 -> ReplicatedStorage.Shared (Client kann lesen!)
 │   ├── Config.luau         Alle Zahlenwerte (Preise, Tempo, Schaden …)
 │   ├── PassengerTypes.luau Texte und Werte der Passagiertypen
+│   ├── AssetLook.luau      Farben/Materialien der Blender-Teile nach Namen
 │   └── Remotes.luau        Liste aller RemoteEvents
 ├── server/                 -> ServerScriptService.Server
 │   ├── init.server.luau    Einziges Server-Script, startet die Systeme
@@ -33,7 +34,7 @@ src/
     ├── init.client.luau    Einziges LocalScript, startet die Controller
     └── Controllers/
         ├── Ui.luau             ScreenGui, Bausteine, Meldungen
-        ├── CameraController    Ego / Third Person
+        ├── CameraController    Feste Ego-Perspektive
         ├── Hud.luau            Geld, Benzin, Tempo, Strecke
         ├── Dialog.luau         Gespräch mit Fremden
         └── GameOver.luau       Zuschauen und Game-Over-Bildschirm

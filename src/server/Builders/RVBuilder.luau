@@ -10,7 +10,9 @@
 
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
+local AssetLook = require(ReplicatedStorage.Shared.AssetLook)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local RVBuilder = {}
@@ -33,6 +35,7 @@ export type RVParts = {
 	doorExit: Attachment, -- Punkt draussen vor der Tuer
 	wheels: { WheelInfo },
 	lights: { Light },
+	doorVisuals: { BasePart }, -- Teile des Blender-Modells, die zur Tuer gehoeren
 }
 
 local W = 12 -- Breite
@@ -537,6 +540,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		doorExit = doorExit,
 		wheels = wheels,
 		lights = lights,
+		doorVisuals = {},
 	}
 end
 
@@ -572,6 +576,132 @@ function RVBuilder.tuneSuspension(rv: RVParts)
 		end
 	end
 	return total
+end
+
+-- Blender-Modell ---------------------------------------------------------------
+-- Liegt in ServerStorage.Assets ein Modell "RV" (Import aus assets/RV.fbx), wird es
+-- als sichtbare Huelle an die Greybox geschweisst. Die Greybox bleibt unsichtbar
+-- fuer Kollision und Physik zustaendig. Ausrichtung und Massstab kommen aus den
+-- Marker-Teilen im Modell, deshalb ist die Import-Einstellung in Studio egal.
+
+local function weldTo(part0: BasePart, part1: BasePart)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = part0
+	weld.Part1 = part1
+	weld.Parent = part1
+end
+
+local function findMarker(model: Model, name: string): BasePart?
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, #name) == name then
+			return d
+		end
+	end
+	return nil
+end
+
+-- Muss aufgerufen werden, solange das Wohnmobil noch verankert (Anchored) ist.
+function RVBuilder.attachVisual(rv: RVParts): boolean
+	local assets = ServerStorage:FindFirstChild("Assets")
+	local template = assets and assets:FindFirstChild("RV")
+	if not template or not template:IsA("Model") then
+		return false
+	end
+	local visual = template:Clone()
+
+	local origin = findMarker(visual, "Marker_Origin")
+	local front = findMarker(visual, "Marker_Front")
+	local right = findMarker(visual, "Marker_Right")
+	if not (origin and front and right) then
+		warn("[RVBuilder] Assets.RV hat keine Marker_Origin/Front/Right - Modell wird nicht benutzt")
+		visual:Destroy()
+		return false
+	end
+
+	-- Massstab: Marker_Front liegt 17 Studs vor Marker_Origin
+	local dist = (front.Position - origin.Position).Magnitude
+	if dist > 0.001 and math.abs(17 / dist - 1) > 0.01 then
+		visual:ScaleTo(visual:GetScale() * 17 / dist)
+	end
+
+	local fwd = (front.Position - origin.Position).Unit
+	local rightDir = (right.Position - origin.Position).Unit
+	local up = rightDir:Cross(fwd)
+	if up.Magnitude < 0.5 then
+		warn("[RVBuilder] Marker im RV-Modell liegen falsch - Modell wird nicht benutzt")
+		visual:Destroy()
+		return false
+	end
+	local modelFrame = CFrame.fromMatrix(origin.Position, rightDir, up.Unit)
+	local floorFrame = rv.chassis.CFrame * CFrame.new(0, -CHASSIS_Y, 0)
+	visual:PivotTo(floorFrame * modelFrame:Inverse() * visual:GetPivot())
+
+	-- Greybox unsichtbar machen (Kollision bleibt)
+	for _, d in rv.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Transparency = 1
+		end
+	end
+
+	-- Scheinwerfer an die Position der Blender-Scheinwerfer setzen
+	for _, p in rv.model:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Headlight" then
+			local isLeft = rv.chassis.CFrame:PointToObjectSpace(p.Position).X < 0
+			local marker = findMarker(visual, if isLeft then "Marker_HeadlightL" else "Marker_HeadlightR")
+			if marker then
+				local w = p:FindFirstChildOfClass("WeldConstraint")
+				if w then
+					w:Destroy()
+				end
+				p.CFrame = rv.chassis.CFrame.Rotation + marker.Position
+				weldTo(rv.chassis, p)
+			end
+		end
+	end
+
+	local unknown: { string } = {}
+	for _, d in visual:GetDescendants() do
+		if not d:IsA("BasePart") then
+			continue
+		end
+		if string.sub(d.Name, 1, 7) == "Marker_" then
+			d:Destroy()
+			continue
+		end
+		d.Anchored = true
+		d.CanCollide = false
+		d.CanQuery = false
+		d.CanTouch = false
+		d.Massless = true
+		if not AssetLook.apply(d) then
+			table.insert(unknown, d.Name)
+		end
+		if string.sub(d.Name, 1, 5) == "Wheel" then
+			-- an das naechstgelegene Physik-Rad haengen, damit es sich mitdreht
+			local best: BasePart = rv.chassis
+			local bestDist = math.huge
+			for _, w in rv.wheels do
+				local dd = (w.wheel.Position - d.Position).Magnitude
+				if dd < bestDist then
+					best, bestDist = w.wheel, dd
+				end
+			end
+			weldTo(best, d)
+		elseif string.sub(d.Name, 1, 5) == "Door_" then
+			weldTo(rv.door, d)
+			d:SetAttribute("BaseTransparency", d.Transparency)
+			table.insert(rv.doorVisuals, d)
+		else
+			weldTo(rv.chassis, d)
+		end
+	end
+	if #unknown > 0 then
+		warn("[RVBuilder] Unbekannte Teilnamen im RV-Modell (Standardfarbe): " .. table.concat(unknown, ", "))
+	end
+
+	visual.Name = "Visual"
+	visual.Parent = rv.model
+	return true
 end
 
 RVBuilder.WHEEL_RADIUS = R

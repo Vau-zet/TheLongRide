@@ -56,7 +56,15 @@ local function setDoor(open: boolean)
 	end
 	local door = rv.door
 	door.CanCollide = not open
-	door.Transparency = if open then 0.85 else 0
+	if #rv.doorVisuals > 0 then
+		-- Blender-Tuer sichtbar/unsichtbar, Greybox-Tuer bleibt unsichtbar
+		door.Transparency = 1
+		for _, v in rv.doorVisuals do
+			v.Transparency = if open then 1 else (v:GetAttribute("BaseTransparency") :: number? or 0)
+		end
+	else
+		door.Transparency = if open then 0.85 else 0
+	end
 	door:SetAttribute("Open", open)
 	local prompt = door:FindFirstChildOfClass("ProximityPrompt")
 	if prompt then
@@ -186,6 +194,7 @@ function Vehicle.spawnRV()
 	local marker = World.getMarker("RVSpawn")
 	local spawnCf = marker.CFrame * CFrame.new(0, RVBuilder.GROUND_TO_FLOOR + 0.15, 0)
 	local parts = RVBuilder.build(spawnCf)
+	local hasVisual = RVBuilder.attachVisual(parts)
 	parts.model.Parent = Workspace
 
 	for _, d in parts.model:GetDescendants() do
@@ -194,7 +203,7 @@ function Vehicle.spawnRV()
 		end
 	end
 	local mass = RVBuilder.tuneSuspension(parts)
-	print(string.format("[Vehicle] Wohnmobil erzeugt, Masse %.0f", mass))
+	print(string.format("[Vehicle] Wohnmobil erzeugt, Masse %.0f, Blender-Modell: %s", mass, tostring(hasVisual)))
 
 	rv = parts
 	setupDoor(parts)

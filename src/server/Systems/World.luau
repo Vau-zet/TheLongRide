@@ -8,7 +8,11 @@
 --
 -- Koordinaten: Die Strasse verlaeuft entlang -Z ("Norden"). Rechte Spur bei X = +7.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
+
+local AssetLook = require(ReplicatedStorage.Shared.AssetLook)
 
 local World = {}
 
@@ -131,6 +135,82 @@ local function tree(parent: Instance, pos: Vector3, rng: Random)
 	crown.CastShadow = true
 end
 
+-- Blender-Baeume ---------------------------------------------------------------
+-- Liegen in ServerStorage.Assets.Trees Modelle (Import aus assets/Trees/*.fbx),
+-- werden sie statt der Greybox-Baeume benutzt. Haeufigkeit nach Baumart.
+local TREE_WEIGHTS = { Spruce = 4, Pine = 3, Birch = 2, Oak = 2, Dead = 1 }
+
+type TreeTemplate = { model: Model, weight: number, bottom: Vector3 }
+
+local function loadTreeTemplates(): { TreeTemplate }
+	local list: { TreeTemplate } = {}
+	local assets = ServerStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild("Trees")
+	if not folder then
+		return list
+	end
+	for _, m in folder:GetChildren() do
+		if not m:IsA("Model") then
+			continue
+		end
+		local template = m:Clone()
+		for _, d in template:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				AssetLook.apply(d)
+				local isLeaves = string.sub(d.Name, 1, 6) == "Leaves"
+				d.CanCollide = not isLeaves
+				d.CanQuery = not isLeaves
+				d.CanTouch = false
+				d.CastShadow = true
+			end
+		end
+		-- Falls der Import einen anderen Massstab hatte: auf sinnvolle Hoehe bringen
+		local _, size = template:GetBoundingBox()
+		if size.Y < 3 or size.Y > 200 then
+			template:ScaleTo(template:GetScale() * 28 / size.Y)
+		end
+		local cf, size2 = template:GetBoundingBox()
+		local weight = 1
+		for prefix, w in TREE_WEIGHTS do
+			if string.sub(m.Name, 1, #prefix) == prefix then
+				weight = w
+			end
+		end
+		table.insert(list, {
+			model = template,
+			weight = weight,
+			bottom = cf.Position - Vector3.new(0, size2.Y / 2, 0),
+		})
+	end
+	return list
+end
+
+local function importedTree(parent: Instance, templates: { TreeTemplate }, pos: Vector3, rng: Random)
+	local total = 0
+	for _, t in templates do
+		total += t.weight
+	end
+	local roll = rng:NextNumber() * total
+	local chosen = templates[1]
+	for _, t in templates do
+		roll -= t.weight
+		if roll <= 0 then
+			chosen = t
+			break
+		end
+	end
+	local tree = chosen.model:Clone()
+	local scale = rng:NextNumber(0.8, 1.2)
+	-- Fusspunkt auf den Boden, zufaellig drehen und skalieren
+	local pivot = tree:GetPivot()
+	local bottomOffset = pivot:PointToObjectSpace(chosen.bottom)
+	tree:ScaleTo(tree:GetScale() * scale)
+	local placed = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	tree:PivotTo(placed * pivot.Rotation * CFrame.new(-bottomOffset * scale))
+	tree.Parent = parent
+end
+
 local function buildGroundAndRoad()
 	local roadLength = World.ROAD_START_Z - World.ROAD_END_Z
 	local roadCenterZ = (World.ROAD_START_Z + World.ROAD_END_Z) / 2
@@ -176,6 +256,7 @@ local function buildGroundAndRoad()
 	forest.Name = "Forest"
 	forest.Parent = root
 	local rng = Random.new(4711)
+	local templates = loadTreeTemplates()
 	for _ = 1, 320 do
 		local side = if rng:NextNumber() < 0.5 then -1 else 1
 		local x = side * rng:NextNumber(30, 300)
@@ -185,7 +266,11 @@ local function buildGroundAndRoad()
 		local nearSpot = math.abs(tz - World.PASSENGER_SPOT_Z) < 30 and x > 0 and x < 50
 		local nearStart = tz > -40 and math.abs(x) < 80
 		if not (nearRestStop or nearSpot or nearStart) then
-			tree(forest, Vector3.new(x, 0, tz), rng)
+			if #templates > 0 then
+				importedTree(forest, templates, Vector3.new(x, 0, tz), rng)
+			else
+				tree(forest, Vector3.new(x, 0, tz), rng)
+			end
 		end
 	end
 end
