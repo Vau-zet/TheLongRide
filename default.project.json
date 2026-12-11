@@ -22,6 +22,11 @@
         }
       }
     },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future"
+      }
+    },
     "Workspace": {
       "$properties": {
         "FilteringEnabled": true

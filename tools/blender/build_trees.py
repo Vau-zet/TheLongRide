@@ -46,7 +46,7 @@ def clump(b, group, center, size, rng, lumps=(4, 6), flat=0.75, stretch=1.0):
     """Laubbueschel aus mehreren Ballen. Oben heller, unten dunkler
     (wirkt wie Licht von oben und Schatten im Inneren der Krone)."""
     c = Vector(center)
-    n = rng.randint(*lumps)
+    n = rng.randint(lumps[0] + 2, lumps[1] + 3)
     for i in range(n):
         if i == 0:
             off = Vector((0, 0, 0))
@@ -64,7 +64,7 @@ def clump(b, group, center, size, rng, lumps=(4, 6), flat=0.75, stretch=1.0):
             g = group + "Dark"
         else:
             g = group
-        b.ico(g, tuple(c + off), r, scale=(1, flat * stretch, 1), subdiv=1, jitter=0.12, rng=rng,
+        b.ico(g, tuple(c + off), r, scale=(1, flat * stretch, 1), subdiv=2 if i < 3 else 1, jitter=0.15, rng=rng,
               rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
 
 

@@ -128,3 +128,8 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 | A-11 | `tools/studio/OrganizeImports.luau` in Studio testen (sortiert importierte Modelle) | mittel | offen | Entwickler 2 |
 | A-09 | Blender-Kulisse importieren (`assets/Props/`, 11 Dateien) | mittel | offen | Entwickler 2 |
 | A-10 | Sounds: klingelndes Telefon, Lagerfeuer, Rauschen der Kamera | niedrig | offen | Entwickler 2 |
+
+## T-24 Optik verbessern (11.12.2026)
+- Erledigt: Baumkronen dichter (mehr, feinere Laubballen), max. 5580 Dreiecke/Mesh. Neu gebaut mit Blender 5.3.1.
+- Erledigt: Licht (Mondlicht-Farbe, Bloom, Sterne, Technology=Future per Projektdatei).
+- Offen: Modelle sind NICHT in Studio importiert/getestet – manueller Import laut docs/ASSETS.md nötig.

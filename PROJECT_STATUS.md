@@ -114,3 +114,8 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 | Sounds (Motor, Wald, Wind, Stimmen) | Entwickler 2 | neue `Assets`-Ordner |
 | Systeme: Inventar, Bedürfnisse, Schäden | Entwickler 1 / Claude | `server/Systems/*` neu |
 | Passagier-Verhalten erweitern | Entwickler 1 / Claude | `Passengers.luau`, `PassengerTypes.luau` |
+
+## Optik-Update (11.12.2026)
+- Bäume neu gebaut (dichtere Kronen), Vorschau assets/previews/trees_*.png.
+- Atmosphere.luau: helleres Mondlicht, Bloom, Sternenhimmel. Nicht im Spiel getestet.
+- 3D-Modelle wirken erst nach manuellem Import in Studio (docs/ASSETS.md).

@@ -11,17 +11,35 @@ local Atmosphere = {}
 
 function Atmosphere.init()
 	Lighting.ClockTime = Config.StartClockTime
-	Lighting.Brightness = 1.5
-	Lighting.Ambient = Color3.fromRGB(20, 20, 28)
-	Lighting.OutdoorAmbient = Color3.fromRGB(45, 45, 55)
+	-- Technology = Future steht in default.project.json (Scripts duerfen es nicht setzen).
+	Lighting.Brightness = 2
+	Lighting.Ambient = Color3.fromRGB(28, 30, 40)
+	Lighting.OutdoorAmbient = Color3.fromRGB(70, 78, 100)
 	Lighting.GlobalShadows = true
-	Lighting.EnvironmentDiffuseScale = 0.4
-	Lighting.EnvironmentSpecularScale = 0.4
-	pcall(function()
-		-- Future braucht mehr Leistung, sieht aber deutlich besser aus.
-		-- Bei Performance-Problemen auf ShadowMap stellen.
-		(Lighting :: any).Technology = Enum.Technology.Future
-	end)
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.ShadowSoftness = 0.3
+	-- Kaltes Mondlicht statt grauem Einheitslicht
+	Lighting.ColorShift_Top = Color3.fromRGB(120, 140, 190)
+	Lighting.ColorShift_Bottom = Color3.fromRGB(20, 25, 40)
+
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
+	bloom.Intensity = 0.6
+	bloom.Size = 30
+	bloom.Threshold = 1.6
+	bloom.Parent = Lighting
+
+	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	sky.MoonAngularSize = 14
+	sky.StarCount = 4000
+	sky.CelestialBodiesShown = true
+	sky.Parent = Lighting
+
+	for _, d in Lighting:GetChildren() do
+		if d:IsA("SunRaysEffect") then
+			d.Enabled = false
+		end
+	end
 
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	atmo.Density = 0.42
