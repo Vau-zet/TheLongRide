@@ -1,5 +1,5 @@
 --!strict
--- Kamera: immer Ego-Perspektive, auch im Wohnmobil.
+-- Kamera: Ego-Perspektive, mit V (Gamepad R3) zu Fuss Schulterkamera.
 -- Nur am Steuer kann man mit V (Gamepad: R3) auf eine Verfolger-Kamera
 -- hinter dem Wohnmobil umschalten und wieder zurueck. Mit gedrueckter
 -- rechter Maustaste kann man sich in der Verfolger-Kamera umsehen.
@@ -51,10 +51,24 @@ local function applyThirdPerson()
 	yaw, pitch = 0, 0
 end
 
+local footThird = false -- zu Fuss: Schulterkamera statt Ego
+
+local function applyFootThird()
+	local cam = Workspace.CurrentCamera
+	if cam then
+		cam.CameraType = Enum.CameraType.Custom
+	end
+	player.CameraMode = Enum.CameraMode.Classic
+	player.CameraMinZoomDistance = 6
+	player.CameraMaxZoomDistance = 18
+end
+
 local function setThirdPerson(on: boolean)
 	thirdPerson = on and driving
 	if thirdPerson then
 		applyThirdPerson()
+	elseif footThird and not driving then
+		applyFootThird()
 	else
 		applyFirstPerson()
 	end
@@ -66,7 +80,12 @@ end
 
 local function onToggle(_: string, inputState: Enum.UserInputState): Enum.ContextActionResult
 	if inputState == Enum.UserInputState.Begin then
-		setThirdPerson(not thirdPerson)
+		if driving then
+			setThirdPerson(not thirdPerson)
+		else
+			footThird = not footThird
+			setThirdPerson(false)
+		end
 	end
 	return Enum.ContextActionResult.Sink
 end
@@ -78,14 +97,10 @@ local function setDriving(seat: BasePart?)
 		chassis = if ch and ch:IsA("BasePart") then ch else nil
 		if not driving then
 			driving = true
-			ContextActionService:BindAction("RVCamera", onToggle, true, Enum.KeyCode.V, Enum.KeyCode.ButtonR3)
-			ContextActionService:SetTitle("RVCamera", "Kamera")
+			setThirdPerson(false)
 		end
 	else
-		if driving then
-			driving = false
-			ContextActionService:UnbindAction("RVCamera")
-		end
+		driving = false
 		chassis = nil
 		setThirdPerson(false)
 	end
@@ -143,7 +158,7 @@ function CameraController.init()
 	player.CharacterAdded:Connect(function(char)
 		setDriving(nil)
 		task.wait()
-		applyFirstPerson()
+		setThirdPerson(false)
 		local hum = char:WaitForChild("Humanoid", 10)
 		if hum and hum:IsA("Humanoid") then
 			hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
@@ -155,6 +170,7 @@ function CameraController.init()
 		end
 	end)
 	applyFirstPerson()
+	ContextActionService:BindAction("RVCamera", onToggle, false, Enum.KeyCode.V, Enum.KeyCode.ButtonR3)
 
 	UserInputService.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton2 and thirdPerson then

@@ -123,7 +123,7 @@ function Hud.init()
 	end)
 
 	-- Fahrer-Anzeige unten rechts: Gang, Drehzahl, Tasten
-	drivePanel = Ui.panel(gui, UDim2.new(0, 300, 0, 96), UDim2.new(1, -312, 1, -108))
+	drivePanel = Ui.panel(gui, UDim2.new(0, 320, 0, 112), UDim2.new(1, -332, 1, -124))
 	drivePanel.Visible = false
 	gearLabel = Ui.label(drivePanel, "", UDim2.new(1, -20, 0, 26), UDim2.new(0, 10, 0, 6))
 	local rpmBar = Instance.new("Frame")
@@ -135,7 +135,7 @@ function Hud.init()
 	rpmFill = Instance.new("Frame")
 	rpmFill.BorderSizePixel = 0
 	rpmFill.Parent = rpmBar
-	hintLabel = Ui.label(drivePanel, "W/S Gas/Bremse  A/D Lenken  Q Handbremse\nL Licht  V Kamera  Leertaste Aussteigen", UDim2.new(1, -20, 0, 40), UDim2.new(0, 10, 0, 50))
+	hintLabel = Ui.label(drivePanel, "W/S Gas/Bremse  A/D Lenken  Q Handbremse  L Licht\nM Automatik/Manuell  Shift/Strg Gang +/-\nV Kamera  C Tuerkamera  Leertaste Aussteigen", UDim2.new(1, -20, 0, 56), UDim2.new(0, 10, 0, 50))
 	hintLabel.TextScaled = false
 	hintLabel.TextSize = 14
 	hintLabel.TextWrapped = true
@@ -183,7 +183,8 @@ function Hud.start()
 			if rv and rv:GetAttribute("Headlights") == false then
 				extra ..= "  Licht aus"
 			end
-			gearLabel.Text = string.format("Gang %s   %d U/min%s", gear, math.floor(d.rpm / 50 + 0.5) * 50, extra)
+			local mode = if d.manual then "M" else "A"
+			gearLabel.Text = string.format("[%s] Gang %s   %d U/min%s", mode, gear, math.floor(d.rpm / 50 + 0.5) * 50, extra)
 			local ratio = math.clamp(d.rpm / Config.Vehicle.Engine.RedlineRPM, 0, 1)
 			rpmFill.Size = UDim2.fromScale(ratio, 1)
 			rpmFill.BackgroundColor3 = if ratio > 0.88 then Color3.fromRGB(200, 60, 40) else Color3.fromRGB(200, 160, 60)

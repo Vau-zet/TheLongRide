@@ -40,6 +40,7 @@ export type State = {
 	brake: number,
 	handbrake: boolean,
 	engineOn: boolean,
+	manual: boolean, -- Schaltgetriebe statt Automatik
 }
 
 local state: State = {
@@ -51,6 +52,7 @@ local state: State = {
 	brake = 0,
 	handbrake = false,
 	engineOn = false,
+	manual = false,
 }
 
 local cfg = Config.Vehicle
@@ -68,6 +70,7 @@ local steerSmooth = 0
 local shiftTimer = 0
 local reverseHold = 0
 local handbrakeKey = false
+local shiftRequest = 0 -- Schaltwunsch im manuellen Modus (+1/-1)
 
 function DriveController.getState(): State
 	return state
@@ -168,11 +171,35 @@ local function bindControls()
 		return Enum.ContextActionResult.Sink
 	end, true, Enum.KeyCode.L, Enum.KeyCode.ButtonY)
 	ContextActionService:SetTitle("RVLights", "Licht")
+	ContextActionService:BindAction("RVGearMode", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			state.manual = not state.manual
+		end
+		return Enum.ContextActionResult.Sink
+	end, true, Enum.KeyCode.M, Enum.KeyCode.DPadUp)
+	ContextActionService:SetTitle("RVGearMode", "Getriebe")
+	ContextActionService:BindAction("RVShiftUp", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			shiftRequest = 1
+		end
+		return Enum.ContextActionResult.Sink
+	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.E, Enum.KeyCode.ButtonR1)
+	ContextActionService:SetTitle("RVShiftUp", "Gang +")
+	ContextActionService:BindAction("RVShiftDown", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			shiftRequest = -1
+		end
+		return Enum.ContextActionResult.Sink
+	end, true, Enum.KeyCode.LeftControl, Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
+	ContextActionService:SetTitle("RVShiftDown", "Gang -")
 end
 
 local function unbindControls()
 	ContextActionService:UnbindAction("RVHandbrake")
 	ContextActionService:UnbindAction("RVLights")
+	ContextActionService:UnbindAction("RVGearMode")
+	ContextActionService:UnbindAction("RVShiftUp")
+	ContextActionService:UnbindAction("RVShiftDown")
 end
 
 local function attach(s: VehicleSeat)
@@ -243,7 +270,27 @@ local function step(dt: number)
 	local inSteer = s.SteerFloat
 
 	-- Gangwahl: im Stand S halten = Rueckwaertsgang, W = vorwaerts
-	if state.gear < 0 then
+	if state.manual then
+		-- Schaltgetriebe: Rueckwaertsgang nur fast im Stand
+		if shiftRequest > 0 then
+			if state.gear < 0 then
+				if speed > -1.5 then
+					state.gear = 1
+				end
+			elseif state.gear < #cfg.Gears then
+				state.gear += 1
+				shiftTimer = cfg.ShiftTime
+			end
+		elseif shiftRequest < 0 then
+			if state.gear > 1 then
+				state.gear -= 1
+				shiftTimer = cfg.ShiftTime * 0.6
+			elseif state.gear == 1 and math.abs(speed) < 1.2 then
+				state.gear = -1
+			end
+		end
+		shiftRequest = 0
+	elseif state.gear < 0 then
 		if inThrottle > 0.1 and speed > -1.5 then
 			state.gear = 1
 		end
@@ -280,7 +327,7 @@ local function step(dt: number)
 
 	-- Automatik
 	shiftTimer = math.max(shiftTimer - dt, 0)
-	if state.gear > 0 and shiftTimer <= 0 then
+	if state.gear > 0 and shiftTimer <= 0 and not state.manual then
 		if rpm > e.UpshiftRPM and state.gear < #cfg.Gears and throttleSmooth > 0.1 then
 			state.gear += 1
 			shiftTimer = cfg.ShiftTime

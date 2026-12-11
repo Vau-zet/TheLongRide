@@ -145,3 +145,6 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 ## T-27 Reifen, mehr Orte, Innenraum (11.12.2026)
 - Umgesetzt, Test in Studio offen. Prüfen: Lage des Reifenwechsel-Prompts (Offset 18 Studs hinter Chassis-Mitte), Panne-Häufigkeit (Config.Tires).
 - Prüfen: neue Orte überschneiden keine Passagier-Haltepunkte (-500, -2600, -4600).
+
+## T-28 Schaltung + Kameras (11.12.2026)
+- Umgesetzt, Test offen: manuelles Schalten (Shift kollidiert evtl. mit Shift-Lock), Schulterkamera zu Fuß, Vollbild-Türkamera mit C.

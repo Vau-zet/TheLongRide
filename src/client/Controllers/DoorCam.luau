@@ -16,6 +16,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
 local Workspace = game:GetService("Workspace")
 
 local DoorCam = {}
@@ -28,8 +29,8 @@ local FOV = 72
 
 type Shown = { clone: Model, links: { { part: BasePart, src: BasePart, offset: CFrame } } }
 type Screen = {
-	part: BasePart,
-	gui: SurfaceGui,
+	part: BasePart?,
+	gui: LayerCollector,
 	vf: ViewportFrame,
 	cam: Camera,
 	ground: Part,
@@ -41,6 +42,8 @@ type Screen = {
 }
 
 local screens: { [BasePart]: Screen } = {}
+local full: Screen? = nil
+local fullOn = false
 local lastRender = 0
 
 local function label(parent: Instance, text: string, pos: UDim2, anchor: Vector2, color: Color3): TextLabel
@@ -59,20 +62,40 @@ local function label(parent: Instance, text: string, pos: UDim2, anchor: Vector2
 	return l
 end
 
-local function makeScreen(part: BasePart): Screen
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "DoorCamGui"
-	gui.Adornee = part
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 110
-	gui.LightInfluence = 0
-	gui.Brightness = 1.6
+-- part = nil: Vollbild-Ansicht (Taste C) statt Monitor im Wohnmobil
+local function makeScreen(part: BasePart?): Screen
+	local gui: LayerCollector
+	if part then
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "DoorCamGui"
+		sg.Adornee = part
+		sg.Face = Enum.NormalId.Front
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 110
+		sg.LightInfluence = 0
+		sg.Brightness = 1.6
+		gui = sg
+	else
+		local sg = Instance.new("ScreenGui")
+		sg.Name = "DoorCamFull"
+		sg.DisplayOrder = 20
+		sg.IgnoreGuiInset = true
+		gui = sg
+	end
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local vf = Instance.new("ViewportFrame")
-	vf.Size = UDim2.fromScale(1, 1)
+	if part then
+		vf.Size = UDim2.fromScale(1, 1)
+	else
+		vf.Size = UDim2.fromScale(0.8, 0.8)
+		vf.Position = UDim2.fromScale(0.5, 0.5)
+		vf.AnchorPoint = Vector2.new(0.5, 0.5)
+		local ratio = Instance.new("UIAspectRatioConstraint")
+		ratio.AspectRatio = 16 / 9
+		ratio.Parent = vf
+	end
 	vf.BackgroundColor3 = Color3.fromRGB(10, 14, 11)
 	vf.Ambient = Color3.fromRGB(120, 135, 120)
 	vf.LightColor = Color3.fromRGB(180, 200, 180)
@@ -314,16 +337,39 @@ local function update()
 		end
 	end
 	local me = myPosition()
+	local anyNear = false
 	for part, s in screens do
 		local near = me ~= nil and lens ~= nil and (part.Position - (me :: Vector3)).Magnitude <= WATCH_RANGE
-		s.gui.Enabled = near
-		if near and lens then
+		anyNear = anyNear or near
+		s.gui.Enabled = near and not fullOn
+		if near and lens and not fullOn then
 			render(s, lens, now)
 		end
+	end
+
+	-- Vollbild nur in Reichweite eines Monitors (also im Wohnmobil)
+	if fullOn and not anyNear then
+		fullOn = false
+	end
+	if fullOn and lens then
+		if not full then
+			full = makeScreen(nil)
+		end
+		local f = full :: Screen
+		f.gui.Enabled = true
+		render(f, lens, now)
+	elseif full then
+		full.gui.Enabled = false
 	end
 end
 
 function DoorCam.start()
+	ContextActionService:BindAction("DoorCamFull", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			fullOn = not fullOn
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.C, Enum.KeyCode.DPadDown)
 	RunService.RenderStepped:Connect(update)
 end
 

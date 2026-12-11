@@ -138,3 +138,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Ersatzreifen: Start 1, in Werkstätten 35 $. Wechseln hinten am Wohnmobil (3 s halten, nur im Stand). HUD zeigt Platten und Ersatz.
 - Innenraum (RV.fbx): Holzverkleidung, Bilder, Uhr, Flaschen, Jacke, Rucksack, Erste-Hilfe-Kasten, Teppich, Schuhe, Nachttischlampe, Kram am Armaturenbrett. Deckenlicht im Spiel heller.
 - Nicht in Studio getestet.
+
+## Schaltung + Kameras (11.12.2026)
+- Getriebe: M wechselt Automatik/Manuell. Manuell: Shift/E/R1 hoch, Strg/R/L1 runter; im Stand aus 1. Gang runter = Rückwärts. HUD zeigt [A]/[M].
+- Kamera: V am Steuer = Verfolgerkamera, V zu Fuß = Schulterkamera (Third Person), sonst Ego.
+- Türkamera: C (in Monitor-Nähe, also im Wohnmobil) = Vollbild. Monster sehen auf der Kamera anders aus als durchs Fenster (bestehende CameraTells).
+- Nicht in Studio getestet.
