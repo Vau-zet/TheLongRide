@@ -155,3 +155,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Neu: Bodendecker je Biom (World.buildCover): Gras, Farn, Blumen (Birkenwald, Höhen), Pilze (Dunkelwald, Herbst), Laub (Herbst), Schilf (Moor), Asche (Brandgebiet), Steine. Ohne Kollision/Schatten.
 - Neu: Hügel am Horizont (World.buildHills), Farbe je Region.
 - Nicht in Studio getestet; Performance (ca. 4000 Zusatzteile) prüfen.
+
+## Straßenrand, Flackern, Kletterhilfe (11.12.2026)
+- Straßenrand je Region (World.buildRoadside): Graben, Holzzäune, Leitplanken, Felsgruppen, Kilometersteine alle 250 Studs.
+- Flackern: Linien schweben jetzt sauber über dem Asphalt (vorher bündig = Z-Fighting), Straße in 500er-Stücken statt 2000, Schotter überlappt nicht mehr.
+- Fahren: Federweg 1,2 -> 1,8, etwas mehr Zugkraft; Kletterhilfe hebt die Front an, wenn der Wagen mit Gas festhängt (Config.Vehicle.ClimbLiftG/ClimbPushG).
+- Nicht in Studio getestet.

@@ -37,7 +37,7 @@ Config.Vehicle = {
 		RedlineRPM = 4200,
 		UpshiftRPM = 3700,
 		DownshiftRPM = 1500,
-		AccelG = 0.09, -- Zugkraft im 1. Gang bei vollem Drehmoment
+		AccelG = 0.1, -- Zugkraft im 1. Gang bei vollem Drehmoment
 		EngineBrakeG = 0.015, -- Motorbremse beim Gaswegnehmen
 	},
 	Gears = { 3.4, 2.1, 1.4, 1.0 },
@@ -59,7 +59,9 @@ Config.Vehicle = {
 	AntiRollDamping = 0.5,
 
 	FuelPerStud = 0.012, -- Liter pro gefahrenem Stud
-	SuspensionTravel = 1.2, -- Studs Federweg nach oben/unten
+	SuspensionTravel = 1.8, -- Studs Federweg nach oben/unten
+	ClimbLiftG = 0.55, -- Kletterhilfe: Anheben der Front, wenn der Wagen mit Gas festhaengt
+	ClimbPushG = 0.12,
 	SuspensionSag = 0.5, -- Einfederung im Stand
 	MaxSpeedForThrowOut = 6, -- Passagiere nur bei (fast) Stillstand rauswerfen
 }

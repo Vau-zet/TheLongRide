@@ -70,6 +70,7 @@ local steerSmooth = 0
 local shiftTimer = 0
 local reverseHold = 0
 local handbrakeKey = false
+local stuckTime = 0
 local shiftRequest = 0 -- Schaltwunsch im manuellen Modus (+1/-1)
 
 function DriveController.getState(): State
@@ -268,6 +269,20 @@ local function step(dt: number)
 	state.speed = speed
 	local inThrottle = s.ThrottleFloat
 	local inSteer = s.SteerFloat
+
+	-- Kletterhilfe: haengt der Wagen mit Gas fest (Stein, Baumstamm, Bordstein),
+	-- wird die Front leicht angehoben und nach vorn geschoben
+	if state.engineOn and state.gear > 0 and inThrottle > 0.5 and speed < 2.5 then
+		stuckTime += dt
+	else
+		stuckTime = math.max(stuckTime - dt * 2, 0)
+	end
+	if stuckTime > 0.35 and stuckTime < 3 then
+		local cf = ch.CFrame
+		local front = cf.Position + cf.LookVector * (ch.Size.Z * 0.4)
+		local impulse = (Vector3.yAxis * cfg.ClimbLiftG + cf.LookVector * cfg.ClimbPushG) * mass * g * dt
+		ch:ApplyImpulseAtPosition(impulse, front)
+	end
 
 	-- Gangwahl: im Stand S halten = Rueckwaertsgang, W = vorwaerts
 	if state.manual then

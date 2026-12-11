@@ -475,6 +475,144 @@ local function buildCover(region: Regions.Region, parent: Folder)
 	end
 end
 
+-- Strassenrand: Graben, Weidezaun, Leitplanken, Kilometersteine, Felsgruppen
+local function buildRoadside(region: Regions.Region, parent: Folder)
+	local rng = Random.new(83 + math.floor(-region.startZ))
+	local edge = World.ROAD_WIDTH / 2 + 5
+	local len = region.startZ - region.endZ
+	local cz = (region.startZ + region.endZ) / 2
+	local dark = region.groundColor:Lerp(Color3.new(0, 0, 0), 0.35)
+	for _, side in { -1, 1 } do
+		-- Graben: dunklerer, leicht abgesenkter Streifen neben dem Schotter
+		part({
+			Name = "Ditch",
+			Size = Vector3.new(6, 0.2, len),
+			Position = Vector3.new(side * (edge + 3), 0.05, cz),
+			Color = dark,
+			Material = Enum.Material.Mud,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	local z = region.startZ - rng:NextNumber(20, 60)
+	while z > region.endZ + 40 do
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		local roll = rng:NextNumber()
+		local segLen = rng:NextNumber(40, 110)
+		if roll < 0.35 and isClear(side * (edge + 9), z) and isClear(side * (edge + 9), z - segLen) then
+			-- Holzzaun mit zwei Latten, teils schief
+			local x = side * (edge + 9)
+			local zz = z
+			while zz > z - segLen do
+				part({
+					Name = "FencePost",
+					Size = Vector3.new(0.5, 4, 0.5),
+					CFrame = CFrame.new(x, 2, zz) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, math.rad(rng:NextNumber(-6, 6))),
+					Color = Color3.fromRGB(80, 62, 45),
+					Material = Enum.Material.Wood,
+					Parent = parent,
+				})
+				zz -= 8
+			end
+			for _, y in { 1.6, 3.0 } do
+				part({
+					Name = "FenceRail",
+					Size = Vector3.new(0.25, 0.35, segLen),
+					Position = Vector3.new(x, y, z - segLen / 2),
+					Color = Color3.fromRGB(95, 75, 55),
+					Material = Enum.Material.WoodPlanks,
+					CanCollide = false,
+					Parent = parent,
+				})
+			end
+		elseif roll < 0.55 then
+			-- Leitplanke direkt neben dem Schotter
+			local x = side * (edge + 0.8)
+			if isClear(x, z) and isClear(x, z - segLen) then
+				local zz = z
+				while zz > z - segLen do
+					part({
+						Name = "RailPost",
+						Size = Vector3.new(0.4, 2.6, 0.4),
+						Position = Vector3.new(x, 1.3, zz),
+						Color = Color3.fromRGB(120, 120, 118),
+						Material = Enum.Material.DiamondPlate,
+						Parent = parent,
+					})
+					zz -= 10
+				end
+				part({
+					Name = "GuardRail",
+					Size = Vector3.new(0.3, 1, segLen),
+					Position = Vector3.new(x - side * 0.3, 2.1, z - segLen / 2),
+					Color = Color3.fromRGB(165, 165, 160),
+					Material = Enum.Material.Metal,
+					Reflectance = 0.1,
+					Parent = parent,
+				})
+			end
+		elseif roll < 0.8 then
+			-- Felsgruppe etwas abseits
+			local cx = side * rng:NextNumber(edge + 14, edge + 50)
+			if isClear(cx, z) then
+				for _ = 1, rng:NextInteger(3, 6) do
+					local r = rng:NextNumber(2, 6)
+					part({
+						Name = "Boulder",
+						Size = Vector3.new(r * 1.3, r * 0.8, r),
+						CFrame = CFrame.new(cx + rng:NextNumber(-7, 7), r * 0.25, z + rng:NextNumber(-7, 7))
+							* CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.3, 0.3)),
+						Color = Color3.fromRGB(100, 98, 92):Lerp(region.groundColor, 0.25),
+						Material = Enum.Material.Rock,
+						Parent = parent,
+					})
+				end
+			end
+		end
+		z -= segLen + rng:NextNumber(30, 120)
+	end
+
+	-- Kilometersteine alle 250 Studs rechts
+	local k = math.floor(-region.startZ / 250) + 1
+	while -k * 250 > region.endZ do
+		local zk = -k * 250
+		if isClear(edge + 1.5, zk) then
+			local stone = part({
+				Name = "KmStone",
+				Size = Vector3.new(0.8, 2.2, 1.4),
+				Position = Vector3.new(edge + 1.5, 1.1, zk),
+				Color = Color3.fromRGB(215, 215, 205),
+				Material = Enum.Material.Concrete,
+				Parent = parent,
+			})
+			part({
+				Name = "KmStoneTop",
+				Size = Vector3.new(0.82, 0.4, 1.42),
+				Position = stone.Position + Vector3.new(0, 0.9, 0),
+				Color = Color3.fromRGB(190, 40, 35),
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+				Parent = parent,
+			})
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Left
+			gui.Parent = stone
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 0.5)
+			t.TextScaled = true
+			t.Font = Enum.Font.GothamBold
+			t.TextColor3 = Color3.fromRGB(30, 30, 30)
+			t.Text = string.format("%.2f", k * 0.25)
+			t.Parent = gui
+		end
+		k += 1
+	end
+end
+
 -- Huegel am Rand: grosse halb versenkte Kugeln, geben dem Horizont Form
 local function buildHills(region: Regions.Region, parent: Folder)
 	local color = region.hills
@@ -575,13 +713,13 @@ local function buildGroundAndRoad()
 		})
 	end
 
-	-- Strasse in Stuecken von hoechstens 2000 Studs, exakt aneinander
+	-- Strasse in Stuecken von 500 Studs (kurze Teile flackern weniger), exakt aneinander
 	local road = Instance.new("Folder")
 	road.Name = "Road"
 	road.Parent = root
 	local z0 = World.ROAD_START_Z
 	while z0 > World.ROAD_END_Z do
-		local z1 = math.max(z0 - 2000, World.ROAD_END_Z)
+		local z1 = math.max(z0 - 500, World.ROAD_END_Z)
 		local len = z0 - z1
 		local cz = (z0 + z1) / 2
 		part({
@@ -597,15 +735,15 @@ local function buildGroundAndRoad()
 			part({
 				Name = "Shoulder",
 				Size = Vector3.new(5, 0.3, len),
-				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 + 2.5), 0.15, cz),
+				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 + 2.52), 0.17, cz),
 				Color = Color3.fromRGB(85, 80, 70),
 				Material = Enum.Material.Pebble,
 				Parent = road,
 			})
 			part({
 				Name = "EdgeLine",
-				Size = Vector3.new(0.4, 0.05, len),
-				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 - 1), 0.42, cz),
+				Size = Vector3.new(0.4, 0.04, len),
+				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 - 1), 0.45, cz),
 				Color = Color3.fromRGB(210, 210, 200),
 				Material = Enum.Material.SmoothPlastic,
 				CanCollide = false,
@@ -622,8 +760,8 @@ local function buildGroundAndRoad()
 	while z > World.ROAD_END_Z + 10 do
 		part({
 			Name = "LaneMark",
-			Size = Vector3.new(0.5, 0.05, 8),
-			Position = Vector3.new(0, 0.42, z),
+			Size = Vector3.new(0.5, 0.04, 8),
+			Position = Vector3.new(0, 0.45, z),
 			Color = Color3.fromRGB(200, 190, 150),
 			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,
@@ -670,6 +808,7 @@ local function buildRegions()
 		buildVegetation(region, f)
 		buildCover(region, f)
 		buildHills(region, f)
+		buildRoadside(region, f)
 		if region.puddles then
 			buildPuddles(region, f, region.puddles)
 		end

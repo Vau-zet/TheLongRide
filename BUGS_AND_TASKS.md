@@ -152,3 +152,6 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 ## T-29 Biome (11.12.2026)
 - Test offen: FPS mit mehr Bäumen + Bodendecker, Hügel ragen nicht auf die Straße.
 - Offen: Motor-/Reifengeräusche (braucht Sound-Asset-IDs), Monster-Angriff aufs stehende Wohnmobil nachts.
+
+## T-30 Straßenrand + Kletterhilfe (11.12.2026)
+- Test offen: Flackern weg? Kletterhilfe zu stark/schwach (ClimbLiftG)? Aufbau schleift bei 1,8 Federweg?
