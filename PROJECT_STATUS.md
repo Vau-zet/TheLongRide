@@ -250,3 +250,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Bauernhöfe (11.12.2026)
 - World.buildFarm: Hof mit Zufahrt, Scheune, Silo, Haus (50% Ruine), Traktor, Ballen, ggf. Wasserturm, Briefkasten, Hoflampe, Gnarled-Baum; 3 Felder (Mais/Weizen/Rüben/verdorrt) mit Furchen, Pflanzen, Vogelscheuche, Knochen, Zaun. Ersatzteile für Scheune/Silo/Vogelscheuche.
 - Kommt pro Chunk bei z = top-720, Chance je Region (Birches 70%, Autumn 75%, Lakeside 60%, Ghosttown 45%, Highlands 30%, Darkwood 20%, Moor 15%); ersetzt dann den Teich. Ungetestet, Syntax ungeprüft.
+
+## Wohnmobil-Innenraum besser (11.12.2026)
+- RV.fbx: Wohnzimmerteppich (3 Lagen), Fußmatte, Regale mit Büchern/Gläsern an der Trennwand, Pflanzen (Tisch, Küche, Bett, hängend), Hängelampe über dem Tisch, Lichterkette, Dachluke mit Gitter, Dunstabzug + Gewürzregal, Kühlbox + Thermoskanne zwischen Fahrersitzen, Teddy auf dem Bett (ein Auge fehlt), Kinderzeichnung.
+- Horror-Spuren: Handabdruck an der Trennwand, Kratzer am Kopfteil.
+- Im Spiel: 3 warme Zusatzlichter (Hängelampe, Nachttisch, Lichterkette) in RVBuilder. Neue Farben Plant_Green, Rug_Red/Cream, Book_Red/Green.
+- Ungetestet; Modell im Spiel erst nach upload_assets.py. Dreiecke gesamt 37.7k, jedes Mesh < 20k.

@@ -506,6 +506,101 @@ def interior(b):
         b.box("Trim_Dark", (0, H - 0.04, z), (2.1, 0.06, 2.1), bevel=0.05)
 
 
+def interior_extra(b):
+    """Mehr Wohnlichkeit: Teppiche, Regale mit Buechern, Pflanzen, Haengelampe, Lichterkette, Teddy, Dunstabzug, Kuehlbox; Horror-Spuren."""
+    rng = random.Random(77)
+    # Teppich im Wohnbereich (drei Lagen, Rand + Muster)
+    b.box("Rug_Red", (-1.0, 0.07, -7.0), (4.2, 0.03, 7.6), bevel=0.01)
+    b.box("Rug_Cream", (-1.0, 0.085, -7.0), (3.5, 0.03, 6.9), bevel=0.01)
+    b.box("Rug_Red", (-1.0, 0.1, -7.0), (3.0, 0.03, 6.4), bevel=0.01)
+    for k in range(5):
+        b.box("Rug_Cream", (-1.0, 0.12, -9.4 + k * 1.2), (2.2, 0.02, 0.15))
+    # Fussmatte an der Tuer
+    b.box("Fabric_Curtain", (W / 2 - 1.5, 0.07, (DOOR[0] + DOOR[1]) / 2), (2.2, 0.04, DOOR[1] - DOOR[0] - 0.6), bevel=0.01)
+
+    # Regale an der Trennwand, Buecher und Glaeser
+    for sx, x0 in ((-1, -3.6), (1, 4.8)):
+        b.box("Wood", (x0, 3.9, 8.45), (2.2, 0.12, 0.6), bevel=0.02)
+        for s in (-0.9, 0.9):
+            b.box("Wood_Dark", (x0 + s, 3.6, 8.5), (0.1, 0.5, 0.5))
+        cols = ["Book_Red", "Book_Green", "Fabric_Blanket", "Wood_Dark", "Rug_Cream"]
+        z = 8.45
+        for k in range(7):
+            h = rng.uniform(0.55, 0.85)
+            b.box(rng.choice(cols), (x0 - 0.85 + k * 0.24, 3.96 + h / 2, z), (0.2, h, 0.42), bevel=0.02,
+                  rot=Matrix.Rotation(math.radians(rng.uniform(-4, 4)), 4, "Z"))
+        b.cyl("Glass", (x0 + 0.75, 4.3, z), 0.17, 0.5, axis="y", seg=10)
+        b.cyl("Kitchen_Metal", (x0 + 0.45, 4.15, z), 0.12, 0.2, axis="y", seg=10)
+
+    # Pflanzen: Tisch, Fensterbank, Kueche
+    def plant(x, y, z, s=1.0):
+        b.cyl("Rust", (x, y + 0.2 * s, z), 0.24 * s, 0.4 * s, axis="y", seg=10, radius2=0.18 * s)
+        for k in range(4):
+            a = k * 1.7 + rng.uniform(-0.3, 0.3)
+            b.ico("Plant_Green", (x + math.cos(a) * 0.18 * s, y + 0.55 * s + k * 0.08 * s, z + math.sin(a) * 0.18 * s),
+                  0.3 * s, scale=(1, 0.8, 1), subdiv=1, jitter=0.15, rng=rng)
+    plant(-4.55, 3.36, -6.1)
+    plant(W / 2 - 1.2, 3.72, 5.0, 0.9)
+    plant(-(W / 2 - 0.9), 5.0, 13.6, 0.8)
+    # haengende Pflanze am Haken
+    b.cyl("Trim_Dark", (3.8, 8.2, -10.0), 0.02, 1.6, axis="y", seg=4)
+    plant(3.8, 7.0, -10.0, 0.9)
+
+    # Haengelampe ueber dem Tisch
+    b.cyl("Trim_Dark", (-4.0, 8.0, -6.75), 0.025, 2.0, axis="y", seg=4)
+    b.cyl("Trim_Dark", (-4.0, 6.8, -6.75), 0.6, 0.5, axis="y", seg=16, radius2=0.22)
+    b.sphere("Light_Amber", (-4.0, 6.5, -6.75), 0.22)
+    # Lichterkette unter der Decke (durchhaengend) mit Gluehbirnen
+    pts = []
+    for i in range(9):
+        t = i / 8
+        x = -5.2 + 10.4 * t
+        pts.append((x, H - 0.55 - 0.5 * math.sin(math.pi * t), -9.8))
+    b.tube("Trim_Dark", pts, 0.025, seg=4)
+    for p in pts[1:-1]:
+        b.sphere("Light_Amber", (p[0], p[1] - 0.14, p[2]), 0.1, seg=6, rings=4)
+    # Dachluke mit Gitter
+    b.box("Trim_Dark", (0, H - 0.05, -2.0), (1.9, 0.06, 1.9), bevel=0.04)
+    for k in range(-2, 3):
+        b.box("Chrome", (k * 0.32, H - 0.1, -2.0), (0.05, 0.04, 1.7))
+
+    # Dunstabzug und Gewuerzregal ueber dem Herd
+    kx = W / 2 - 0.5 - 1.3
+    b.box("Chrome", (kx, 5.5, 3.5), (2.0, 0.3, 2.0), bevel=0.08)
+    b.box("Chrome", (kx, 6.5, 3.5), (0.6, 1.8, 0.6), bevel=0.04)
+    for k in range(5):
+        b.cyl(["Fabric_Blanket", "Rust", "Plate", "Book_Green", "Book_Red"][k], (kx - 1.18, 4.6, 0.3 + k * 0.42), 0.12, 0.35, axis="x", seg=8)
+    b.box("Wood_Dark", (kx - 1.15, 4.4, 1.15), (0.3, 0.06, 2.4))
+
+    # Kuehlbox und Thermoskanne zwischen den Fahrersitzen
+    b.box("Fridge", (0, 0.65, -12.6), (1.5, 1.3, 1.1), bevel=0.1)
+    b.box("Trim_Dark", (0, 1.34, -12.6), (1.58, 0.1, 1.18), bevel=0.04)
+    b.cyl("Kitchen_Metal", (0.2, 1.7, -12.6), 0.17, 0.7, axis="y", seg=10)
+
+    # Teddy auf dem Bett (schief sitzend, ein Auge fehlt)
+    tx, tz = 0.4, 15.0
+    b.sphere("Fabric_Seat", (tx, 3.65, tz), 0.5, scale=(1, 1.1, 0.9), seg=12, rings=8)
+    b.sphere("Fabric_Seat", (tx + 0.05, 4.35, tz - 0.1), 0.36, seg=12, rings=8)
+    for s in (-1, 1):
+        b.sphere("Fabric_Seat", (tx + s * 0.28, 4.62, tz - 0.05), 0.13, seg=8, rings=5)
+        b.sphere("Fabric_Seat", (tx + s * 0.58, 3.7, tz - 0.1), 0.17, scale=(0.8, 1.4, 0.8), seg=8, rings=5)
+    b.sphere("Trim_Dark", (tx - 0.12, 4.4, tz - 0.42), 0.06, seg=6, rings=4)
+    b.sphere("Trim_Dark", (tx + 0.2, 4.28, tz - 0.4), 0.05, seg=6, rings=4)
+    b.box("Rust", (tx + 0.12, 4.37, tz - 0.4), (0.18, 0.03, 0.02))  # Naht statt Auge
+    # Kinderzeichnung ueber dem Bett
+    b.box("Plate", (-2.0, 6.4, 16.34), (1.2, 0.9, 0.03))
+    b.box("Rust", (-2.2, 6.3, 16.32), (0.3, 0.5, 0.02))
+    b.box("Book_Green", (-1.8, 6.2, 16.32), (0.3, 0.35, 0.02))
+
+    # Horror-Spuren: Handabdruck an der Trennwand, Kratzer am Kopfteil
+    b.box("Rust", (2.2, 3.2, 8.74), (0.34, 0.45, 0.02), bevel=0.01)
+    for k in range(4):
+        b.box("Rust", (2.04 + k * 0.1, 3.58 + (0.06 if k in (1, 2) else 0), 8.74), (0.07, 0.3, 0.02), bevel=0.01)
+    for k in range(4):
+        b.box("Trim_Dark", (-1.3 + k * 0.3, 4.6, 16.14), (0.04, 0.9, 0.02),
+              rot=Matrix.Rotation(math.radians(-14), 4, "Z"))
+
+
 def markers(b):
     for name, pos in (
         ("Marker_Origin", (0, 0, 0)),
@@ -530,6 +625,7 @@ def main():
     exterior(b)
     door(b)
     interior(b)
+    interior_extra(b)
     for tag, (x, z) in WHEELS.items():
         wheel(b, tag, x, z)
     markers(b)

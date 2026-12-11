@@ -503,6 +503,23 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		table.insert(lights, sl)
 	end
 
+	-- warme Zusatzlichter: Haengelampe ueber dem Tisch, Nachttischlampe, Lichterkette
+	for _, wl in { { -4, 6.4, -6.75, 14, 1.6 }, { -5.1, 5.6, 15.2, 12, 1.2 }, { 0, 7.9, -9.8, 16, 0.9 } } do
+		local lp = body("WarmLight", Vector3.new(0.3, 0.3, 0.3), at(wl[1], wl[2], wl[3]), {
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+		})
+		local wlight = Instance.new("PointLight")
+		wlight.Range = wl[4]
+		wlight.Brightness = wl[5]
+		wlight.Color = Color3.fromRGB(255, 190, 120)
+		wlight.Shadows = false
+		wlight.Parent = lp
+		table.insert(lights, wlight)
+	end
+
 	-- Alles ausser Fahrgestell und Ballast masselos, damit der Schwerpunkt unten bleibt.
 	for _, p in bodyParts do
 		if p ~= chassis and p.Name ~= "Ballast" then
