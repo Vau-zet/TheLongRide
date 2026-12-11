@@ -40,3 +40,5 @@ Anleitung: [docs/ASSETS.md](docs/ASSETS.md).
 - [Game Design](docs/GAME_DESIGN.md)
 - [Architektur](docs/ARCHITECTURE.md)
 - [Kartenplan](docs/MAP_PLAN.md)
+- [Wie Claude auf GitHub hochlädt](docs/GITHUB_WORKFLOW.md)
+- [Regeln für KI-Agenten](AGENTS.md)
