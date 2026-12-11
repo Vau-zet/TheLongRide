@@ -1787,6 +1787,7 @@ local function buildLake(z0: number)
 		end
 	end
 	-- Ruderboot am Steg
+	if not placeProp("Boat", f, CFrame.new(-84, 0.1, z0 - 27) * CFrame.Angles(0, 0.3, 0)) then
 	part({
 		Name = "Boat",
 		Size = Vector3.new(4, 1.4, 10),
@@ -1796,6 +1797,7 @@ local function buildLake(z0: number)
 		CanCollide = false,
 		Parent = f,
 	})
+	end
 	-- Bootshaus
 	local hx, hz = -50, z0 + 30
 	for _, w in {
@@ -1825,6 +1827,10 @@ end
 
 -- Geisterdorf: Reihe verfallener Haeuser beidseits der Strasse --------------------
 local function house(parent: Instance, base: CFrame, w: number, d: number, h: number, rng: Random, ruined: boolean)
+	local variant = if ruined then "House_Ruin" elseif rng:NextNumber() < 0.5 then "House_A" else "House_B"
+	if placeProp(variant, parent, base) then
+		return
+	end
 	local wallColor = Color3.fromRGB(rng:NextInteger(90, 130), rng:NextInteger(80, 110), rng:NextInteger(70, 95))
 	local walls = {
 		{ Vector3.new(w, h, 0.8), Vector3.new(0, h / 2, -d / 2) },
@@ -1952,9 +1958,11 @@ local function buildTown(z0: number)
 	end
 	-- Kirche am Ortsende
 	local cz = z0 - 200
+	if not placeProp("Church", f, CFrame.new(-56, 0, cz)) then
 	part({ Name = "Church", Size = Vector3.new(22, 16, 34), Position = Vector3.new(-56, 8, cz), Color = Color3.fromRGB(150, 145, 135), Material = Enum.Material.Cobblestone, Parent = f })
 	part({ Name = "Tower", Size = Vector3.new(9, 30, 9), Position = Vector3.new(-56, 15, cz + 20), Color = Color3.fromRGB(140, 135, 125), Material = Enum.Material.Cobblestone, Parent = f })
 	part({ Name = "Spire", Size = Vector3.new(7, 12, 7), CFrame = CFrame.new(-56, 36, cz + 20) * CFrame.Angles(0, math.rad(45), 0), Color = Color3.fromRGB(50, 50, 55), Material = Enum.Material.Slate, Parent = f })
+	end
 	part({ Name = "BellLight", Size = Vector3.new(2, 3, 0.3), Position = Vector3.new(-56, 24, cz + 24.6), Color = Color3.fromRGB(255, 80, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = f })
 	-- Friedhof
 	for i = 0, 17 do

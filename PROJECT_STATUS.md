@@ -194,3 +194,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Orte passen zur Gegend: See nur am See, Dorf nur im Geisterdorf, Bäche häufig im Moor/am See, selten im Brandgebiet; Hochsitze im Hochland, Lager im Wald; Tankstellen in armen Gegenden heruntergekommen, Werkstätten dort öfter verlassen; Wracks/Pannen statt Bushaltestellen im Brandgebiet.
 - Versorgung im festen Takt: Tankstelle alle 3 Chunks, Werkstatt alle 5.
 - Nicht in Studio getestet.
+
+## Grafik: neue Blender-Modelle + Wolken (11.12.2026)
+- Neue Blender-Props (assets/Props, Vorschau assets/previews/props_town.png, props_cars2.png): Pursuer (schwarzer Verfolger mit Rammbügel), House_A/B, House_Ruin, Church, Boat. Eingebunden per placeProp mit Ersatz aus Teilen (Dorf, Kirche, Boot am See, Verfolger).
+- Sichtbar erst nach Upload (tools/roblox/upload_assets.py, dann ModelIds.luau + assets/asset_ids.json pushen).
+- Sofort sichtbar: Wolkendecke (bei Regen dichter und dunkler), leichte Tiefenunschärfe in der Ferne.
+- Nicht in Studio getestet.

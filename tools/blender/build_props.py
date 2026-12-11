@@ -499,6 +499,123 @@ def bridge(b):
         b.box("Roof_Tar", (s * rng.uniform(W / 2 - 4.5, W / 2 - 1.5), TOP + 0.41, rng.uniform(-L / 2 + 2, L / 2 - 2)), (rng.uniform(0.6, 1.6), 0.02, rng.uniform(0.8, 2.4)))
 
 
+def pursuer(b):
+    """Schwarzer Verfolgerwagen, Front -z, Unterkante y = 0 (Spiel: Pursuers.luau)."""
+    W, L = CAR_W, CAR_L
+    b.box("Trim_Dark", (0, 1.95, 0), (W, 1.5, L), bevel=0.45, seg=3)
+    b.box("Trim_Dark", (0, 3.35, 1.2), (W - 0.6, 1.5, 7.2), bevel=0.5, seg=3)
+    b.box("Glass", (0, 3.4, -2.55), (W - 1.0, 1.2, 0.15), rot=Matrix.Rotation(math.radians(-28), 4, "X"))
+    b.box("Glass", (0, 3.4, 4.85), (W - 1.0, 1.1, 0.15), rot=Matrix.Rotation(math.radians(25), 4, "X"))
+    for sx in (-1, 1):
+        b.box("Glass", (sx * (W / 2 - 0.28), 3.45, 1.2), (0.08, 1.0, 6.2))
+        b.box("Light_Head", (sx * 2.2, 2.25, -L / 2 - 0.02), (1.5, 0.45, 0.1), bevel=0.05)
+        b.box("Light_Tail", (sx * 2.35, 2.3, L / 2 + 0.02), (1.3, 0.4, 0.1), bevel=0.05)
+        for z in (-4.8, 4.8):
+            car_wheel(b, sx * (W / 2 - 0.35), z, False)
+    b.box("Chrome", (0, 1.2, -L / 2 - 0.15), (W + 0.1, 0.5, 0.35), bevel=0.1)
+    b.box("Chrome", (0, 1.2, L / 2 + 0.15), (W + 0.1, 0.5, 0.35), bevel=0.1)
+    b.box("Trim_Dark", (0, 2.4, -L / 2 + 0.05), (3.2, 0.7, 0.1))
+    # Rammbuegel und Gewehr im Beifahrerfenster
+    for sx in (-1, 1):
+        b.cyl("Metal_Old", (sx * 1.6, 1.8, -L / 2 - 0.7), 0.12, 1.6, axis="y", seg=8)
+    b.cyl("Metal_Old", (0, 2.5, -L / 2 - 0.7), 0.12, 3.4, axis="x", seg=8)
+    b.cyl("Metal_Old", (W / 2 + 0.4, 3.6, -1.0), 0.12, 2.4, axis="z", seg=8)
+
+
+def house(b, ruined=False, seed=1):
+    """Dorfhaus 16 x 13, Satteldach; Eingang an der Strassenseite (-z)."""
+    rng = random.Random(seed)
+    W, D, H = 16.0, 13.0, 9.0
+    wall = "Wall_Plaster"
+    b.box("Concrete", (0, 0.4, 0), (W + 0.6, 0.8, D + 0.6), bevel=0.1)
+    for sz in (-1, 1):
+        b.box(wall, (0, 0.8 + H / 2, sz * (D / 2 - 0.35)), (W, H, 0.7))
+    for sx in (-1, 1):
+        b.box(wall, (sx * (W / 2 - 0.35), 0.8 + H / 2, 0), (0.7, H, D - 1.4))
+    # Fenster und Tuer
+    for x in (-5, 5):
+        for y in (3.0, 7.0):
+            b.box("Wood_Dark", (x, y + 0.8, -D / 2 - 0.02), (2.4, 2.2, 0.12))
+            b.box("Glass" if not ruined or rng.random() < 0.4 else "Trim_Dark", (x, y + 0.8, -D / 2 - 0.08), (2.0, 1.8, 0.06))
+    b.box("Wood", (0, 2.4, -D / 2 - 0.05), (2.2, 3.4, 0.15))
+    b.box("Concrete", (0, 0.95, -D / 2 - 1.0), (3.5, 0.3, 1.6))
+    # Satteldach (zwei geneigte Platten) mit Giebeln
+    pitch = math.radians(38)
+    half = W / 2 + 0.8
+    run = half / math.cos(pitch)
+    top = 0.8 + H
+    roof_parts = (-1, 1) if not ruined else (-1,)
+    for sx in roof_parts:
+        rot = Matrix.Rotation(-sx * pitch, 4, "Z")
+        cx = sx * half / 2
+        cy = top + math.tan(pitch) * half / 2
+        b.box("Roof_Tar", (cx, cy, 0), (run, 0.35, D + 1.4), rot=rot)
+    if ruined:
+        # offene Dachhaelfte: Sparren und Brandspuren
+        for z in (-5, -2.5, 0, 2.5, 5):
+            b.box("Wood_Dark", (half / 2, top + math.tan(pitch) * half / 2, z), (run, 0.3, 0.3), rot=Matrix.Rotation(pitch, 4, "Z"))
+        for _ in range(4):
+            b.box("Car_Burnt", (rng.uniform(-6, 6), rng.uniform(2, 8), -D / 2 - 0.1), (rng.uniform(1, 3), rng.uniform(1, 2.5), 0.05))
+        for _ in range(6):
+            b.ico("Rock", (rng.uniform(-W / 2, W / 2), 0.9, rng.uniform(-D / 2 - 3, -D / 2 - 1)), rng.uniform(0.4, 0.9), subdiv=1, jitter=0.2, rng=rng)
+    gable_h = math.tan(pitch) * half
+    for sz in (-1, 1):
+        steps = 6
+        for i in range(steps):
+            w = W * (1 - (i + 0.5) / steps)
+            b.box(wall, (0, top + gable_h * (i + 0.5) / steps, sz * (D / 2 - 0.35)), (w, gable_h / steps, 0.7))
+    b.box("Concrete", (W / 2 - 3, top + gable_h * 0.7, 2), (1.4, 4.0, 1.4))
+    b.box("Moss", (-W / 2 - 0.37, 1.6, rng.uniform(-3, 3)), (0.04, 1.4, 3.0))
+
+
+def church(b):
+    """Dorfkirche: Schiff 20 x 32, Turm mit Spitzhelm an der Strassenseite (+z)."""
+    W, D, H = 20.0, 32.0, 13.0
+    b.box("Concrete", (0, 0.5, 0), (W + 1, 1.0, D + 1), bevel=0.1)
+    b.box("Rock", (0, 1.0 + H / 2, 0), (W, H, D), bevel=0.2)
+    pitch = math.radians(45)
+    half = W / 2 + 0.8
+    run = half / math.cos(pitch)
+    for sx in (-1, 1):
+        b.box("Roof_Tar", (sx * half / 2, 1 + H + half / 2, 0), (run, 0.4, D + 1.2), rot=Matrix.Rotation(-sx * pitch, 4, "Z"))
+    for i in range(8):
+        w = W * (1 - (i + 0.5) / 8)
+        b.box("Rock", (0, 1 + H + half * (i + 0.5) / 8, -D / 2 + 0.4), (w, half / 8, 0.8))
+    for z in (-10, -3.5, 3, 9.5):
+        for sx in (-1, 1):
+            b.box("Glass", (sx * (W / 2 + 0.02), 7.5, z), (0.1, 6.0, 2.2))
+            b.box("Wood_Dark", (sx * (W / 2 + 0.06), 10.6, z), (0.12, 0.4, 2.6))
+    # Turm
+    T = 9.0
+    tz = D / 2 + T / 2 - 1
+    b.box("Rock", (0, 1 + 15, tz), (T, 30, T), bevel=0.15)
+    b.box("Concrete", (0, 31.2, tz), (T + 0.8, 0.8, T + 0.8))
+    b.cyl("Roof_Tar", (0, 31.6 + 6.5, tz), T * 0.68, 13, axis="y", seg=4, radius2=0.05)
+    b.cyl("Metal_Old", (0, 46, tz), 0.12, 3.0, axis="y", seg=6)
+    b.box("Metal_Old", (0, 46.6, tz), (1.6, 0.18, 0.18))
+    for sx in (-1, 1):
+        b.box("Trim_Dark", (sx * (T / 2 + 0.02), 26, tz), (0.1, 3.2, 1.6))
+    b.box("Trim_Dark", (0, 26, tz + T / 2 + 0.02), (1.6, 3.2, 0.1))
+    b.box("Plate", (0, 22, tz + T / 2 + 0.05), (2.4, 2.4, 0.08))
+    b.box("Wood_Dark", (0, 3.0, tz + T / 2 + 0.05), (2.6, 4.2, 0.15))
+
+
+def boat(b):
+    """Altes Ruderboot 3,6 x 10, Unterkante y = 0, Bug -z."""
+    prof = [(-5.0, 0.2), (-4.2, 1.0), (-2.0, 1.6), (2.0, 1.7), (4.6, 1.5), (5.0, 1.3)]
+    for side in (-1, 1):
+        pts = [(side * w, 0.9, z) for z, w in prof]
+        b.tube("Wood", pts, 0.18)
+    b.box("Wood_Dark", (0, 0.35, 0.3), (2.6, 0.3, 8.4), bevel=0.15)
+    for z in (-1.6, 1.2, 3.6):
+        b.box("Wood", (0, 1.0, z), (3.2, 0.15, 0.9))
+    for side in (-1, 1):
+        b.box("Wood", (side * 1.45, 0.75, 0.3), (0.2, 0.9, 8.0), rot=Matrix.Rotation(side * math.radians(-18), 4, "Z"))
+    b.cyl("Wood_Cut", (1.0, 1.3, 0.5), 0.08, 6.0, axis="z", seg=6)
+    b.box("Wood_Cut", (1.0, 1.3, 3.6), (0.1, 0.5, 1.4))
+    b.box("Moss", (0, 0.52, -1.0), (2.0, 0.04, 2.6))
+
+
 PROPS = [
     ("Sedan", lambda b: car(b, burnt=False, hood_open=True)),
     ("Wreck", lambda b: car(b, burnt=True)),
@@ -512,6 +629,12 @@ PROPS = [
     ("PhoneBooth", phone_booth),
     ("Canister", canister),
     ("Bridge", bridge),
+    ("Pursuer", pursuer),
+    ("House_A", lambda b: house(b, False, 1)),
+    ("House_B", lambda b: house(b, False, 2)),
+    ("House_Ruin", lambda b: house(b, True, 3)),
+    ("Church", church),
+    ("Boat", boat),
 ]
 
 # Gebaeude zeigen nach -x; fuer die Vorschau zur Kamera drehen (Grad um die Hochachse)
@@ -523,6 +646,8 @@ PREVIEWS = [
     ("props_places.png", ["Workshop", "Trailer", "Camp"]),
     ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
     ("props_bridge.png", ["Bridge"]),
+    ("props_town.png", ["House_A", "House_Ruin", "Church"]),
+    ("props_cars2.png", ["Pursuer", "Boat"]),
 ]
 
 

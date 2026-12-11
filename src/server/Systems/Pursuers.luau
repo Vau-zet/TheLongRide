@@ -53,6 +53,25 @@ end
 local function buildCar(): (Model, PointLight)
 	local m = Instance.new("Model")
 	m.Name = "Pursuer"
+	local flashHolder = Instance.new("Part")
+	flashHolder.Name = "Gun"
+	flashHolder.Size = Vector3.new(0.3, 0.3, 0.3)
+	flashHolder.Transparency = 1
+	flashHolder.Anchored = true
+	flashHolder.CanCollide = false
+	flashHolder.CanQuery = false
+	flashHolder.CFrame = CFrame.new(3.7, 3.6, -2.2)
+	if World.placeProp("Pursuer", m, CFrame.new()) then
+		local flash = Instance.new("PointLight")
+		flash.Range = 14
+		flash.Brightness = 6
+		flash.Color = Color3.fromRGB(255, 200, 120)
+		flash.Enabled = false
+		flash.Parent = flashHolder
+		flashHolder.Parent = m
+		m.WorldPivot = CFrame.new()
+		return m, flash
+	end
 	local black = Color3.fromRGB(22, 22, 25)
 	local glass = Color3.fromRGB(15, 18, 22)
 	piece(m, "Body", Vector3.new(6.6, 2.2, 15), CFrame.new(0, 2.0, 0), black, Enum.Material.Metal)

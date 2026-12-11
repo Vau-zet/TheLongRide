@@ -4,6 +4,7 @@
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -50,6 +51,19 @@ function Atmosphere.init()
 	atmo.Haze = 2.2
 	atmo.Parent = Lighting
 
+	-- Wolkendecke (dichter bei Regen, siehe start) und leichte Tiefenunschaerfe
+	local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	clouds.Cover = 0.55
+	clouds.Density = 0.55
+	clouds.Color = Color3.fromRGB(170, 172, 180)
+	clouds.Parent = Workspace.Terrain
+	local dof = Lighting:FindFirstChildOfClass("DepthOfFieldEffect") or Instance.new("DepthOfFieldEffect")
+	dof.FarIntensity = 0.12
+	dof.FocusDistance = 40
+	dof.InFocusRadius = 120
+	dof.NearIntensity = 0
+	dof.Parent = Lighting
+
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Saturation = -0.25
 	cc.Contrast = 0.08
@@ -75,6 +89,13 @@ function Atmosphere.start()
 			nextWeather = os.clock() + rng:NextNumber(120, 240)
 			local roll = rng:NextNumber()
 			Lighting:SetAttribute("Rain", if roll < 0.45 then 0 elseif roll < 0.8 then 0.5 else 1)
+			local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+			if clouds then
+				local rain = Lighting:GetAttribute("Rain") :: number
+				clouds.Cover = 0.55 + 0.4 * rain
+				clouds.Density = 0.55 + 0.35 * rain
+				clouds.Color = Color3.fromRGB(170, 172, 180):Lerp(Color3.fromRGB(95, 98, 105), rain)
+			end
 		end
 	end
 end
