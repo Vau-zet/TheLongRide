@@ -38,6 +38,7 @@ local markers: Folder
 World.gasPumpPrompts = {} :: { ProximityPrompt }
 World.canisterPrompts = {} :: { ProximityPrompt } -- Reservekanister kaufen (Vehicle)
 World.phonePrompts = {} :: { ProximityPrompt } -- Telefonzelle (Npcs)
+World.supplyPrompts = {} :: { ProximityPrompt } -- Vorraete kaufen (Needs)
 
 -- Leute an festen Orten (werden von Systems/Npcs erzeugt)
 export type NpcSpot = {
@@ -1156,6 +1157,7 @@ local function buildRestStop(z0: number, index: number)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = pump
 	table.insert(World.gasPumpPrompts, prompt)
+	table.insert(World.supplyPrompts, promptHolder(stop, Vector3.new(40, 2, z0 + 6), "Vorraete kaufen", "Tankstellen-Shop", 0.8))
 	-- Blender-Zapfsaeule; die Graubox bleibt unsichtbar als Halter fuer den Prompt
 	if placeProp("GasPump", stop, CFrame.new(34, 0.4, z0) * CFrame.Angles(0, math.rad(90), 0)) then
 		pump.Transparency = 1

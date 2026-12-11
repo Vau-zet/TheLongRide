@@ -133,3 +133,7 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - Erledigt: Baumkronen dichter (mehr, feinere Laubballen), max. 5580 Dreiecke/Mesh. Neu gebaut mit Blender 5.3.1.
 - Erledigt: Licht (Mondlicht-Farbe, Bloom, Sterne, Technology=Future per Projektdatei).
 - Offen: Modelle sind NICHT in Studio importiert/getestet – manueller Import laut docs/ASSETS.md nötig.
+
+## T-25 Grundbedürfnisse (11.12.2026)
+- Umgesetzt (Needs.luau, HUD, Remote UseSupply, Shop-Prompt). Test in Studio offen.
+- Offen: Reifen-/Motorschäden, Reparaturen, Inventar pro Spieler.

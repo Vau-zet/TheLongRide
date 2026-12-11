@@ -119,3 +119,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Bäume neu gebaut (dichtere Kronen), Vorschau assets/previews/trees_*.png.
 - Atmosphere.luau: helleres Mondlicht, Bloom, Sternenhimmel. Nicht im Spiel getestet.
 - 3D-Modelle wirken erst nach manuellem Import in Studio (docs/ASSETS.md).
+
+## Phase 3 begonnen (11.12.2026)
+- Neu: Systems/Needs.luau – Hunger, Durst, Energie pro Spieler (0–100). Leer = Schaden; Energie 0 = langsamer. Ausruhen auf Beifahrersitz.
+- Gemeinsame Vorräte Essen/Wasser (Start je 3), Taste F essen / G trinken (nur nahe Wohnmobil).
+- Tankstellen-Shop: 10 $ = 1 Essen + 1 Wasser.
+- Nicht in Studio getestet.

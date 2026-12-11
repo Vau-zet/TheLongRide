@@ -9,6 +9,7 @@ export type RemoteName =
 	| "GameOver" -- Server -> Client: Rundenende mit Statistik
 	| "RequestNewRound" -- Client -> Server: bereit fuer neue Runde
 	| "VehicleControl" -- Client -> Server: Fahrer schaltet Licht ("lights")
+	| "UseSupply" -- Client -> Server: "food" | "water"
 
 local Remotes = {}
 
@@ -21,6 +22,7 @@ Remotes.Names = {
 	"GameOver",
 	"RequestNewRound",
 	"VehicleControl",
+	"UseSupply",
 } :: { RemoteName }
 
 -- Client-Seite: liefert ein RemoteEvent, sobald der Server es angelegt hat.

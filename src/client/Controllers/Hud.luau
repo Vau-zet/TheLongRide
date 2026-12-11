@@ -7,6 +7,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DriveController = require(script.Parent.DriveController)
@@ -28,6 +31,8 @@ local drivePanel: Frame
 local gearLabel: TextLabel
 local rpmFill: Frame
 local hintLabel: TextLabel
+local needsLabel: TextLabel
+local supplyLabel: TextLabel
 
 local function num(name: string): number
 	return (state:GetAttribute(name) :: number?) or 0
@@ -49,6 +54,12 @@ local function refresh()
 		end
 	end
 	aliveLabel.Text = string.format("Am Leben: %d / %d", alive, total)
+	local me = Players.LocalPlayer
+	local function pct(n: string): number
+		return math.floor(((me:GetAttribute(n) :: number?) or 100) + 0.5)
+	end
+	needsLabel.Text = string.format("Hunger %d  Durst %d  Energie %d", pct("Hunger"), pct("Thirst"), pct("Energy"))
+	supplyLabel.Text = string.format("Essen %d (F)  Wasser %d (G)", num("Food"), num("Water"))
 	root.Visible = state:GetAttribute("RoundState") == "Playing"
 end
 
@@ -56,7 +67,7 @@ function Hud.init()
 	state = ReplicatedStorage:WaitForChild("GameState") :: Folder
 	local gui = Ui.gui :: ScreenGui
 
-	root = Ui.panel(gui, UDim2.new(0, 260, 0, 200), UDim2.new(0, 12, 0, 12))
+	root = Ui.panel(gui, UDim2.new(0, 260, 0, 256), UDim2.new(0, 12, 0, 12))
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -91,6 +102,23 @@ function Hud.init()
 	aliveLabel.LayoutOrder = 6
 	regionLabel = Ui.label(root, "", rowSize, UDim2.new())
 	regionLabel.LayoutOrder = 7
+	needsLabel = Ui.label(root, "", rowSize, UDim2.new())
+	needsLabel.LayoutOrder = 8
+	supplyLabel = Ui.label(root, "", rowSize, UDim2.new())
+	supplyLabel.LayoutOrder = 9
+
+	Players.LocalPlayer.AttributeChanged:Connect(refresh)
+	local useSupply = Remotes.get("UseSupply")
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.F then
+			useSupply:FireServer("food")
+		elseif input.KeyCode == Enum.KeyCode.G then
+			useSupply:FireServer("water")
+		end
+	end)
 
 	-- Fahrer-Anzeige unten rechts: Gang, Drehzahl, Tasten
 	drivePanel = Ui.panel(gui, UDim2.new(0, 300, 0, 96), UDim2.new(1, -312, 1, -108))

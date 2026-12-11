@@ -83,6 +83,21 @@ Config.Passenger = {
 	CanisterLiters = 20,
 }
 
+-- Grundbeduerfnisse (0..100 pro Spieler)
+Config.Needs = {
+	HungerPerMinute = 4,
+	ThirstPerMinute = 6,
+	EnergyPerMinute = 3,
+	EnergyRestPerMinute = 15, -- auf einem Beifahrersitz
+	StarveDamagePerSecond = 1, -- je leerem Wert
+	FoodRestore = 40,
+	WaterRestore = 45,
+	StartFood = 3,
+	StartWater = 3,
+	SupplyPrice = 10, -- 1 Essen + 1 Wasser
+	UseRange = 40, -- Abstand zum Wohnmobil fuer Vorraete
+}
+
 -- Atmosphaere
 Config.DayLengthMinutes = 16 -- Dauer eines kompletten Tag-Nacht-Zyklus
 Config.StartClockTime = 18.2
