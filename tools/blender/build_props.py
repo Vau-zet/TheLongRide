@@ -725,6 +725,66 @@ def boat(b):
     b.box("Moss", (0, 0.52, -1.0), (2.0, 0.04, 2.6))
 
 
+def bridge_stone(b):
+    """Flache Steinbogenbruecke. Unterseite (Flussbett) y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
+    rng = random.Random(21)
+    L, W, TOP = 38.0, 40.0, 3.0
+    b.box("Rock", (0, TOP - 0.5, 0), (W, 1.0, L), bevel=0.12)
+    # flacher Bogen: Sehne 28 (z), Scheitel y = 2.3
+    R = 43.8
+    b.arc("Rock", (0, 2.3 - R, 0), R - 1.4, R, -W / 2, W / 2, 71.4, 108.6, seg=18)
+    # Widerlager und Fuss der Kappen
+    for s_ in (-1, 1):
+        b.box("Rock", (0, 1.4, s_ * (L / 2 - 2.6)), (W, 2.8, 5.2), bevel=0.1)
+        for i in range(8):
+            b.box("Moss", (rng.uniform(-W / 2, W / 2), rng.uniform(0.2, 1.6), s_ * (L / 2 - 5.3)), (rng.uniform(1, 3), rng.uniform(0.2, 0.5), 0.1))
+    # Randwege und Bruestung aus Bruchstein
+    for s_ in (-1, 1):
+        x = s_ * (W / 2 - 0.5)
+        b.box("Concrete", (s_ * (W / 2 - 2.8), TOP + 0.2, 0), (5.2, 0.4, L), bevel=0.06)
+        b.box("Rock", (x, TOP + 1.0, 0), (1.0, 1.6, L), bevel=0.1)
+        for i in range(14):
+            z = -L / 2 + 1.5 + i * (L - 3) / 13
+            b.box("Rock", (x, TOP + 1.95, z), (1.2, 0.35, 2.4), bevel=0.08)
+        for _ in range(9):
+            z = rng.uniform(-L / 2 + 2, L / 2 - 2)
+            b.box("Moss", (x + s_ * 0.52, TOP + rng.uniform(0.2, 1.2), z), (0.05, rng.uniform(0.3, 0.9), rng.uniform(1, 3)))
+
+
+def bridge_wood(b):
+    """Holzbruecke auf Pfahljochen. Unterseite y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
+    rng = random.Random(31)
+    L, W, TOP = 38.0, 40.0, 3.0
+    # Bohlen quer zur Fahrtrichtung
+    n = 38
+    for i in range(n):
+        z = -L / 2 + (i + 0.5) * L / n
+        b.box("Wood", (0, TOP - 0.2, z), (W, 0.4, L / n - 0.04), bevel=0.03)
+    # Langtraeger und Joche
+    for x in (-16, -8, 0, 8, 16):
+        b.box("Wood_Dark", (x, TOP - 1.0, 0), (0.8, 1.2, L), bevel=0.06)
+    for z in (-14, -5, 5, 14):
+        b.box("Wood_Dark", (0, TOP - 1.9, z), (W - 2, 0.7, 0.9), bevel=0.05)
+        for x in (-17, -8.5, 0, 8.5, 17):
+            b.cyl("Wood_Dark", (x, (TOP - 1.9) / 2, z), 0.45, TOP - 1.9, axis="y", seg=10)
+    # Widerlager
+    for s_ in (-1, 1):
+        b.box("Wood_Dark", (0, 1.4, s_ * (L / 2 - 1.2)), (W, 2.8, 2.4), bevel=0.08)
+    # Gelaender: Pfosten, Handlauf, Querstreben
+    for s_ in (-1, 1):
+        x = s_ * (W / 2 - 0.5)
+        for i in range(10):
+            z = -L / 2 + 1.0 + i * (L - 2.0) / 9
+            b.box("Wood_Dark", (x, TOP + 1.0, z), (0.4, 2.0, 0.4), bevel=0.04)
+        b.box("Wood", (x, TOP + 2.0, 0), (0.5, 0.3, L - 1.0), bevel=0.05)
+        b.box("Wood", (x, TOP + 1.2, 0), (0.3, 0.25, L - 1.0), bevel=0.04)
+        for _ in range(6):
+            z = rng.uniform(-L / 2 + 2, L / 2 - 2)
+            b.box("Moss", (x + s_ * 0.22, TOP + rng.uniform(0.2, 1.5), z), (0.04, rng.uniform(0.3, 0.7), rng.uniform(0.6, 1.6)))
+    for _ in range(5):
+        b.box("Rust", (rng.uniform(-W / 2 + 4, W / 2 - 4), TOP + 0.01, rng.uniform(-L / 2 + 2, L / 2 - 2)), (rng.uniform(0.4, 0.9), 0.02, rng.uniform(0.4, 0.9)))
+
+
 PROPS = [
     ("Sedan", lambda b: car(b, burnt=False, hood_open=True)),
     ("Wreck", lambda b: car(b, burnt=True)),
@@ -738,6 +798,8 @@ PROPS = [
     ("PhoneBooth", phone_booth),
     ("Canister", canister),
     ("Bridge", bridge),
+    ("Bridge_Stone", bridge_stone),
+    ("Bridge_Wood", bridge_wood),
     ("Pursuer", pursuer),
     ("House_A", lambda b: house(b, "A", 1)),
     ("House_B", lambda b: house(b, "B", 2)),
@@ -754,7 +816,7 @@ PREVIEWS = [
     ("props_world.png", ["Sedan", "Wreck", "GasPump", "BusStop"]),
     ("props_places.png", ["Workshop", "Trailer", "Camp"]),
     ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
-    ("props_bridge.png", ["Bridge"]),
+    ("props_bridge.png", ["Bridge", "Bridge_Stone", "Bridge_Wood"]),
     ("props_town.png", ["House_A", "House_B", "House_Ruin"]),
     ("props_cars2.png", ["Pursuer", "Boat"]),
 ]

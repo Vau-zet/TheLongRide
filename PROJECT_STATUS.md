@@ -225,3 +225,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Teiche und Landmarken (11.12.2026)
 - Neu in World.luau: buildPond (Teich mit Schlamm, Schilf, Steinen, Seerosen, manchmal Steg) und buildLandmark (Windmühle, Brunnen, Heuhaufen, Vogelscheuche, Steinkreis). Pro Chunk: Teich 30 % (Seeland/Moor 60 %, Brandgebiet 5 %) wenn kein Fluss, Landmarke 45 %. Flüsse und See unverändert.
 - Ungetestet, Luau-Syntax ungeprüft; Teichkante/Gras-Terrain in Studio prüfen.
+
+## Brücken (11.12.2026)
+- Blender: Bridge (Beton), Bridge_Stone (flacher Steinbogen), Bridge_Wood (Holz auf Jochen). World.buildRiver wählt je Landschaft (Birken/Herbst/Hochland = Stein, Dunkelwald/Seeland/Moor = Holz, sonst Beton), sonst Teile-Ersatz. Sichtbar erst nach upload_assets.py.
+- Kurven/Hügel: NICHT gebaut. Erst Studio mit Rojo verbinden, damit man testen kann (großer Umbau: Straße als Segmente mit x-Versatz roadX(z), alle Orte mitschieben, Verfolger-Spur anpassen).
