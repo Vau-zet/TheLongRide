@@ -246,3 +246,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Blender: Gnarled (verdrehte bleiche Bäume mit Flechten), Swamp (tote Sumpfbäume auf Stelzwurzeln), Corn (Mais), Wheat (Weizen), Bones (Knochen), Scarecrow (Vogelscheuche).
 - Regions: Felder (Raster 5x5 Pflanzen, 40% mit Vogelscheuche) in Birches/Autumn/Lakeside/Ghosttown; Gnarled/Bones in Darkwood, Moor, Burnt, Ghosttown. Teiche häufiger (50%, Moor/Lakeside 85%).
 - Ersatzteile ohne Modell vorhanden. Ungetestet, Blender-Modelle sichtbar erst nach upload_assets.py.
+
+## Bauernhöfe (11.12.2026)
+- World.buildFarm: Hof mit Zufahrt, Scheune, Silo, Haus (50% Ruine), Traktor, Ballen, ggf. Wasserturm, Briefkasten, Hoflampe, Gnarled-Baum; 3 Felder (Mais/Weizen/Rüben/verdorrt) mit Furchen, Pflanzen, Vogelscheuche, Knochen, Zaun. Ersatzteile für Scheune/Silo/Vogelscheuche.
+- Kommt pro Chunk bei z = top-720, Chance je Region (Birches 70%, Autumn 75%, Lakeside 60%, Ghosttown 45%, Highlands 30%, Darkwood 20%, Moor 15%); ersetzt dann den Teich. Ungetestet, Syntax ungeprüft.

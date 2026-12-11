@@ -2313,6 +2313,105 @@ local ROADSIDE_BY_REGION: { [string]: { string } } = {
 	Lakeside = { "Barn", "Fence", "Mailbox", "Billboard", "Bale" },
 	Ghosttown = { "WaterTower", "Billboard", "Silo", "Mailbox", "Tractor" },
 }
+-- Bauernhof: Hof (Scheune, Silo, Haus, Traktor, Ballen) mit richtigen Feldern (Furchen, Pflanzen, Zaun, Vogelscheuche) ---
+local FARM_CROPS = {
+	{ name = "Corn", color = Color3.fromRGB(140, 125, 70), h = 3.2 },
+	{ name = "Wheat", color = Color3.fromRGB(190, 160, 80), h = 1.6 },
+	{ name = "Beet", color = Color3.fromRGB(60, 92, 42), h = 1.1 },
+	{ name = "Dead", color = Color3.fromRGB(88, 72, 50), h = 0.9 },
+}
+local FARM_FARMERS = {
+	Birches = 0.7, Autumn = 0.75, Lakeside = 0.6, Ghosttown = 0.45, Highlands = 0.3, Darkwood = 0.2, Moor = 0.15,
+}
+
+local function buildFarm(z0: number, side: number, seed: number)
+	local rng = Random.new(seed)
+	local f = Instance.new("Folder")
+	f.Name = "Farm"
+	f.Parent = root
+	local function X(u: number): number
+		return side * (World.ROAD_WIDTH / 2 + u)
+	end
+	local lo, hi = X(6), X(250)
+	keepClear(z0 - 35, 125, math.min(lo, hi), math.max(lo, hi))
+	local facing = CFrame.Angles(0, side * math.pi / 2, 0)
+	local soil = Color3.fromRGB(72, 54, 38)
+
+	-- Zufahrt und Hofflaeche
+	part({ Name = "Driveway", Size = Vector3.new(66, 0.3, 11), Position = Vector3.new(X(33), 0.15, z0), Color = Color3.fromRGB(96, 84, 66), Material = Enum.Material.Ground, CanCollide = false, Parent = f })
+	part({ Name = "Yard", Size = Vector3.new(60, 0.3, 80), Position = Vector3.new(X(92), 0.15, z0 - 6), Color = Color3.fromRGB(88, 76, 58), Material = Enum.Material.Ground, CanCollide = false, Parent = f })
+
+	-- Felder
+	local fields = {
+		{ u = 185, dz = -62, w = 90, d = 72 },
+		{ u = 185, dz = 22, w = 90, d = 84 },
+		{ u = 92, dz = -104, w = 64, d = 56 },
+	}
+	for _, fd in fields do
+		local crop = FARM_CROPS[rng:NextInteger(1, #FARM_CROPS)]
+		local cx, cz = X(fd.u), z0 + fd.dz
+		part({ Name = "FieldSoil", Size = Vector3.new(fd.w, 0.3, fd.d), Position = Vector3.new(cx, 0.15, cz), Color = soil, Material = Enum.Material.Mud, CanCollide = false, Parent = f })
+		local rows = math.floor(fd.d / 5)
+		for r = 0, rows - 1 do
+			local rz = cz - fd.d / 2 + 3 + r * 5
+			part({ Name = "Row_" .. crop.name, Size = Vector3.new(fd.w - 4, crop.h, 1.8), Position = Vector3.new(cx, crop.h / 2 + 0.2, rz), Color = crop.color, Material = if crop.name == "Dead" then Enum.Material.Sand else Enum.Material.Grass, CanCollide = false, Parent = f })
+			if (crop.name == "Corn" or crop.name == "Wheat") and templates[crop.name] and r % 3 == 1 then
+				for k = 0, math.floor((fd.w - 10) / 11) do
+					local list = templates[crop.name]
+					placeTemplate(f, list[rng:NextInteger(1, #list)], Vector3.new(cx - fd.w / 2 + 6 + k * 11 + rng:NextNumber(-1, 1), 0, rz), rng, rng:NextNumber(0.9, 1.2))
+				end
+			end
+		end
+		-- Vogelscheuche mitten im Feld
+		local sc = templates["Scarecrow"]
+		if sc then
+			placeTemplate(f, sc[rng:NextInteger(1, #sc)], Vector3.new(cx + rng:NextNumber(-12, 12), 0, cz + rng:NextNumber(-8, 8)), rng, rng:NextNumber(1, 1.3))
+		else
+			part({ Name = "ScarePost", Size = Vector3.new(0.5, 8, 0.5), Position = Vector3.new(cx, 4, cz), Color = Color3.fromRGB(70, 52, 38), Material = Enum.Material.Wood, Parent = f })
+			part({ Name = "ScareArms", Size = Vector3.new(6, 0.5, 0.5), Position = Vector3.new(cx, 6.2, cz), Color = Color3.fromRGB(70, 52, 38), Material = Enum.Material.Wood, CanCollide = false, Parent = f })
+		end
+		-- Knochen am Feldrand
+		if templates["Bones"] and rng:NextNumber() < 0.6 then
+			local bl = templates["Bones"]
+			placeTemplate(f, bl[rng:NextInteger(1, #bl)], Vector3.new(cx + rng:NextNumber(-fd.w / 3, fd.w / 3), 0, cz + fd.d / 2 + 2), rng, 1)
+		end
+		-- Zaun an der Strassenseite des Feldes
+		for k = 0, math.floor(fd.d / 8) - 1 do
+			placeProp("Fence", f, CFrame.new(X(fd.u - fd.w / 2 - 2), 0, cz - fd.d / 2 + 4 + k * 8) * CFrame.Angles(0, side * math.pi / 2, 0))
+		end
+	end
+
+	-- Hofgebaeude
+	local barnCF = CFrame.new(X(88), 0, z0 - 24) * facing
+	if not placeProp("Barn", f, barnCF) then
+		part({ Name = "BarnWalls", Size = Vector3.new(26, 14, 20), CFrame = CFrame.new(X(88), 7, z0 - 24), Color = Color3.fromRGB(128, 44, 36), Material = Enum.Material.WoodPlanks, Parent = f })
+		part({ Name = "BarnRoof", Size = Vector3.new(28, 1.2, 22), CFrame = CFrame.new(X(88), 14.6, z0 - 24), Color = Color3.fromRGB(80, 80, 84), Material = Enum.Material.CorrodedMetal, Parent = f })
+	end
+	if not placeProp("Silo", f, CFrame.new(X(112), 0, z0 - 28) * facing) then
+		part({ Name = "SiloBody", Shape = Enum.PartType.Cylinder, Size = Vector3.new(32, 11, 11), CFrame = CFrame.new(X(112), 16, z0 - 28) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(150, 150, 146), Material = Enum.Material.Concrete, Parent = f })
+	end
+	house(f, CFrame.new(X(74), 0, z0 + 26) * facing, 16, 14, 9, rng, rng:NextNumber() < 0.5)
+	placeProp("Tractor", f, CFrame.new(X(60), 0, z0 - 10) * CFrame.Angles(0, side * math.pi / 2 + rng:NextNumber(-0.6, 0.6), 0))
+	for _ = 1, rng:NextInteger(2, 5) do
+		placeProp("Bale", f, CFrame.new(X(rng:NextNumber(60, 110)), 0, z0 + rng:NextNumber(40, 60)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0))
+	end
+	if rng:NextNumber() < 0.5 then
+		placeProp("WaterTower", f, CFrame.new(X(126), 0, z0 + 30) * facing)
+	end
+	placeProp("Mailbox", f, CFrame.new(X(6), 0, z0 - 9) * facing)
+	if templates["Gnarled"] then
+		local gl = templates["Gnarled"]
+		placeTemplate(f, gl[rng:NextInteger(1, #gl)], Vector3.new(X(60), 0, z0 + 44), rng, 1.1)
+	end
+	-- Hof-Lampe, schwaches kaltes Licht
+	local lampPart = part({ Name = "FarmLamp", Size = Vector3.new(0.6, 9, 0.6), Position = Vector3.new(X(70), 4.5, z0 - 4), Color = Color3.fromRGB(50, 44, 38), Material = Enum.Material.Wood, Parent = f })
+	local pl = Instance.new("PointLight")
+	pl.Color = Color3.fromRGB(255, 200, 120)
+	pl.Range = 36
+	pl.Brightness = 1.4
+	pl.Parent = lampPart
+end
+
 local function buildRoadsideProps(zTop: number, zBot: number, seed: number)
 	local rng = Random.new(seed)
 	local f = Instance.new("Folder")
@@ -2621,7 +2720,11 @@ local function buildChunk(n: number)
 	if not special then
 		-- Abwechslung: Teiche (Moor/Seeland oefter) und Landmarken, abseits von Rastplatz (220), Fahrgast (600), Fluss (1080)
 		local pondChance = if id == "Lakeside" or id == "Moor" then 0.85 elseif id == "Burnt" then 0.1 else 0.5
-		if #rivers == 0 and rng:NextNumber() < pondChance then
+		local farmSide = if rng:NextNumber() < 0.5 then -1 else 1
+		local isFarm = #rivers == 0 and rng:NextNumber() < (FARM_FARMERS[id] or 0.2)
+		if isFarm then
+			pcall(buildFarm, top - 720, farmSide, 1100 + n)
+		elseif #rivers == 0 and rng:NextNumber() < pondChance then
 			pcall(buildPond, top - 860, if rng:NextNumber() < 0.5 then -1 else 1, 700 + n)
 		end
 		if rng:NextNumber() < 0.45 then
