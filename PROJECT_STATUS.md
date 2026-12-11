@@ -206,3 +206,8 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - 3D-Gras: Terrain-Gras mit Roblox-Dekoration in Regionen mit Grasboden (Darkwood, Birches, Autumn, Lakeside), Streifen neben der Straße bis 300 Studs, Orte (keepClear) ausgespart. Wird mit den Chunks gebaut und wieder entfernt. Roblox zeichnet Dekogras instanziert mit LOD, sollte kaum FPS kosten.
 - Wohnmobil innen heller: Deckenlichter stärker und weiter, zusätzlich SurfaceLight nach unten, nur ein Licht mit Schatten; Ambient etwas heller.
 - Nicht in Studio getestet (FPS, Gras unter Brücken/Flussufern, Gras durch Böden).
+
+## Natürlichere Bäume (11.12.2026)
+- Jeder Baum bekommt Neigung (±4°), eigene Farbtönung (heller/dunkler, wärmer/kühler), Größe 0.7–1.4, dazu Büsche daneben (45 %). Waldrand unregelmäßig: Abstand zur Straße schwankt per Rauschen (26–86 Studs) statt gleichmäßiger Wand.
+- Fichte in Blender detaillierter (15 Etagen, 10 Zweigspitzen).
+- Noch offen: Straße ist komplett gerade (Kurven/Hügel = großer Umbau von Chunks, Fahrzeug, Verfolger), echte Schatten-Prüfung in Studio.

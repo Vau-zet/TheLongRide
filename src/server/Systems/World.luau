@@ -178,7 +178,7 @@ end
 -- bis zum Unterstrich ("Fir_B" -> "Fir"); welche Art wie oft vorkommt, steht
 -- je Region in Shared/Regions.luau.
 
-type Template = { model: Model, bottom: Vector3 }
+type Template = { model: Model, bottom: Vector3, kind: string? }
 local templates: { [string]: { Template } } = {}
 
 -- Teile ohne Kollision (Laub, Kleinkram)
@@ -223,6 +223,7 @@ local function loadTemplates()
 		table.insert(templates[kind], {
 			model = template,
 			bottom = cf.Position - Vector3.new(0, size2.Y / 2, 0),
+			kind = kind,
 		})
 		found += 1
 	end
@@ -285,14 +286,25 @@ local function partsWithPrefix(m: Model, prefix: string): { BasePart }
 	return out
 end
 
+local SMALL_KINDS_PLACE = { Rock = true, Log = true }
 local function placeTemplate(parent: Instance, t: Template, pos: Vector3, rng: Random, scale: number)
 	local obj = t.model:Clone()
 	local pivot = obj:GetPivot()
 	local bottomOffset = pivot:PointToObjectSpace(t.bottom)
 	obj:ScaleTo(obj:GetScale() * scale)
-	local placed = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local tilt = if SMALL_KINDS_PLACE[t.kind or ""] then 0 else math.rad(rng:NextNumber(-4, 4))
+	local placed = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0) * CFrame.Angles(tilt, 0, math.rad(rng:NextNumber(-4, 4)))
 	-- Fusspunkt leicht in den Boden, damit nichts schwebt
 	obj:PivotTo(placed * pivot.Rotation * CFrame.new(-bottomOffset * scale) * CFrame.new(0, -0.3, 0))
+	-- jeder Baum etwas anders getoent (heller/dunkler, gelblicher/blaeulicher)
+	local shade = rng:NextNumber(0.82, 1.15)
+	local warm = rng:NextNumber(-0.06, 0.06)
+	for _, d in obj:GetDescendants() do
+		if d:IsA("BasePart") then
+			local c = d.Color
+			d.Color = Color3.new(math.clamp(c.R * shade + warm, 0, 1), math.clamp(c.G * shade + warm * 0.5, 0, 1), math.clamp(c.B * shade - warm, 0, 1))
+		end
+	end
 	obj.Parent = parent
 end
 
@@ -419,11 +431,20 @@ local function buildVegetation(region: Regions.Region, parent: Folder)
 		end
 		local side = if rng:NextNumber() < 0.5 then -1 else 1
 		-- dichter an der Strasse, nach aussen lichter
-		local minX = if SMALL_KINDS[kind] then 20 else 26
-		local x = side * (minX + 240 * rng:NextNumber() ^ 1.5)
 		local z = rng:NextNumber(zTo, zFrom)
+		-- Waldrand unregelmaessig: mal dicht an der Strasse, mal weite Wiese
+		local verge = (math.noise(z / 140, side * 7.3) + 1) * 30
+		local minX = (if SMALL_KINDS[kind] then 20 else 26) + verge
+		local x = side * (minX + 240 * rng:NextNumber() ^ 1.5)
 		if isClear(x, z) then
-			local scale = rng:NextNumber(0.8, 1.25)
+			local scale = rng:NextNumber(0.7, 1.4)
+			if not SMALL_KINDS[kind] and rng:NextNumber() < 0.45 and templates["Bush"] and useTemplates then
+				local bp = Vector3.new(x + rng:NextNumber(-6, 6), 0, z + rng:NextNumber(-6, 6))
+				if isClear(bp.X, bp.Z) then
+					local bl = templates["Bush"]
+					placeTemplate(parent, bl[rng:NextInteger(1, #bl)], bp, rng, rng:NextNumber(0.6, 1.3))
+				end
+			end
 			local pos = Vector3.new(x, 0, z)
 			local list = templates[kind]
 			if useTemplates and list then

@@ -113,7 +113,7 @@ def spruce(b, rng):
     trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.02, steps=8)
     b.tube("Bark_Brown", [tuple(p) for p in trunk], 1.0, seg=10, taper_to=0.12)
     roots(b, "Bark_Brown", 1.0, rng, count=4)
-    layers = 10
+    layers = 15
     for i in range(layers):
         t = i / (layers - 1)
         y = h * (0.22 + 0.72 * t)
@@ -121,11 +121,11 @@ def spruce(b, rng):
         depth = 5.5 - 2.5 * t
         bm_center = (rng.uniform(-0.3, 0.3), y, rng.uniform(-0.3, 0.3))
         g = tone("Leaves_Spruce", t, rng)
-        b.cyl(g, bm_center, radius, depth, axis="y", seg=11, radius2=0.25,
+        b.cyl(g, bm_center, radius, depth, axis="y", seg=13, radius2=0.25,
               rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
         # Zweigspitzen, damit der Rand nicht glatt wirkt
-        for k in range(7):
-            a = 2 * math.pi * k / 7 + rng.uniform(-0.2, 0.2)
+        for k in range(10):
+            a = 2 * math.pi * k / 10 + rng.uniform(-0.2, 0.2)
             tip = Vector((math.cos(a) * radius * 1.02, y - depth * 0.45, math.sin(a) * radius * 1.02))
             b.cyl(g, tuple(tip), 0.9, 1.8, axis="y", seg=5, radius2=0.1,
                   rot=Matrix.Rotation(-a, 4, "Y") @ Matrix.Rotation(math.radians(-35), 4, "X"))
