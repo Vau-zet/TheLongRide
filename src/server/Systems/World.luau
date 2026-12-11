@@ -705,6 +705,32 @@ local function buildSmoke(region: Regions.Region, parent: Folder, n: number)
 	end
 end
 
+-- 3D-Gras: Terrain mit Gras-Dekoration (von Roblox instanziert und mit LOD, kaum FPS)
+-- in Streifen neben der Strasse; Orte (keepClear) bleiben frei, sonst waechst Gras durch Boeden.
+local GRASS_MATS = { [Enum.Material.Grass] = true, [Enum.Material.LeafyGrass] = true }
+local GRASS_OUTER = 300
+local grassBoxes: { { any } } = {}
+local function addGrass(zTop: number, zBot: number, mat: Enum.Material)
+	local inner = World.ROAD_WIDTH / 2 + 6
+	local w = GRASS_OUTER - inner
+	for _, s in { -1, 1 } do
+		-- Oberkante y = 0.2: knapp ueber dem Bodenteil (kein Flackern), unter der Fahrbahn
+		table.insert(grassBoxes, { CFrame.new(s * (inner + w / 2), -1.9, (zTop + zBot) / 2), Vector3.new(w, 4.2, zTop - zBot), mat })
+	end
+end
+local function applyGrass(zones: { { number } }): { { any } }
+	local terrain = Workspace.Terrain
+	local boxes = grassBoxes
+	grassBoxes = {}
+	for _, bx in boxes do
+		terrain:FillBlock(bx[1], bx[2], bx[3])
+	end
+	for _, c in zones do
+		terrain:FillBlock(CFrame.new((c[3] + c[4]) / 2, 1, c[1]), Vector3.new(c[4] - c[3], 10, c[2] * 2), Enum.Material.Air)
+	end
+	return boxes
+end
+
 local function buildGroundAndRoad()
 	-- Boden je Region (max. Teilgroesse in Roblox: 2048 Studs)
 	-- Fluesse schneiden Rinnen in den Boden, daher Boden in Stuecken
@@ -736,6 +762,9 @@ local function buildGroundAndRoad()
 				Material = region.groundMaterial,
 				Parent = root,
 			})
+			if GRASS_MATS[region.groundMaterial] then
+				addGrass(pc[1], pc[2], region.groundMaterial)
+			end
 		end
 	end
 
@@ -2017,6 +2046,13 @@ function World.init()
 	buildTown(World.TOWN_Z)
 	buildPowerLine()
 	buildRegions()
+	local terrain = Workspace.Terrain
+	pcall(function()
+		terrain.Decoration = true
+	end)
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(56, 70, 44))
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(84, 82, 46))
+	applyGrass(clearZones)
 
 	root.Parent = Workspace
 end
@@ -2028,7 +2064,7 @@ end
 local WATCHED = { "tirePrompts", "repairPrompts", "canisterPrompts", "gasPumpPrompts", "supplyPrompts", "phonePrompts", "npcSpots", "passengerMarkers", "REST_STOPS", "WORKSHOPS" }
 local AHEAD, BEHIND = 3000, 900
 local watchers: { [string]: { { add: (any) -> (), remove: ((any) -> ())? } } } = {}
-type Chunk = { folder: Folder, items: { [string]: { any } }, zones: { { number } } }
+type Chunk = { folder: Folder, items: { [string]: { any } }, zones: { { number } }, grass: { { any } } }
 local chunks: { [number]: Chunk } = {}
 local focusFns: { () -> number? } = {}
 
@@ -2168,6 +2204,7 @@ local function buildChunk(n: number)
 	end
 	if not ok then
 		-- halb gebauten Chunk verwerfen, Listen zurueck auf den alten Stand
+		grassBoxes = {}
 		folder:Destroy()
 		for i = #clearZones, zoneCount + 1, -1 do
 			table.remove(clearZones, i)
@@ -2180,10 +2217,11 @@ local function buildChunk(n: number)
 		end
 		error(err)
 	end
-	local c: Chunk = { folder = folder, items = {}, zones = {} }
+	local c: Chunk = { folder = folder, items = {}, zones = {}, grass = {} }
 	for i = zoneCount + 1, #clearZones do
 		table.insert(c.zones, clearZones[i])
 	end
+	c.grass = applyGrass(c.zones)
 	folder.Parent = root
 	chunks[n] = c
 	for _, name in WATCHED do
@@ -2223,6 +2261,9 @@ local function removeChunk(n: number)
 		if i then
 			table.remove(clearZones, i)
 		end
+	end
+	for _, bx in c.grass do
+		Workspace.Terrain:FillBlock(bx[1], bx[2] + Vector3.new(0, 4, 0), Enum.Material.Air)
 	end
 	c.folder:Destroy()
 end

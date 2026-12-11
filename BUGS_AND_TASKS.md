@@ -167,3 +167,9 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - Risiko: sehr große Z-Werte (> 100.000 Studs) → Physik-/Bildzittern möglich; dann Ursprung verschieben (Floating Origin).
 - Balance: Verfolger-Tempo, MaxGap und Tankdauer zusammen prüfen (Config.Pursuit). Verfolger fahren durch alles hindurch (verankert, ohne Kollision).
 - Fehlt: Motor-/Schusssounds (echte Sound-IDs nötig).
+
+## T-34 Gras/Häuser/Innenlicht prüfen (offen, ungetestet)
+- In Studio: FPS mit Terrain-Gras messen; falls zu teuer GRASS_OUTER (World.luau) kleiner.
+- Prüfen ob Gras durch Böden von Orten ohne keepClear oder durch Uferböschungen wächst.
+- Terrain.Decoration per Script gesetzt (pcall) – falls ohne Wirkung in Studio unter Workspace.Terrain einschalten.
+- Häuser/Verfolger/Kirche/Boot erst nach upload_assets.py sichtbar.

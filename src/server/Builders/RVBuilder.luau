@@ -485,12 +485,22 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 			CanCollide = false,
 		})
 		local pl = Instance.new("PointLight")
-		pl.Range = 18
-		pl.Brightness = 1.4
-		pl.Color = Color3.fromRGB(255, 210, 160)
-		pl.Shadows = true
+		pl.Range = 22
+		pl.Brightness = 2.4
+		pl.Color = Color3.fromRGB(255, 215, 170)
+		pl.Shadows = z == 3
 		pl.Parent = panel
 		table.insert(lights, pl)
+		-- breites Licht nach unten, damit Boden und Moebel hell sind
+		local sl = Instance.new("SurfaceLight")
+		sl.Face = Enum.NormalId.Bottom
+		sl.Angle = 150
+		sl.Range = 14
+		sl.Brightness = 2.2
+		sl.Color = Color3.fromRGB(255, 220, 180)
+		sl.Shadows = false
+		sl.Parent = panel
+		table.insert(lights, sl)
 	end
 
 	-- Alles ausser Fahrgestell und Ballast masselos, damit der Schwerpunkt unten bleibt.

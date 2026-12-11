@@ -522,50 +522,159 @@ def pursuer(b):
     b.cyl("Metal_Old", (W / 2 + 0.4, 3.6, -1.0), 0.12, 2.4, axis="z", seg=8)
 
 
-def house(b, ruined=False, seed=1):
-    """Dorfhaus 16 x 13, Satteldach; Eingang an der Strassenseite (-z)."""
-    rng = random.Random(seed)
-    W, D, H = 16.0, 13.0, 9.0
-    wall = "Wall_Plaster"
-    b.box("Concrete", (0, 0.4, 0), (W + 0.6, 0.8, D + 0.6), bevel=0.1)
-    for sz in (-1, 1):
-        b.box(wall, (0, 0.8 + H / 2, sz * (D / 2 - 0.35)), (W, H, 0.7))
-    for sx in (-1, 1):
-        b.box(wall, (sx * (W / 2 - 0.35), 0.8 + H / 2, 0), (0.7, H, D - 1.4))
-    # Fenster und Tuer
-    for x in (-5, 5):
-        for y in (3.0, 7.0):
-            b.box("Wood_Dark", (x, y + 0.8, -D / 2 - 0.02), (2.4, 2.2, 0.12))
-            b.box("Glass" if not ruined or rng.random() < 0.4 else "Trim_Dark", (x, y + 0.8, -D / 2 - 0.08), (2.0, 1.8, 0.06))
-    b.box("Wood", (0, 2.4, -D / 2 - 0.05), (2.2, 3.4, 0.15))
-    b.box("Concrete", (0, 0.95, -D / 2 - 1.0), (3.5, 0.3, 1.6))
-    # Satteldach (zwei geneigte Platten) mit Giebeln
-    pitch = math.radians(38)
-    half = W / 2 + 0.8
+def _window(b, x, y, z, side, broken=False, boarded=False, shutters=True, rng=None):
+    """Fenster in einer Wand bei z (side=-1: Front -z, +1: Rueckseite). Breite 2.2, Hoehe 2.4."""
+    off = side * 0.06
+    b.box("Trim_White", (x, y, z + off), (2.6, 2.8, 0.14))
+    b.box("Trim_Dark" if broken else "Glass", (x, y, z + off * 2), (2.1, 2.3, 0.06))
+    if not broken:
+        b.box("Trim_White", (x, y, z + off * 2.6), (0.14, 2.3, 0.06))
+        b.box("Trim_White", (x, y + 0.2, z + off * 2.6), (2.1, 0.14, 0.06))
+    b.box("Trim_White", (x, y - 1.5, z + side * 0.3), (2.9, 0.18, 0.55))
+    if shutters:
+        for sx in (-1, 1):
+            if broken and rng and rng.random() < 0.5:
+                b.box("Shutter", (x + sx * 2.0, y - 0.4, z + side * 0.3), (1.2, 2.5, 0.1),
+                      rot=Matrix.Rotation(sx * math.radians(rng.uniform(8, 20)), 4, "Z"))
+            else:
+                b.box("Shutter", (x + sx * 1.95, y, z + off * 2), (1.2, 2.7, 0.1))
+                for k in (-0.8, 0, 0.8):
+                    b.box("Shutter", (x + sx * 1.95, y + k, z + off * 3), (1.1, 0.12, 0.06))
+    if boarded:
+        for ang in (25, -25):
+            b.box("Wood", (x, y, z + off * 4), (3.0, 0.35, 0.1), rot=Matrix.Rotation(math.radians(ang), 4, "Z"))
+
+
+def _gable_roof(b, W, D, top, pitch_deg, tile, over=0.9, missing_side=None, rng=None):
+    pitch = math.radians(pitch_deg)
+    half = W / 2 + over
+    rise = math.tan(pitch) * (W / 2)
     run = half / math.cos(pitch)
-    top = 0.8 + H
-    roof_parts = (-1, 1) if not ruined else (-1,)
-    for sx in roof_parts:
+    for sx in (-1, 1):
         rot = Matrix.Rotation(-sx * pitch, 4, "Z")
-        cx = sx * half / 2
-        cy = top + math.tan(pitch) * half / 2
-        b.box("Roof_Tar", (cx, cy, 0), (run, 0.35, D + 1.4), rot=rot)
-    if ruined:
-        # offene Dachhaelfte: Sparren und Brandspuren
-        for z in (-5, -2.5, 0, 2.5, 5):
-            b.box("Wood_Dark", (half / 2, top + math.tan(pitch) * half / 2, z), (run, 0.3, 0.3), rot=Matrix.Rotation(pitch, 4, "Z"))
+        cy = top + rise - math.tan(pitch) * half / 2 + 0.2
+        if missing_side == sx:
+            for z in [i * 1.6 - D / 2 for i in range(int(D / 1.6) + 1)]:
+                if rng.random() < 0.75:
+                    b.box("Wood_Dark", (sx * half / 2, cy, z), (run, 0.32, 0.32), rot=rot)
+            continue
+        b.box(tile, (sx * half / 2, cy, 0), (run, 0.3, D + 2 * over), rot=rot)
+        n = 7
+        for i in range(n):
+            t = (i + 0.5) / n
+            xx = sx * half * t
+            yy = top + rise + 0.2 - math.tan(pitch) * half * t + 0.2
+            b.box(tile, (xx, yy, 0), (0.12, 0.16, D + 2 * over), rot=rot)
+        # Traufbrett und Dachrinne
+        b.box("Trim_White", (sx * (half - 0.05), top + rise - math.tan(pitch) * half + 0.05, 0), (0.12, 0.45, D + 2 * over))
+        b.cyl("Metal_Old", (sx * (half + 0.15), top + rise - math.tan(pitch) * half - 0.1, 0), 0.2, D + 2 * over, axis="z", seg=8)
+    b.cyl(tile, (0, top + rise + 0.35, 0), 0.32, D + 2 * over + 0.1, axis="z", seg=8)
+    return rise
+
+
+def house(b, variant="A", seed=1):
+    """Dorfhaus, Eingang an der Strassenseite (-z), Unterkante y = 0.
+    A: Fachwerk mit Ziegeldach, B: Holzhaus mit Veranda, R: Ruine von B."""
+    rng = random.Random(seed)
+    ruin = variant == "R"
+    W, D, H = (15.0, 11.0, 8.6) if variant == "A" else (16.0, 12.0, 8.2)
+    P = 1.0
+    wall = "Wall_Plaster" if variant == "A" else "Wood_Siding"
+    top = P + H
+    b.box("Concrete", (0, P / 2, 0), (W + 0.5, P, D + 0.5), bevel=0.08)
+    b.box(wall, (0, P + H / 2, 0), (W, H, D))
+    rise = _gable_roof(b, W, D, top, 40 if variant == "A" else 34, "Roof_Tile" if variant == "A" else "Roof_Tar",
+                       missing_side=1 if ruin else None, rng=rng)
+    for sx in (-1, 1):
+        b.prism(wall, (0, top, sx * (D / 2 - 0.3)), W, rise, 0.6)
+    fz = -D / 2
+    if variant == "A":
+        # Fachwerk: Pfosten, Riegel, Streben auf allen Seiten
+        beam = "Wood_Dark"
+        for z, side in ((fz, -1), (-fz, 1)):
+            for x in (-W / 2 + 0.2, -W / 4, W / 4, W / 2 - 0.2):
+                b.box(beam, (x, P + H / 2, z + side * 0.05), (0.4, H, 0.12))
+            for y in (P + 0.2, P + H / 2, top - 0.2):
+                b.box(beam, (0, y, z + side * 0.05), (W, 0.35, 0.12))
+            for x0, sgn in ((-W / 2 + 0.2, 1), (W / 2 - 0.2, -1)):
+                b.box(beam, (x0 + sgn * W / 8, P + H * 0.25, z + side * 0.05), (0.3, H * 0.62, 0.12),
+                      rot=Matrix.Rotation(sgn * math.radians(-38), 4, "Z"))
+            b.box(beam, (0, top + rise * 0.35, z + side * 0.05), (W * 0.62, 0.3, 0.12))
+            b.box(beam, (0, top + rise * 0.45, z + side * 0.05), (0.3, rise * 0.9, 0.12))
+        for sx in (-1, 1):
+            for z in (-D / 2 + 0.2, 0, D / 2 - 0.2):
+                b.box(beam, (sx * (W / 2 + 0.05), P + H / 2, z), (0.12, H, 0.4))
+            for y in (P + 0.2, P + H / 2, top - 0.2):
+                b.box(beam, (sx * (W / 2 + 0.05), y, 0), (0.12, 0.35, D))
+        wins = [(-W / 4 - 2.0, 3.3), (W / 4 + 2.0, 3.3), (-W / 4 - 2.0, 7.4), (0, 7.4), (W / 4 + 2.0, 7.4)]
+        door_x = 0
+    else:
+        # Holzverschalung: waagrechte Leisten
+        y = P + 0.5
+        while y < top - 0.2:
+            for z, side in ((fz, -1), (-fz, 1)):
+                b.box("Trim_Dark", (0, y, z + side * 0.04), (W, 0.07, 0.06))
+            for sx in (-1, 1):
+                b.box("Trim_Dark", (sx * (W / 2 + 0.04), y, 0), (0.06, 0.07, D))
+            y += 0.75
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                b.box("Trim_White", (sx * (W / 2 - 0.1), P + H / 2, sz * (D / 2 - 0.1)), (0.45, H, 0.45))
+        wins = [(-4.6, 3.6), (4.6, 3.6), (-4.6, 7.4), (4.6, 7.4)]
+        door_x = 0
+        # Veranda mit Pultdach
+        deck_d = 3.6
+        b.box("Wood", (0, P - 0.15, fz - deck_d / 2), (W - 1.0, 0.3, deck_d))
+        for x in (-W / 2 + 0.8, -2.0, 2.0, W / 2 - 0.8):
+            if ruin and x > 0 and rng.random() < 0.6:
+                b.box("Trim_White", (x + 0.5, P + 1.0, fz - deck_d + 1.2), (0.3, 3.2, 0.3), rot=Matrix.Rotation(math.radians(60), 4, "Z"))
+                continue
+            b.box("Trim_White", (x, P + 1.9, fz - deck_d + 0.3), (0.3, 3.8, 0.3))
+        b.box("Trim_White", (0, P + 1.0, fz - deck_d + 0.3), (W - 1.0, 0.15, 0.12))
+        roof_rot = Matrix.Rotation(math.radians(-14), 4, "X")
+        b.box("Roof_Tar", (0, P + 4.2, fz - deck_d / 2 - 0.2), (W - 0.4, 0.22, deck_d + 1.0), rot=roof_rot)
+        for x in (-1.2, 1.2):
+            b.box("Wood", (x, P - 0.35 - 0.5, fz - deck_d - 0.5), (1.6, 0.25, 0.9))
+    # Tuer mit Rahmen
+    b.box("Trim_White", (door_x, P + 1.75, fz - 0.06), (2.6, 3.7, 0.12))
+    if ruin:
+        b.box("Trim_Dark", (door_x, P + 1.6, fz - 0.1), (2.0, 3.2, 0.06))
+        b.box("Wood", (door_x + 1.3, P + 0.3, fz - 1.6), (2.0, 0.15, 3.2), rot=Matrix.Rotation(math.radians(8), 4, "Y"))
+    else:
+        b.box("Wood", (door_x, P + 1.6, fz - 0.12), (2.0, 3.2, 0.08))
+        b.sphere("Chrome", (door_x + 0.7, P + 1.6, fz - 0.22), 0.09, seg=8, rings=6)
+        b.box("Concrete", (door_x, P - 0.2, fz - 0.8), (3.0, 0.4, 1.4))
+    # Fenster vorne, hinten und an den Seiten
+    for x, y in wins:
+        bro = ruin and rng.random() < 0.7
+        b_ = ruin and not bro and rng.random() < 0.6
+        _window(b, x, P + y - 1.0, fz, -1, broken=bro, boarded=b_, rng=rng)
+        _window(b, x, P + y - 1.0, -fz, 1, broken=ruin and rng.random() < 0.5, shutters=False, rng=rng)
+    for sx in (-1, 1):
+        for z in (-2.5, 2.5):
+            y = P + 3.0
+            b.box("Trim_White", (sx * (W / 2 + 0.06), y, z), (0.14, 2.8, 2.6))
+            b.box("Trim_Dark" if ruin else "Glass", (sx * (W / 2 + 0.12), y, z), (0.06, 2.3, 2.1))
+    # Kamin
+    cx = W / 4
+    ch_y = top + rise * (1 - cx / (W / 2))
+    b.box("Rock" if variant == "A" else "Concrete", (cx, ch_y + 0.6, 1.5), (1.4, 3.2, 1.4))
+    b.box("Concrete", (cx, ch_y + 2.3, 1.5), (1.8, 0.25, 1.8))
+    # Fallrohr
+    b.cyl("Metal_Old", (W / 2 + 0.3, P + H / 2, fz + 0.3), 0.15, H + 0.5, axis="y", seg=8)
+    if ruin:
+        for _ in range(7):
+            b.box("Car_Burnt", (rng.uniform(-W / 2 + 1, W / 2 - 1), rng.uniform(P + 2, top), fz - 0.09),
+                  (rng.uniform(1.0, 3.0), rng.uniform(1.0, 2.5), 0.04))
+        for _ in range(10):
+            b.ico("Rock", (rng.uniform(-W / 2, W / 2), 0.5, rng.uniform(fz - 4, fz - 1)), rng.uniform(0.3, 0.8),
+                  subdiv=1, jitter=0.25, rng=rng)
         for _ in range(4):
-            b.box("Car_Burnt", (rng.uniform(-6, 6), rng.uniform(2, 8), -D / 2 - 0.1), (rng.uniform(1, 3), rng.uniform(1, 2.5), 0.05))
-        for _ in range(6):
-            b.ico("Rock", (rng.uniform(-W / 2, W / 2), 0.9, rng.uniform(-D / 2 - 3, -D / 2 - 1)), rng.uniform(0.4, 0.9), subdiv=1, jitter=0.2, rng=rng)
-    gable_h = math.tan(pitch) * half
-    for sz in (-1, 1):
-        steps = 6
-        for i in range(steps):
-            w = W * (1 - (i + 0.5) / steps)
-            b.box(wall, (0, top + gable_h * (i + 0.5) / steps, sz * (D / 2 - 0.35)), (w, gable_h / steps, 0.7))
-    b.box("Concrete", (W / 2 - 3, top + gable_h * 0.7, 2), (1.4, 4.0, 1.4))
-    b.box("Moss", (-W / 2 - 0.37, 1.6, rng.uniform(-3, 3)), (0.04, 1.4, 3.0))
+            b.box("Wood_Dark", (rng.uniform(2, W / 2 + 2), 0.3, rng.uniform(-D / 2, D / 2)), (rng.uniform(3, 6), 0.3, 0.3),
+                  rot=Matrix.Rotation(rng.uniform(0, 3.1), 4, "Y"))
+    else:
+        for sx in (-1, 1):
+            b.ico("Leaves_Bush", (door_x + sx * 2.6, 0.9, fz - 0.9), 0.9, scale=(1.2, 0.9, 0.9), subdiv=2, jitter=0.15, rng=rng)
 
 
 def church(b):
@@ -630,9 +739,9 @@ PROPS = [
     ("Canister", canister),
     ("Bridge", bridge),
     ("Pursuer", pursuer),
-    ("House_A", lambda b: house(b, False, 1)),
-    ("House_B", lambda b: house(b, False, 2)),
-    ("House_Ruin", lambda b: house(b, True, 3)),
+    ("House_A", lambda b: house(b, "A", 1)),
+    ("House_B", lambda b: house(b, "B", 2)),
+    ("House_Ruin", lambda b: house(b, "R", 3)),
     ("Church", church),
     ("Boat", boat),
 ]
@@ -646,7 +755,7 @@ PREVIEWS = [
     ("props_places.png", ["Workshop", "Trailer", "Camp"]),
     ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
     ("props_bridge.png", ["Bridge"]),
-    ("props_town.png", ["House_A", "House_Ruin", "Church"]),
+    ("props_town.png", ["House_A", "House_B", "House_Ruin"]),
     ("props_cars2.png", ["Pursuer", "Boat"]),
 ]
 

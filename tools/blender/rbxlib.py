@@ -81,6 +81,10 @@ COLORS = {
     "Poster": (200, 190, 150),
     "Wall_Plaster": (176, 168, 150),
     "Roof_Tar": (52, 52, 55),
+    "Roof_Tile": (128, 60, 44),
+    "Wood_Siding": (132, 126, 106),
+    "Shutter": (58, 80, 64),
+    "Trim_White": (204, 198, 184),
     "Sheet_Metal": (135, 140, 140),
     "Sign_Blue": (35, 75, 130),
     "Barrel_Red": (150, 42, 32),
@@ -280,6 +284,21 @@ class Builder:
         bm.faces.new(list(reversed(rows[-1])))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         self.merge(group, bm, Matrix())
+
+    def prism(self, group, center, width, height, depth, rot=Matrix()):
+        """Dreiecksprisma (Giebel): Grundkante width (x) bei center.y, Spitze height darueber, Tiefe depth (z)."""
+        bm = bmesh.new()
+        w, d = width / 2, depth / 2
+        pts = [(-w, 0.0), (w, 0.0), (0.0, height)]
+        front = [bm.verts.new((x, y, -d)) for x, y in pts]
+        back = [bm.verts.new((x, y, d)) for x, y in pts]
+        bm.faces.new(front)
+        bm.faces.new(back[::-1])
+        for i in range(3):
+            j = (i + 1) % 3
+            bm.faces.new((front[i], back[i], back[j], front[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self.merge(group, bm, Matrix.Translation(Vector(center)) @ rot)
 
     def add_blender_mesh(self, group, mesh):
         """Fertiges Mesh (bereits im Blender-Raum) uebernehmen."""

@@ -14,7 +14,7 @@ function Atmosphere.init()
 	Lighting.ClockTime = Config.StartClockTime
 	-- Technology = Future steht in default.project.json (Scripts duerfen es nicht setzen).
 	Lighting.Brightness = 2
-	Lighting.Ambient = Color3.fromRGB(28, 30, 40)
+	Lighting.Ambient = Color3.fromRGB(40, 40, 52)
 	Lighting.OutdoorAmbient = Color3.fromRGB(70, 78, 100)
 	Lighting.GlobalShadows = true
 	Lighting.EnvironmentDiffuseScale = 1

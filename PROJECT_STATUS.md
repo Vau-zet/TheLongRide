@@ -200,3 +200,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Sichtbar erst nach Upload (tools/roblox/upload_assets.py, dann ModelIds.luau + assets/asset_ids.json pushen).
 - Sofort sichtbar: Wolkendecke (bei Regen dichter und dunkler), leichte Tiefenunschärfe in der Ferne.
 - Nicht in Studio getestet.
+
+## Häuser neu, 3D-Gras, helleres Wohnmobil (11.12.2026)
+- Häuser in Blender neu: House_A Fachwerk mit Ziegeldach, House_B Holzhaus mit Veranda, House_Ruin (halbes Dach, Bretter vor Fenstern, Schutt). Echte Giebel (neues prism() in rbxlib), Fensterläden, Dachrinnen, Kamin. Neue Farben Roof_Tile, Wood_Siding, Shutter, Trim_White (auch in AssetLook). Sichtbar erst nach Upload.
+- 3D-Gras: Terrain-Gras mit Roblox-Dekoration in Regionen mit Grasboden (Darkwood, Birches, Autumn, Lakeside), Streifen neben der Straße bis 300 Studs, Orte (keepClear) ausgespart. Wird mit den Chunks gebaut und wieder entfernt. Roblox zeichnet Dekogras instanziert mit LOD, sollte kaum FPS kosten.
+- Wohnmobil innen heller: Deckenlichter stärker und weiter, zusätzlich SurfaceLight nach unten, nur ein Licht mit Schatten; Ambient etwas heller.
+- Nicht in Studio getestet (FPS, Gras unter Brücken/Flussufern, Gras durch Böden).
