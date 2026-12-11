@@ -221,3 +221,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Terrain-Gras (3D-Dekoration) jetzt in allen Landschaften außer Brandgebiet (Hochland, Moor, Geisterstadt mit eingeschlossen), nicht mehr nur in Grasregionen.
 - Gras-Büschel (Blender) in jeder Landschaft, Mengen verdoppelt bis verdreifacht (Regions.cover); Lichtungen reduzieren Gras kaum noch (mind. 90 %). Brandgebiet hat wenig Gras.
 - Ungetestet; bei FPS-Problemen Regions.cover.Grass senken.
+
+## Teiche und Landmarken (11.12.2026)
+- Neu in World.luau: buildPond (Teich mit Schlamm, Schilf, Steinen, Seerosen, manchmal Steg) und buildLandmark (Windmühle, Brunnen, Heuhaufen, Vogelscheuche, Steinkreis). Pro Chunk: Teich 30 % (Seeland/Moor 60 %, Brandgebiet 5 %) wenn kein Fluss, Landmarke 45 %. Flüsse und See unverändert.
+- Ungetestet, Luau-Syntax ungeprüft; Teichkante/Gras-Terrain in Studio prüfen.

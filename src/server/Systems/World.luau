@@ -1984,6 +1984,152 @@ local function house(parent: Instance, base: CFrame, w: number, d: number, h: nu
 	end
 end
 
+-- Kleiner Teich neben der Strasse (Wasser, Schlamm, Schilf, Steine, manchmal Steg)
+local function buildPond(z0: number, side: number, seed: number)
+	local rng = Random.new(seed)
+	local f = Instance.new("Folder")
+	f.Name = "Pond"
+	f.Parent = root
+	local r = rng:NextNumber(26, 48)
+	local cx = side * (r + rng:NextNumber(34, 60))
+	local xa, xb = math.min(cx - r - 8, cx + r + 8), math.max(cx - r - 8, cx + r + 8)
+	keepClear(z0, r * 0.85 + 8, xa, xb)
+	local d = r * 2
+	local sy = rng:NextNumber(0.7, 1.0)
+	part({
+		Name = "PondBed",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, d * 1.12, d * 1.12 * sy),
+		CFrame = CFrame.new(cx, 0.05, z0) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(45, 42, 33),
+		Material = Enum.Material.Mud,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = f,
+	})
+	part({
+		Name = "Water",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, d, d * sy),
+		CFrame = CFrame.new(cx, 0.35, z0) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(32, 62, 70),
+		Material = Enum.Material.Glass,
+		Reflectance = 0.3,
+		Transparency = 0.15,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = f,
+	})
+	for i = 1, 70 do
+		local t = rng:NextNumber(0, math.pi * 2)
+		local rr = r * rng:NextNumber(0.95, 1.12)
+		local x, z = cx + math.cos(t) * rr, z0 + math.sin(t) * rr * sy
+		if rng:NextNumber() < 0.7 then
+			part({
+				Name = "Reed",
+				Size = Vector3.new(0.35, rng:NextNumber(3, 6), 0.35),
+				CFrame = CFrame.new(x, 2.2, z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), 0, rng:NextNumber(-0.2, 0.2)),
+				Color = Color3.fromRGB(110, 112, 70),
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = f,
+			})
+		else
+			local sz = rng:NextNumber(1, 2.6)
+			part({
+				Name = "Stone",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(sz * 1.3, sz, sz),
+				CFrame = CFrame.new(x, sz * 0.3, z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0),
+				Color = Color3.fromRGB(95, 92, 88),
+				Material = Enum.Material.Slate,
+				Parent = f,
+			})
+		end
+	end
+	-- Seerosen
+	for _ = 1, 14 do
+		local t = rng:NextNumber(0, math.pi * 2)
+		local rr = r * rng:NextNumber(0.1, 0.8)
+		part({
+			Name = "LilyPad",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.1, rng:NextNumber(1.6, 3), rng:NextNumber(1.6, 3)),
+			CFrame = CFrame.new(cx + math.cos(t) * rr, 0.5, z0 + math.sin(t) * rr * sy) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = Color3.fromRGB(55, 95, 48),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = f,
+		})
+	end
+	-- Steg zum Strassenrand
+	if rng:NextNumber() < 0.5 then
+		for i = 0, 6 do
+			part({
+				Name = "Plank",
+				Size = Vector3.new(4.4, 0.3, 2.8),
+				Position = Vector3.new(cx - side * (r - 2 - i * 3), 1.2, z0),
+				Orientation = Vector3.new(0, 90, 0),
+				Color = Color3.fromRGB(95, 78, 60),
+				Material = Enum.Material.WoodPlanks,
+				Parent = f,
+			})
+		end
+	end
+end
+
+-- Landmarken gegen Langeweile: Windmuehle, Brunnen, Heuhaufen, Vogelscheuche, Steinkreis
+local function buildLandmark(z0: number, side: number, seed: number)
+	local rng = Random.new(seed)
+	local f = Instance.new("Folder")
+	f.Name = "Landmark"
+	f.Parent = root
+	local x = side * rng:NextNumber(45, 75)
+	keepClear(z0, 22, math.min(x, x) - 22, x + 22)
+	local pick = rng:NextInteger(1, 5)
+	local wood, stone = Color3.fromRGB(80, 62, 45), Color3.fromRGB(120, 116, 108)
+	if pick == 1 then
+		-- Windmuehle
+		part({ Name = "MillBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(22, 11, 11), CFrame = CFrame.new(x, 11, z0) * CFrame.Angles(0, 0, math.pi / 2), Color = stone, Material = Enum.Material.Brick, Parent = f })
+		part({ Name = "MillTop", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 12, 12), CFrame = CFrame.new(x, 24, z0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(80, 55, 40), Material = Enum.Material.Wood, Parent = f })
+		for i = 0, 3 do
+			local a = i * math.pi / 2 + rng:NextNumber(0, 1)
+			part({ Name = "Blade", Size = Vector3.new(1, 22, 0.4), CFrame = CFrame.new(x, 20, z0 - 6.3) * CFrame.Angles(0, 0, a) * CFrame.new(0, 11, 0), Color = Color3.fromRGB(150, 135, 110), Material = Enum.Material.WoodPlanks, CanCollide = false, Parent = f })
+		end
+	elseif pick == 2 then
+		-- Brunnen
+		part({ Name = "WellRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 6, 6), CFrame = CFrame.new(x, 1.5, z0) * CFrame.Angles(0, 0, math.pi / 2), Color = stone, Material = Enum.Material.Cobblestone, Parent = f })
+		for _, dx in { -2.6, 2.6 } do
+			part({ Name = "WellPost", Size = Vector3.new(0.6, 7, 0.6), Position = Vector3.new(x + dx, 5, z0), Color = wood, Material = Enum.Material.Wood, Parent = f })
+		end
+		part({ Name = "WellRoof", Size = Vector3.new(7, 0.5, 4.5), CFrame = CFrame.new(x, 8.6, z0) * CFrame.Angles(0, 0, 0), Color = Color3.fromRGB(70, 50, 38), Material = Enum.Material.Wood, Parent = f })
+	elseif pick == 3 then
+		-- Heuhaufen
+		for _ = 1, rng:NextInteger(3, 6) do
+			local s = rng:NextNumber(5, 8)
+			part({ Name = "Haystack", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 0.85, s), Position = Vector3.new(x + rng:NextNumber(-12, 12), s * 0.3, z0 + rng:NextNumber(-12, 12)), Color = Color3.fromRGB(176, 150, 78), Material = Enum.Material.Grass, Parent = f })
+		end
+	elseif pick == 4 then
+		-- Vogelscheuche
+		part({ Name = "ScarePost", Size = Vector3.new(0.5, 8, 0.5), Position = Vector3.new(x, 4, z0), Color = wood, Material = Enum.Material.Wood, Parent = f })
+		part({ Name = "ScareArms", Size = Vector3.new(6, 0.5, 0.5), Position = Vector3.new(x, 6.2, z0), Orientation = Vector3.new(0, 0, rng:NextNumber(-8, 8)), Color = wood, Material = Enum.Material.Wood, Parent = f })
+		part({ Name = "ScareBody", Size = Vector3.new(2.4, 3.2, 1.2), Position = Vector3.new(x, 5.2, z0), Color = Color3.fromRGB(90, 70, 50), Material = Enum.Material.Fabric, CanCollide = false, Parent = f })
+		part({ Name = "ScareHead", Shape = Enum.PartType.Ball, Size = Vector3.new(1.8, 1.8, 1.8), Position = Vector3.new(x, 7.6, z0), Color = Color3.fromRGB(180, 150, 90), Material = Enum.Material.Fabric, CanCollide = false, Parent = f })
+	else
+		-- Steinkreis
+		for i = 1, 9 do
+			local a = i / 9 * math.pi * 2
+			local h = rng:NextNumber(4, 8)
+			part({ Name = "Menhir", Size = Vector3.new(rng:NextNumber(1.6, 2.6), h, rng:NextNumber(1.2, 2)), CFrame = CFrame.new(x + math.cos(a) * 11, h / 2 - 0.3, z0 + math.sin(a) * 11) * CFrame.Angles(rng:NextNumber(-0.06, 0.06), a, rng:NextNumber(-0.06, 0.06)), Color = Color3.fromRGB(100, 98, 92), Material = Enum.Material.Slate, Parent = f })
+		end
+	end
+end
+
 local function buildTown(z0: number)
 	local f = Instance.new("Folder")
 	f.Name = "Ghosttown"
@@ -2233,6 +2379,16 @@ local function buildChunk(n: number)
 	end
 	for _, rz in rivers do
 		buildRiver(rz, 100 + n)
+	end
+	if not special then
+		-- Abwechslung: Teiche (Moor/Seeland oefter) und Landmarken, abseits von Rastplatz (220), Fahrgast (600), Fluss (1080)
+		local pondChance = if id == "Lakeside" or id == "Moor" then 0.6 elseif id == "Burnt" then 0.05 else 0.3
+		if #rivers == 0 and rng:NextNumber() < pondChance then
+			pcall(buildPond, top - 860, if rng:NextNumber() < 0.5 then -1 else 1, 700 + n)
+		end
+		if rng:NextNumber() < 0.45 then
+			pcall(buildLandmark, top - 400, if rng:NextNumber() < 0.5 then -1 else 1, 900 + n)
+		end
 	end
 	buildBoundary()
 	buildRoadWear()
