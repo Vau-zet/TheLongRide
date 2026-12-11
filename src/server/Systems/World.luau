@@ -1324,11 +1324,12 @@ local function decay(m: Instance)
 end
 
 -- Werkstatt (offen mit Mechaniker, ab z -4000 verlassen) ----------------------
+local workshopWorks = false -- in Chunks: meist wieder in Betrieb
 local function buildWorkshop(z0: number, index: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "Workshop" .. index
 	folder.Parent = root
-	local abandoned = z0 <= -4000
+	local abandoned = z0 <= -4000 and not workshopWorks
 	keepClear(z0, 45, 14, 85)
 
 	part({
@@ -2068,14 +2069,16 @@ local function buildChunk(n: number)
 	end
 	span = { top = top, bot = bot, regions = { region }, rivers = rivers, signFirst = n % 2 == 1 }
 
-	local ok, err = pcall(function()
-	buildGroundAndRoad()
+	local ok, err = pcall(buildGroundAndRoad)
+	local okF, errF = pcall(function()
 	-- Fester Rhythmus: Tankstelle, Werkstatt, Lager/Hochsitz im Wechsel
 	if n % 2 == 1 then
 		buildRestStop(top - 220, 100 + n)
 		table.insert(World.REST_STOPS, top - 220)
 	elseif n % 4 == 2 then
+		workshopWorks = rng:NextNumber() < 0.8
 		buildWorkshop(top - 220, 100 + n)
+		workshopWorks = false
 		table.insert(World.WORKSHOPS, top - 220)
 	elseif (n // 4) % 2 == 0 then
 		buildCamp(top - 220)
@@ -2104,6 +2107,11 @@ local function buildChunk(n: number)
 	end)
 
 	root, markers, span, PASSENGER_SPOTS = savedRoot, savedMarkers, savedSpan, savedSpots
+	workshopWorks = false
+	if ok and not okF then
+		-- Boden und Strasse stehen; nur ein Ort fehlt
+		warn("[World] Chunk " .. n .. " unvollstaendig: " .. tostring(errF))
+	end
 	if not ok then
 		-- halb gebauten Chunk verwerfen, Listen zurueck auf den alten Stand
 		folder:Destroy()

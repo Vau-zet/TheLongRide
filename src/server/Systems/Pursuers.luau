@@ -98,7 +98,7 @@ end
 
 local function spawnCar(z: number, x: number)
 	local m, flash = buildCar()
-	local c: Car = { model = m, x = x, z = math.min(z, World.ROAD_START_Z), lastShot = os.clock(), flash = flash }
+	local c: Car = { model = m, x = x, z = z, lastShot = os.clock(), flash = flash }
 	m:PivotTo(CFrame.new(c.x, 0.4, c.z))
 	m.Parent = folder
 	table.insert(cars, c)
@@ -184,7 +184,7 @@ function Pursuers.start()
 		if round ~= lastRound then
 			clearAll()
 			lastRound = round
-			roundStart = now
+			roundStart = 0
 			caught = false
 		end
 		local rv = Vehicle.getRV()
@@ -192,6 +192,14 @@ function Pursuers.start()
 			continue
 		end
 		local rvPos = rv.chassis.Position
+		-- Uhr laeuft erst, wenn das Wohnmobil weit genug vom Start weg ist
+		if roundStart == 0 then
+			if rvPos.Z < World.ROAD_START_Z - P.SpawnGap then
+				roundStart = now
+			else
+				continue
+			end
+		end
 		local elapsed = now - roundStart
 		local wanted = if elapsed < P.StartDelay then 0 else math.min(P.Max, 1 + (elapsed - P.StartDelay) // P.ExtraEvery)
 		while #cars < wanted do
