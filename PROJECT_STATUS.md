@@ -256,3 +256,10 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Horror-Spuren: Handabdruck an der Trennwand, Kratzer am Kopfteil.
 - Im Spiel: 3 warme Zusatzlichter (Hängelampe, Nachttisch, Lichterkette) in RVBuilder. Neue Farben Plant_Green, Rug_Red/Cream, Book_Red/Green.
 - Ungetestet; Modell im Spiel erst nach upload_assets.py. Dreiecke gesamt 37.7k, jedes Mesh < 20k.
+
+## Lebens-Anzeige (11.12.2026)
+- Neu: src/client/Controllers/NeedsHud.luau, Panel unten links (226x148): Leben, Hunger, Durst, Geld.
+- Alles aus UI-Formen (Herz, Apfel, Tropfen, Muenze), laeuft ohne Bild-Upload.
+- Animation: weiche Balken, Schleppbalken bei Schaden, Aufblitzen+Zittern, Puls unter 25 %, Geld zaehlt hoch, "+10 $"-Popup, drehende Muenze.
+- Hud.luau: Geld- und Hunger/Durst-Textzeilen entfernt, Panel kleiner.
+- Ungetestet in Studio. Blender-Icons nicht gebaut (Upload noetig).

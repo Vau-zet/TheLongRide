@@ -19,7 +19,6 @@ local Ui = require(script.Parent.Ui)
 local Hud = {}
 
 local state: Folder
-local moneyLabel: TextLabel
 local fuelLabel: TextLabel
 local fuelFill: Frame
 local speedLabel: TextLabel
@@ -31,7 +30,6 @@ local drivePanel: Frame
 local gearLabel: TextLabel
 local rpmFill: Frame
 local hintLabel: TextLabel
-local needsLabel: TextLabel
 local supplyLabel: TextLabel
 
 local function num(name: string): number
@@ -39,7 +37,6 @@ local function num(name: string): number
 end
 
 local function refresh()
-	moneyLabel.Text = string.format("Geld: %d $", num("Money"))
 	local fuel, maxFuel = num("Fuel"), math.max(num("FuelMax"), 1)
 	fuelLabel.Text = string.format("Benzin: %d / %d L", math.floor(fuel + 0.5), maxFuel)
 	fuelFill.Size = UDim2.fromScale(math.clamp(fuel / maxFuel, 0, 1), 1)
@@ -54,11 +51,6 @@ local function refresh()
 		end
 	end
 	aliveLabel.Text = string.format("Am Leben: %d / %d", alive, total)
-	local me = Players.LocalPlayer
-	local function pct(n: string): number
-		return math.floor(((me:GetAttribute(n) :: number?) or 100) + 0.5)
-	end
-	needsLabel.Text = string.format("Hunger %d  Durst %d  Energie %d", pct("Hunger"), pct("Thirst"), pct("Energy"))
 	supplyLabel.Text = string.format("Essen %d (F)  Wasser %d (G)", num("Food"), num("Water"))
 	distLabel.Text ..= string.format("   Motor %d %%", math.floor(num("Engine") + 0.5))
 	local gap = state:GetAttribute("PursuerGap") :: number?
@@ -73,7 +65,7 @@ function Hud.init()
 	state = ReplicatedStorage:WaitForChild("GameState") :: Folder
 	local gui = Ui.gui :: ScreenGui
 
-	root = Ui.panel(gui, UDim2.new(0, 260, 0, 256), UDim2.new(0, 12, 0, 12))
+	root = Ui.panel(gui, UDim2.new(0, 260, 0, 204), UDim2.new(0, 12, 0, 12))
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -85,8 +77,6 @@ function Hud.init()
 	pad.Parent = root
 
 	local rowSize = UDim2.new(1, 0, 0, 24)
-	moneyLabel = Ui.label(root, "", rowSize, UDim2.new())
-	moneyLabel.LayoutOrder = 1
 	fuelLabel = Ui.label(root, "", rowSize, UDim2.new())
 	fuelLabel.LayoutOrder = 2
 
@@ -108,8 +98,6 @@ function Hud.init()
 	aliveLabel.LayoutOrder = 6
 	regionLabel = Ui.label(root, "", rowSize, UDim2.new())
 	regionLabel.LayoutOrder = 7
-	needsLabel = Ui.label(root, "", rowSize, UDim2.new())
-	needsLabel.LayoutOrder = 8
 	supplyLabel = Ui.label(root, "", rowSize, UDim2.new())
 	supplyLabel.LayoutOrder = 9
 
