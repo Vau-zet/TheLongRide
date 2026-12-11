@@ -380,10 +380,12 @@ local function updateRiding(enc: Encounter)
 		elseif ptype.Perk == "Fuel" then
 			local liters = math.min(Config.Passenger.PerkFuelLiters, Config.FuelMax - GameState.getFuel())
 			GameState.setFuel(GameState.getFuel() + liters)
+			local fixed = math.min(40, 100 - GameState.getEngine())
+			GameState.setEngine(GameState.getEngine() + fixed)
 			if ptype.Payment > 0 then
 				GameState.addMoney(ptype.Payment)
 			end
-			say(enc, string.format("*%s fuellt %d Liter aus dem Kanister nach und steigt aus.*", enc.name, math.floor(liters)), Players:GetPlayers())
+			say(enc, string.format("*%s fuellt %d Liter nach, schraubt kurz am Motor (+%d %%) und steigt aus.*", enc.name, math.floor(liters), math.floor(fixed)), Players:GetPlayers())
 		elseif ptype.Payment > 0 then
 			GameState.addMoney(ptype.Payment)
 			say(enc, string.format("*%s bezahlt %d $ und steigt aus.*", enc.name, ptype.Payment), Players:GetPlayers())

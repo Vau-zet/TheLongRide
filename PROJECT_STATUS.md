@@ -144,3 +144,8 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Kamera: V am Steuer = Verfolgerkamera, V zu Fuß = Schulterkamera (Third Person), sonst Ego.
 - Türkamera: C (in Monitor-Nähe, also im Wohnmobil) = Vollbild. Monster sehen auf der Kamera anders aus als durchs Fenster (bestehende CameraTells).
 - Nicht in Studio getestet.
+
+## Mechaniker + Shift-Lock (11.12.2026)
+- Mechaniker-Passagier repariert beim Aussteigen zusätzlich den Motor um bis zu 40 %.
+- Shift-Lock abgeschaltet (EnableMouseLockOption false), damit Shift fürs Hochschalten frei ist.
+- Nicht in Studio getestet.
