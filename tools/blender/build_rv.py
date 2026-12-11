@@ -220,6 +220,28 @@ def exterior(b):
         y = rng.uniform(-2.0, 1.2)
         b.box("Rust", (s * (W / 2 + 0.04), y, z), (0.04, rng.uniform(0.2, 0.7), rng.uniform(0.3, 1.2)), bevel=0.02)
 
+    # Details: Begrenzungsleuchten, Regenrinne, Fenster-Sonnendaecher, Blechfugen, Schmutz
+    for s in (-1, 1):
+        x = s * (W / 2 + 0.05)
+        b.box("Chrome", (x, 9.45, 0.5), (0.08, 0.1, L - 2.0))  # Regenrinne
+        for z in (-12.0, -2.0, 8.0, 15.5):
+            b.box("Light_Amber", (x, 9.0, z), (0.08, 0.25, 0.45), bevel=0.04)
+        for zc in (-11.0, 7.5):  # Blechfugen (nicht durch Fenster/Tuer)
+            b.box("Trim_Dark", (x, 4.0, zc), (0.04, 9.0, 0.06))
+        wins = LEFT_WINDOWS if s < 0 else RIGHT_WINDOWS
+        for z0, z1 in wins:
+            zc, ln = (z0 + z1) / 2, z1 - z0
+            b.box("Body_Lower", (s * (W / 2 + 0.45), 7.05, zc), (0.9, 0.12, ln + 0.6),
+                  rot=Matrix.Rotation(math.radians(-s * 18), 4, "Z"))
+            for _ in range(2):  # Schmutzschlieren unter den Fenstern
+                b.box("Rust", (s * (W / 2 + 0.035), rng.uniform(1.6, 2.9), zc + rng.uniform(-ln / 3, ln / 3)),
+                      (0.03, rng.uniform(0.6, 1.3), 0.08))
+    for x in (-3.0, 0.0, 3.0):  # Begrenzungsleuchten vorn am Alkoven
+        b.box("Light_Amber", (x, 10.75, -19.45), (0.5, 0.25, 0.1), bevel=0.04)
+    for s in (-1, 1):  # Zusatzscheinwerfer auf dem Alkoven
+        b.cyl("Light_Head", (s * 1.6, 11.25, -18.9), 0.35, 0.3, axis="z", seg=14)
+        b.box("Trim_Dark", (s * 1.6, 11.0, -18.7), (0.8, 0.4, 0.6), bevel=0.1)
+
     # Staukasten-Klappen, Tankdeckel, Tuerrahmen links ------------------------
     for zc in (-1.0, 5.5):
         b.box("Trim_Dark", (-W / 2 - 0.03, 0.4, zc), (0.05, 1.9, 3.2), bevel=0.1)

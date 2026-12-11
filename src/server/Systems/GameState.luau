@@ -27,6 +27,7 @@ function GameState.resetForNewRound()
 	folder:SetAttribute("Fuel", Config.StartFuel)
 	folder:SetAttribute("FuelMax", Config.FuelMax)
 	folder:SetAttribute("Distance", 0)
+	folder:SetAttribute("Engine", 100)
 end
 
 function GameState.getRoundState(): RoundState
@@ -88,6 +89,16 @@ end
 
 function GameState.addDistance(studs: number)
 	folder:SetAttribute("Distance", GameState.getDistance() + studs)
+end
+
+-- Motor ---------------------------------------------------------------------
+
+function GameState.getEngine(): number
+	return (folder:GetAttribute("Engine") :: number?) or 100
+end
+
+function GameState.setEngine(value: number)
+	folder:SetAttribute("Engine", math.clamp(value, 0, 100))
 end
 
 return GameState

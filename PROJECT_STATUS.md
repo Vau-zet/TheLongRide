@@ -125,3 +125,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Gemeinsame Vorräte Essen/Wasser (Start je 3), Taste F essen / G trinken (nur nahe Wohnmobil).
 - Tankstellen-Shop: 10 $ = 1 Essen + 1 Wasser.
 - Nicht in Studio getestet.
+
+## Wohnmobil-Optik + Motorschaden (11.12.2026)
+- RV.fbx neu gebaut: Begrenzungsleuchten, Regenrinne, Sonnendächer über Fenstern, Blechfugen, Schmutzschlieren, Zusatzscheinwerfer am Alkoven. Vorschau in assets/previews/rv_*.png.
+- Motorschaden: Wert „Engine“ (0–100) im GameState. Verschleiß pro Strecke, Unfall bei starkem Abbremsen durch Aufprall. Bei 0 springt der Motor nicht an.
+- Reparatur in der Werkstatt: 30 $ = +60 %. HUD zeigt „Motor X %“.
+- Nicht in Studio getestet. Modelle erst im Spiel, wenn ModelIds.luau gefüllt ist (tools/roblox/upload_assets.py) oder manuell importiert.

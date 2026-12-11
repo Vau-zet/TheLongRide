@@ -21,6 +21,7 @@ local Vehicle = {}
 local rv: RVBuilder.RVParts? = nil
 local connections: { RBXScriptConnection } = {}
 local lastPos: Vector3? = nil
+local lastSpeed = 0
 
 local function disconnectAll()
 	for _, c in connections do
@@ -192,10 +193,20 @@ local function drive(dt: number)
 			GameState.addDistance(delta)
 			if hasDriver then
 				GameState.setFuel(fuel - delta * Config.Vehicle.FuelPerStud)
+				GameState.setEngine(GameState.getEngine() - delta * Config.Engine.WearPerStud)
 			end
 		end
 	end
 	lastPos = pos
+
+	-- Unfall: abrupter Geschwindigkeitsverlust beschaedigt den Motor
+	local drop = math.abs(lastSpeed) - math.abs(speed)
+	if drop > Config.Engine.CrashMinSpeedDrop then
+		local before = GameState.getEngine()
+		GameState.setEngine(before - drop * Config.Engine.CrashDamagePerStudPerSec)
+		Net.fireAll("Notify", string.format("Unfall! Motor bei %d %%.", math.floor(GameState.getEngine())))
+	end
+	lastSpeed = speed
 end
 
 local function onVehicleControl(player: Player, action: any)
@@ -220,6 +231,7 @@ function Vehicle.destroyRV()
 		rv = nil
 	end
 	lastPos = nil
+	lastSpeed = 0
 end
 
 function Vehicle.spawnRV()
@@ -304,7 +316,36 @@ local function onBuyCanister(player: Player, holder: BasePart)
 	)
 end
 
+local function onRepair(player: Player, holder: BasePart)
+	local parts = rv
+	if not parts or GameState.getRoundState() ~= "Playing" then
+		return
+	end
+	if (parts.chassis.Position - holder.Position).Magnitude > 60 then
+		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg.")
+		return
+	end
+	if GameState.getEngine() >= 99 then
+		Net.fire(player, "Notify", "Der Motor ist in Ordnung.")
+		return
+	end
+	local price = Config.Engine.RepairPrice
+	if not GameState.trySpend(price) then
+		Net.fire(player, "Notify", string.format("Reparatur kostet %d $. Zu wenig Geld.", price))
+		return
+	end
+	GameState.setEngine(GameState.getEngine() + Config.Engine.RepairAmount)
+	Net.fireAll("Notify", string.format("%s hat den Motor repariert (-%d $).", player.DisplayName, price))
+end
+
 function Vehicle.init()
+	for _, prompt in World.repairPrompts do
+		local holder = prompt.Parent :: BasePart
+		prompt.ObjectText = string.format("Werkstatt (%d $, +%d %% Motor)", Config.Engine.RepairPrice, Config.Engine.RepairAmount)
+		prompt.Triggered:Connect(function(player)
+			onRepair(player, holder)
+		end)
+	end
 	for _, prompt in World.canisterPrompts do
 		local holder = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Reservekanister (%d $, %d Liter)", Config.Passenger.CanisterPrice, Config.Passenger.CanisterLiters)
@@ -324,6 +365,7 @@ end
 
 function Vehicle.start()
 	local warnedEmpty = false
+	local warnedEngine = false
 	RunService.Heartbeat:Connect(function(dt)
 		drive(dt)
 		local empty = rv ~= nil and GameState.getFuel() <= 0
@@ -331,6 +373,11 @@ function Vehicle.start()
 			Net.fireAll("Notify", "Der Tank ist leer!")
 		end
 		warnedEmpty = empty
+		local broken = rv ~= nil and GameState.getEngine() <= 0
+		if broken and not warnedEngine then
+			Net.fireAll("Notify", "Der Motor ist kaputt! Zur Werkstatt schieben ... oder beten.")
+		end
+		warnedEngine = broken
 	end)
 end
 

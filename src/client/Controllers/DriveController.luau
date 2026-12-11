@@ -234,7 +234,8 @@ local function step(dt: number)
 
 	local gameState = ReplicatedStorage:FindFirstChild("GameState")
 	local fuel = if gameState then (gameState:GetAttribute("Fuel") :: number?) or 0 else 0
-	state.engineOn = fuel > 0
+	local engine = if gameState then (gameState:GetAttribute("Engine") :: number?) or 100 else 100
+	state.engineOn = fuel > 0 and engine > 0
 
 	local speed = ch.AssemblyLinearVelocity:Dot(ch.CFrame.LookVector)
 	state.speed = speed

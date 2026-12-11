@@ -60,6 +60,7 @@ local function refresh()
 	end
 	needsLabel.Text = string.format("Hunger %d  Durst %d  Energie %d", pct("Hunger"), pct("Thirst"), pct("Energy"))
 	supplyLabel.Text = string.format("Essen %d (F)  Wasser %d (G)", num("Food"), num("Water"))
+	distLabel.Text ..= string.format("   Motor %d %%", math.floor(num("Engine") + 0.5))
 	root.Visible = state:GetAttribute("RoundState") == "Playing"
 end
 
@@ -175,7 +176,7 @@ function Hud.start()
 				extra ..= "  HANDBREMSE"
 			end
 			if not d.engineOn then
-				extra ..= "  TANK LEER"
+				extra ..= "  MOTOR AUS"
 			end
 			local rv = Workspace:FindFirstChild("RV")
 			if rv and rv:GetAttribute("Headlights") == false then

@@ -39,6 +39,7 @@ World.gasPumpPrompts = {} :: { ProximityPrompt }
 World.canisterPrompts = {} :: { ProximityPrompt } -- Reservekanister kaufen (Vehicle)
 World.phonePrompts = {} :: { ProximityPrompt } -- Telefonzelle (Npcs)
 World.supplyPrompts = {} :: { ProximityPrompt } -- Vorraete kaufen (Needs)
+World.repairPrompts = {} :: { ProximityPrompt } -- Motor reparieren (Vehicle)
 
 -- Leute an festen Orten (werden von Systems/Npcs erzeugt)
 export type NpcSpot = {
@@ -908,6 +909,7 @@ local function buildWorkshop(z0: number, index: number)
 			})
 		end
 		table.insert(World.canisterPrompts, promptHolder(folder, canPos + Vector3.new(0, 1, 0), "Kanister kaufen", "Reservekanister", 0.8))
+		table.insert(World.repairPrompts, promptHolder(folder, canPos + Vector3.new(0, 1, 6), "Reparieren", "Werkstatt", 2))
 		table.insert(World.npcSpots, {
 			role = "Mechaniker",
 			name = "Mechaniker Brandt",

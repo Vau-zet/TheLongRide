@@ -137,3 +137,7 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 ## T-25 Grundbedürfnisse (11.12.2026)
 - Umgesetzt (Needs.luau, HUD, Remote UseSupply, Shop-Prompt). Test in Studio offen.
 - Offen: Reifen-/Motorschäden, Reparaturen, Inventar pro Spieler.
+
+## T-26 Motorschaden und Reparatur (11.12.2026)
+- Umgesetzt, Test in Studio offen. Risiko: Unfall-Schwelle (20 Studs/s pro Frame) evtl. zu empfindlich/zu träge – beim Test anpassen (Config.Engine).
+- Offen: Reifenschäden, Mechaniker-Passagier repariert Motor.
