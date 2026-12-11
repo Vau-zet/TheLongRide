@@ -258,7 +258,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Ungetestet; Modell im Spiel erst nach upload_assets.py. Dreiecke gesamt 37.7k, jedes Mesh < 20k.
 
 ## Lebens-Anzeige (11.12.2026)
-- Neu: src/client/Controllers/NeedsHud.luau, Panel unten links (226x148): Leben, Hunger, Durst, Geld.
+- Neu: src/client/Controllers/NeedsHud.luau, Panel unten links (226x182): Leben, Hunger, Durst, Müdigkeit (Energy), Geld.
 - Alles aus UI-Formen (Herz, Apfel, Tropfen, Muenze), laeuft ohne Bild-Upload.
 - Animation: weiche Balken, Schleppbalken bei Schaden, Aufblitzen+Zittern, Puls unter 25 %, Geld zaehlt hoch, "+10 $"-Popup, drehende Muenze.
 - Hud.luau: Geld- und Hunger/Durst-Textzeilen entfernt, Panel kleiner.

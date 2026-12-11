@@ -90,6 +90,17 @@ local function iconApple(p: Frame)
 	shape(p, Color3.fromRGB(255, 205, 140), Vector2.new(4, 4), Vector2.new(8, 15), true)
 end
 
+local function iconSleep(p: Frame)
+	local c = Color3.fromRGB(135, 120, 210)
+	shape(p, c, Vector2.new(24, 24), Vector2.new(15, 15), true)
+	shape(p, Color3.fromRGB(190, 180, 245), Vector2.new(6, 6), Vector2.new(10, 10), true)
+	local z = Ui.label(p, "Zz", UDim2.fromScale(1, 1), UDim2.new())
+	z.TextXAlignment = Enum.TextXAlignment.Center
+	z.TextScaled = false
+	z.TextSize = 14
+	z.TextColor3 = Color3.fromRGB(30, 25, 60)
+end
+
 -- Eine Zeile: Symbol, Balken, Zahl ----------------------------------------------
 local function makeStat(parent: Frame, key: string, order: number, color: Color3, draw: (Frame) -> ()): Stat
 	local row = Instance.new("Frame")
@@ -264,7 +275,7 @@ function NeedsHud.init()
 	state = ReplicatedStorage:WaitForChild("GameState") :: Folder
 	local gui = Ui.gui :: ScreenGui
 
-	root = Ui.panel(gui, UDim2.fromOffset(226, 148), UDim2.new(0, 12, 1, -160))
+	root = Ui.panel(gui, UDim2.fromOffset(226, 182), UDim2.new(0, 12, 1, -194))
 	root.BackgroundTransparency = 0.3
 	local edge = Instance.new("UIStroke")
 	edge.Color = Color3.fromRGB(95, 85, 70)
@@ -285,12 +296,13 @@ function NeedsHud.init()
 	table.insert(stats, makeStat(root, "Health", 1, Color3.fromRGB(205, 55, 50), iconHeart))
 	table.insert(stats, makeStat(root, "Hunger", 2, Color3.fromRGB(215, 140, 55), iconApple))
 	table.insert(stats, makeStat(root, "Thirst", 3, Color3.fromRGB(70, 150, 215), iconDrop))
+	table.insert(stats, makeStat(root, "Energy", 4, Color3.fromRGB(135, 120, 210), iconSleep))
 
 	-- Geld-Zeile
 	local moneyRow = Instance.new("Frame")
 	moneyRow.BackgroundTransparency = 1
 	moneyRow.Size = UDim2.new(1, 0, 0, 30)
-	moneyRow.LayoutOrder = 4
+	moneyRow.LayoutOrder = 5
 	moneyRow.Parent = root
 	local coinHolder = Instance.new("Frame")
 	coinHolder.BackgroundTransparency = 1
