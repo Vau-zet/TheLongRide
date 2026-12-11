@@ -263,3 +263,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Animation: weiche Balken, Schleppbalken bei Schaden, Aufblitzen+Zittern, Puls unter 25 %, Geld zaehlt hoch, "+10 $"-Popup, drehende Muenze.
 - Hud.luau: Geld- und Hunger/Durst-Textzeilen entfernt, Panel kleiner.
 - Ungetestet in Studio. Blender-Icons nicht gebaut (Upload noetig).
+
+## Beduerfnisse toedlich (11.12.2026)
+- Hunger, Durst oder Muedigkeit = 0: Spieler stirbt, Run endet fuer alle (GameState.requestGameOver). Geld ausgenommen.
+- Needs.luau: alter Hungerschaden entfernt. Ungetestet.

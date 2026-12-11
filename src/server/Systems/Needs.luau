@@ -107,10 +107,14 @@ local function tick(dt: number)
 		p:SetAttribute("Thirst", thirst)
 		p:SetAttribute("Energy", energy)
 
-		local empty = (if hunger <= 0 then 1 else 0) + (if thirst <= 0 then 1 else 0)
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-		if hum and empty > 0 then
-			hum:TakeDamage(N.StarveDamagePerSecond * empty * dt)
+		if GameState.getRoundState() == "Playing" and (hunger <= 0 or thirst <= 0 or energy <= 0) then
+			local why = if hunger <= 0 then "verhungert" elseif thirst <= 0 then "verdurstet" else "vor Erschoepfung zusammengebrochen"
+			if hum then
+				hum.Health = 0
+			end
+			GameState.requestGameOver(string.format("%s ist %s. Der Run ist vorbei.", p.DisplayName, why))
+			return
 		end
 		if hum then
 			-- Muede: langsamer laufen
