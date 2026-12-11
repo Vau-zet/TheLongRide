@@ -64,11 +64,15 @@ local function showGameOver(stats: any)
 	isReady = false
 	local km = 0
 	local money = 0
+	local reason = ""
 	if typeof(stats) == "table" then
 		km = (tonumber(stats.distance) or 0) * 0.28 / 1000
 		money = tonumber(stats.money) or 0
+		reason = if typeof(stats.reason) == "string" then stats.reason .. "
+
+" else ""
 	end
-	statsLabel.Text = string.format("Gemeinsam gereist: %.1f km\nGeld am Ende: %d $", km, money)
+	statsLabel.Text = reason .. string.format("Gemeinsam gereist: %.1f km\nGeld am Ende: %d $", km, money)
 	updateReady()
 	overlay.Visible = true
 	overlay.BackgroundTransparency = 1

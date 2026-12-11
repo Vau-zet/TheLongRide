@@ -41,6 +41,7 @@ type Encounter = {
 	askedToStop: boolean,
 	lastAttack: number,
 	nextHeal: number,
+	marker: BasePart?,
 }
 
 local Passengers = {}
@@ -124,7 +125,7 @@ local function makeModel(ptype: PassengerTypes.PassengerType, name: string): Mod
 	-- Tuerkamera: Menschen sehen dort genauso aus, Wesen meistens nicht
 	local tell: Characters.Tell? = nil
 	local tells = ptype.CameraTells
-	if tells and #tells > 0 and rng:NextNumber() < (ptype.TellChance or 0.9) then
+	if tells and #tells > 0 and (ptype.Kind == "Dangerous" or rng:NextNumber() < (ptype.TellChance or 0.9)) then
 		tell = pick(tells) :: any
 	end
 	Characters.attachDouble(model, tell, rng)
@@ -279,6 +280,12 @@ local function becomeHostile(enc: Encounter)
 	enc.humanoid.WalkSpeed = Config.Passenger.HostileWalkSpeed
 	enc.kickPrompt.ActionText = "Rauswerfen!"
 	say(enc, "*" .. enc.name .. " springt auf und greift an!*", Players:GetPlayers())
+	-- Falscher Passagier: wer ihn nicht schnell rauswirft, verliert die Runde
+	task.delay(Config.Passenger.HostileGameOverDelay, function()
+		if enc.state == "Hostile" and encounters[enc.id] and GameState.getRoundState() == "Playing" then
+			GameState.requestGameOver("Falscher Passagier: " .. enc.name)
+		end
+	end)
 	task.defer(function()
 		if enc.root:CanSetNetworkOwnership() then
 			enc.root:SetNetworkOwner(nil)
@@ -394,7 +401,7 @@ local function updateRiding(enc: Encounter)
 	end
 end
 
-local function spawnEncounter(spawnCf: CFrame)
+local function spawnEncounter(spawnCf: CFrame, marker: BasePart?)
 	nextId += 1
 	local ptype = pickType()
 	local name = pick(ptype.Names)
@@ -438,6 +445,7 @@ local function spawnEncounter(spawnCf: CFrame)
 		askedToStop = false,
 		lastAttack = 0,
 		nextHeal = 0,
+		marker = marker,
 	}
 	encounters[enc.id] = enc
 
@@ -470,8 +478,8 @@ end
 function Passengers.spawnForNewRound()
 	Passengers.clearAll()
 	-- Ein Fremder an jedem Haltepunkt (Bushaltestelle, Panne, Wrack, Rastplaetze)
-	for _, m in World.getMarkers("PassengerSpawn_") do
-		spawnEncounter(m.CFrame)
+	for _, m in World.passengerMarkers do
+		spawnEncounter(m.CFrame, m)
 	end
 end
 
@@ -480,6 +488,19 @@ function Passengers.init()
 	folder.Name = "Passengers"
 	folder.Parent = Workspace
 	Net.on("PassengerDecision", 0.3, onDecision)
+	-- Endlose Strecke: neue Haltepunkte sofort besetzen, wartende Fremde beim
+	-- Abbau des Chunks mit entfernen (Mitfahrer bleiben)
+	World.watch("passengerMarkers", function(m: BasePart)
+		if GameState.getRoundState() == "Playing" then
+			spawnEncounter(m.CFrame, m)
+		end
+	end, function(m: BasePart)
+		for _, enc in encounters do
+			if enc.marker == m and enc.state == "Waiting" then
+				removeEncounter(enc)
+			end
+		end
+	end)
 end
 
 function Passengers.start()

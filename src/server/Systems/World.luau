@@ -12,6 +12,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
 
 local AssetLook = require(ReplicatedStorage.Shared.AssetLook)
 local Regions = require(ReplicatedStorage.Shared.Regions)
@@ -19,7 +20,7 @@ local Regions = require(ReplicatedStorage.Shared.Regions)
 local World = {}
 
 World.ROAD_START_Z = 80
-World.ROAD_END_Z = -8800
+World.ROAD_END_Z = Regions.ENDLESS_START -- danach endlos (Chunks)
 World.ROAD_WIDTH = 28
 World.REST_STOPS = { -1200, -2250, -2950, -3800, -4950, -6700 } -- ab -3700 heruntergekommen
 World.WORKSHOPS = { -850, -1750, -3550, -4250, -7700 } -- ab -4000 verlassen
@@ -42,6 +43,16 @@ World.TOWN_Z = -8300 -- Geisterdorf Alt-Hollen
 
 local root: Folder
 local markers: Folder
+World.passengerMarkers = {} :: { BasePart }
+
+-- Bereich, den die Bau-Funktionen gerade fuellen (feste Welt oder ein Chunk)
+local span = {
+	top = World.ROAD_START_Z,
+	bot = World.ROAD_END_Z,
+	regions = Regions.LIST :: { Regions.Region },
+	rivers = World.RIVERS :: { number },
+	signFirst = false,
+}
 World.gasPumpPrompts = {} :: { ProximityPrompt }
 World.canisterPrompts = {} :: { ProximityPrompt } -- Reservekanister kaufen (Vehicle)
 World.phonePrompts = {} :: { ProximityPrompt } -- Telefonzelle (Npcs)
@@ -262,6 +273,8 @@ local function placeProp(name: string, parent: Instance, cf: CFrame): Model?
 	return obj
 end
 
+World.placeProp = placeProp
+
 local function partsWithPrefix(m: Model, prefix: string): { BasePart }
 	local out = {}
 	for _, d in m:GetDescendants() do
@@ -397,8 +410,8 @@ local SMALL_KINDS = { Bush = true, Rock = true, Log = true }
 local function buildVegetation(region: Regions.Region, parent: Folder)
 	local rng = Random.new(4711 + math.floor(-region.startZ))
 	local useTemplates = next(templates) ~= nil
-	local zFrom = math.min(region.startZ, World.ROAD_START_Z + 150)
-	local zTo = math.max(region.endZ, World.ROAD_END_Z - 60)
+	local zFrom = math.min(region.startZ, span.top + 150)
+	local zTo = math.max(region.endZ, span.bot - 60)
 	for _ = 1, region.count do
 		local kind = pickKind(region.trees, rng, useTemplates)
 		if not kind then
@@ -696,9 +709,9 @@ local function buildGroundAndRoad()
 	-- Boden je Region (max. Teilgroesse in Roblox: 2048 Studs)
 	-- Fluesse schneiden Rinnen in den Boden, daher Boden in Stuecken
 	local half = World.RIVER_GAP / 2
-	for _, region in Regions.LIST do
+	for _, region in span.regions do
 		local cuts: { number } = {}
-		for _, rz in World.RIVERS do
+		for _, rz in span.rivers do
 			if rz < region.startZ and rz > region.endZ then
 				table.insert(cuts, rz)
 			end
@@ -730,9 +743,9 @@ local function buildGroundAndRoad()
 	local road = Instance.new("Folder")
 	road.Name = "Road"
 	road.Parent = root
-	local z0 = World.ROAD_START_Z
-	while z0 > World.ROAD_END_Z do
-		local z1 = math.max(z0 - 500, World.ROAD_END_Z)
+	local z0 = span.top
+	while z0 > span.bot do
+		local z1 = math.max(z0 - 500, span.bot)
 		local len = z0 - z1
 		local cz = (z0 + z1) / 2
 		part({
@@ -768,9 +781,9 @@ local function buildGroundAndRoad()
 	end
 
 	-- Mittelstreifen und Leitpfosten (nur Optik, ohne Kollision)
-	local z = World.ROAD_START_Z - 10
+	local z = span.top - 10
 	local n = 0
-	while z > World.ROAD_END_Z + 10 do
+	while z > span.bot + 10 do
 		part({
 			Name = "LaneMark",
 			Size = Vector3.new(0.5, 0.04, 8),
@@ -945,9 +958,9 @@ local function buildBoundary()
 	local f = Instance.new("Folder")
 	f.Name = "Boundary"
 	f.Parent = root
-	local z0 = World.ROAD_START_Z + 200
-	while z0 > World.ROAD_END_Z - 200 do
-		local z1 = math.max(z0 - 2000, World.ROAD_END_Z - 200)
+	local z0 = span.top + 200
+	while z0 > span.bot - 200 do
+		local z1 = math.max(z0 - 2000, span.bot - 200)
 		for _, side in { -1, 1 } do
 			part({
 				Name = "Wall",
@@ -986,9 +999,9 @@ local function buildRoadWear()
 		})
 	end
 	-- Reifenspuren: dunklere Baender in beiden Fahrspuren
-	local z = World.ROAD_START_Z
-	while z > World.ROAD_END_Z do
-		local z1 = math.max(z - 500, World.ROAD_END_Z)
+	local z = span.top
+	while z > span.bot do
+		local z1 = math.max(z - 500, span.bot)
 		for _, lane in { -7, 7 } do
 			for _, off in { -2.6, 2.6 } do
 				flat("TireTrack", Vector3.new(1.6, 0.02, z - z1), CFrame.new(lane + off, 0.405, (z + z1) / 2), Color3.fromRGB(38, 38, 40), Enum.Material.Asphalt)
@@ -997,8 +1010,8 @@ local function buildRoadWear()
 		z = z1
 	end
 	-- Zufaellige Schaeden
-	z = World.ROAD_START_Z - 30
-	while z > World.ROAD_END_Z + 20 do
+	z = span.top - 30
+	while z > span.bot + 20 do
 		local roll = rng:NextNumber()
 		local x = rng:NextNumber(-halfW + 2, halfW - 2)
 		if roll < 0.35 then
@@ -1036,7 +1049,7 @@ local function buildRegions()
 	local veg = Instance.new("Folder")
 	veg.Name = "Vegetation"
 	veg.Parent = root
-	for i, region in Regions.LIST do
+	for i, region in span.regions do
 		local f = Instance.new("Folder")
 		f.Name = region.id
 		f.Parent = veg
@@ -1051,7 +1064,7 @@ local function buildRegions()
 			buildSmoke(region, f, region.smoke)
 		end
 		-- Ortsschild am Regionsbeginn (nicht bei der ersten)
-		if i > 1 then
+		if i > 1 or span.signFirst then
 			sign(root, CFrame.new(24, 8, region.startZ), region.name)
 		end
 	end
@@ -1094,7 +1107,7 @@ end
 local spawnCount = 0
 local function passengerSpawn(cf: CFrame)
 	spawnCount += 1
-	marker("PassengerSpawn_" .. spawnCount, cf)
+	table.insert(World.passengerMarkers, marker("PassengerSpawn_" .. spawnCount, cf))
 end
 
 local function oldCar(parent: Instance, cf: CFrame, color: Color3, burnt: boolean)
@@ -1519,13 +1532,13 @@ local function buildPowerLine()
 	local folder = Instance.new("Folder")
 	folder.Name = "PowerLine"
 	folder.Parent = root
-	local first, last = -80, World.ROAD_END_Z + 120
+	local first, last = math.min(-80, span.top - 10), span.bot + 10
 	keepClear((first + last) / 2, (first - last) / 2 + 10, POLE_X - 4, POLE_X + 4)
 	local prev: Vector3? = nil
 	local z = first
 	while z >= last do
 		-- nicht in ein Flussbett stellen
-		for _, rz in World.RIVERS do
+		for _, rz in span.rivers do
 			if math.abs(z - rz) < World.RIVER_GAP / 2 + 2 then
 				z = rz - World.RIVER_GAP / 2 - 3
 			end
@@ -1671,7 +1684,7 @@ local function buildRestStop(z0: number, index: number)
 	sign(
 		stop,
 		CFrame.new(70, 17, z0 + 20) * CFrame.Angles(0, math.rad(-90), 0),
-		if index == #World.REST_STOPS then "TANKSTELLE  -  letzte vor der Sperre" elseif shabby then "TANKSTELLE" else "TANKSTELLE  -  24h"
+		if shabby then "TANKSTELLE" else "TANKSTELLE  -  24h"
 	)
 
 	lamp(stop, Vector3.new(18, 0.4, z0 - 50), Color3.fromRGB(255, 190, 120))
@@ -1687,7 +1700,7 @@ local function buildRestStop(z0: number, index: number)
 		lines = if shabby
 			then {
 				"Volltanken? Hier tankt seit Wochen keiner mehr. Ausser euch.",
-				"Hinter der Sperre gibt es nichts mehr. Gar nichts.",
+				"Die Strasse hoert nicht auf. Sie hoert nie auf.",
 				"Ich seh blass aus, ich weiss. Schaut auf eure Kamera, wenn ihr mir nicht glaubt.",
 			}
 			else {
@@ -1954,22 +1967,6 @@ local function buildTown(z0: number)
 	end
 end
 
-local function buildRoadBlock()
-	local block = Instance.new("Folder")
-	block.Name = "RoadBlock"
-	block.Parent = root
-	local z = World.ROAD_END_Z + 6
-	part({
-		Name = "Barrier",
-		Size = Vector3.new(World.ROAD_WIDTH + 10, 4, 2),
-		Position = Vector3.new(0, 2.4, z),
-		Color = Color3.fromRGB(200, 60, 40),
-		Material = Enum.Material.Concrete,
-		Parent = block,
-	})
-	sign(block, CFrame.new(0, 9, z + 1.5), "STRASSE GESPERRT")
-end
-
 function World.init()
 	-- Reste der Studio-Vorlage "Baseplate" stoeren: zweiter Spawnpunkt am Ursprung,
 	-- Bodenplatte ueberschneidet sich mit dem Wohnmobil und zerlegt es beim Start.
@@ -2009,10 +2006,210 @@ function World.init()
 	buildLake(World.LAKE_Z)
 	buildTown(World.TOWN_Z)
 	buildPowerLine()
-	buildRoadBlock()
 	buildRegions()
 
 	root.Parent = Workspace
+end
+
+-- ===== Endlose Strecke =====
+-- Hinter der festen Welt entstehen Chunks (Regions.CHUNK Studs) vor den Spielern
+-- und verschwinden hinter ihnen. Inhalt je Chunk aus dem Zufall seiner Nummer,
+-- also immer gleich, wenn derselbe Chunk spaeter neu gebaut wird.
+local WATCHED = { "tirePrompts", "repairPrompts", "canisterPrompts", "gasPumpPrompts", "supplyPrompts", "phonePrompts", "npcSpots", "passengerMarkers", "REST_STOPS", "WORKSHOPS" }
+local AHEAD, BEHIND = 3000, 900
+local watchers: { [string]: { { add: (any) -> (), remove: ((any) -> ())? } } } = {}
+type Chunk = { folder: Folder, items: { [string]: { any } }, zones: { { number } } }
+local chunks: { [number]: Chunk } = {}
+local focusFns: { () -> number? } = {}
+
+-- Weitere Z-Positionen, um die herum Chunks stehen bleiben (z. B. das Wohnmobil)
+function World.addFocus(fn: () -> number?)
+	table.insert(focusFns, fn)
+end
+
+-- fn fuer jedes vorhandene und jedes spaeter (in Chunks) entstehende Element einer
+-- World-Liste; onRemove, wenn der Chunk wieder abgebaut wird
+function World.watch(listName: string, fn: (any) -> (), onRemove: ((any) -> ())?)
+	watchers[listName] = watchers[listName] or {}
+	table.insert(watchers[listName], { add = fn, remove = onRemove })
+	for _, item in (World :: any)[listName] do
+		fn(item)
+	end
+end
+
+local function buildChunk(n: number)
+	local top = Regions.ENDLESS_START - (n - 1) * Regions.CHUNK
+	local bot = top - Regions.CHUNK
+	local rng = Random.new(n * 7919 + 13)
+	local folder = Instance.new("Folder")
+	folder.Name = "Chunk" .. n
+	local mk = Instance.new("Folder")
+	mk.Name = "Markers"
+	mk.Parent = folder
+	local before: { [string]: number } = {}
+	for _, name in WATCHED do
+		before[name] = #(World :: any)[name]
+	end
+	local zoneCount = #clearZones
+	local savedRoot, savedMarkers, savedSpan, savedSpots = root, markers, span, PASSENGER_SPOTS
+	root, markers = folder, mk
+
+	local base = Regions.forChunk(n)
+	local region = table.clone(base)
+	region.startZ = top
+	region.endZ = bot
+	local special: string? = nil
+	if n % 6 == 0 then
+		special = if (n // 6) % 2 == 1 then "Lake" else "Town"
+	end
+	local rivers: { number } = {}
+	if not special and rng:NextNumber() < 0.45 then
+		rivers = { top - 1080 }
+	end
+	span = { top = top, bot = bot, regions = { region }, rivers = rivers, signFirst = n % 2 == 1 }
+
+	local ok, err = pcall(function()
+	buildGroundAndRoad()
+	-- Fester Rhythmus: Tankstelle, Werkstatt, Lager/Hochsitz im Wechsel
+	if n % 2 == 1 then
+		buildRestStop(top - 220, 100 + n)
+		table.insert(World.REST_STOPS, top - 220)
+	elseif n % 4 == 2 then
+		buildWorkshop(top - 220, 100 + n)
+		table.insert(World.WORKSHOPS, top - 220)
+	elseif (n // 4) % 2 == 0 then
+		buildCamp(top - 220)
+	else
+		buildHuntingStand(top - 220)
+	end
+	local kinds = { "BusStop", "Breakdown", "Wreck" }
+	local spots = {}
+	if special or rng:NextNumber() < 0.8 then
+		table.insert(spots, { z = if special then top - 1010 else top - 600, kind = kinds[rng:NextInteger(1, #kinds)] })
+	end
+	PASSENGER_SPOTS = spots :: any
+	buildPassengerSpots()
+	if special == "Lake" then
+		buildLake(top - 640)
+	elseif special == "Town" then
+		buildTown(top - 640)
+	end
+	for _, rz in rivers do
+		buildRiver(rz, 100 + n)
+	end
+	buildBoundary()
+	buildRoadWear()
+	buildPowerLine()
+	buildRegions()
+	end)
+
+	root, markers, span, PASSENGER_SPOTS = savedRoot, savedMarkers, savedSpan, savedSpots
+	if not ok then
+		-- halb gebauten Chunk verwerfen, Listen zurueck auf den alten Stand
+		folder:Destroy()
+		for i = #clearZones, zoneCount + 1, -1 do
+			table.remove(clearZones, i)
+		end
+		for _, name in WATCHED do
+			local list = (World :: any)[name]
+			for i = #list, before[name] + 1, -1 do
+				table.remove(list, i)
+			end
+		end
+		error(err)
+	end
+	local c: Chunk = { folder = folder, items = {}, zones = {} }
+	for i = zoneCount + 1, #clearZones do
+		table.insert(c.zones, clearZones[i])
+	end
+	folder.Parent = root
+	chunks[n] = c
+	for _, name in WATCHED do
+		local list = (World :: any)[name]
+		local added = {}
+		for i = before[name] + 1, #list do
+			table.insert(added, list[i])
+		end
+		c.items[name] = added
+		for _, w in watchers[name] or {} do
+			for _, item in added do
+				task.spawn(w.add, item)
+			end
+		end
+	end
+end
+
+local function removeChunk(n: number)
+	local c = chunks[n]
+	chunks[n] = nil
+	for name, added in c.items do
+		local list = (World :: any)[name]
+		for _, item in added do
+			local i = table.find(list, item)
+			if i then
+				table.remove(list, i)
+			end
+			for _, w in watchers[name] or {} do
+				if w.remove then
+					task.spawn(w.remove :: any, item)
+				end
+			end
+		end
+	end
+	for _, zone in c.zones do
+		local i = table.find(clearZones, zone)
+		if i then
+			table.remove(clearZones, i)
+		end
+	end
+	c.folder:Destroy()
+end
+
+function World.start()
+	while true do
+		task.wait(0.5)
+		local want: { [number]: boolean } = {}
+		local focus: { number } = {}
+		for _, p in Players:GetPlayers() do
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r then
+				table.insert(focus, r.Position.Z)
+			end
+		end
+		for _, fn in focusFns do
+			local z = fn()
+			if z then
+				table.insert(focus, z)
+			end
+		end
+		if #focus == 0 then
+			continue -- niemand da (z. B. alle beim Respawn): nichts abbauen
+		end
+		for _, z in focus do
+			for n = math.max(1, Regions.chunkAt(z + BEHIND)), Regions.chunkAt(z - AHEAD) do
+				want[n] = true
+			end
+		end
+		for n in chunks do
+			if not want[n] then
+				removeChunk(n)
+			end
+		end
+		-- naechster fehlender Chunk (vorderster zuerst nah am Spieler)
+		local best: number? = nil
+		for n in want do
+			if not chunks[n] and (best == nil or n < best) then
+				best = n
+			end
+		end
+		if best then
+			local ok, err = pcall(buildChunk, best)
+			if not ok then
+				warn("[World] Chunk " .. best .. " fehlgeschlagen: " .. tostring(err))
+				chunks[best] = { folder = Instance.new("Folder"), items = {}, zones = {} } -- nicht endlos neu versuchen
+			end
+		end
+	end
 end
 
 function World.getMarker(name: string): BasePart

@@ -178,3 +178,11 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Regen: Straße wird langsam nass (ca. 20 s), dann weniger Reifenhaftung, längere Bremswege, Räder drehen leichter durch, Lenkung träger (Config.Vehicle.RainGripLoss 0,4).
 - Straße: Reifenspuren in beiden Spuren, Flickstellen, Risse, Schlaglöcher, ausgebrochene Kanten – alles auf eigenen Höhenstufen (kein Flackern).
 - Nicht in Studio getestet.
+
+## Endlose Strecke, Verfolger, Spielende (11.12.2026)
+- Straße hat kein Ende mehr: feste Welt bis -8900, danach Chunks à 1200 Studs (3000 Studs voraus gebaut, hinter allen Spielern + Wohnmobil abgebaut). Inhalt je Chunk fest aus seiner Nummer: Tankstelle / Werkstatt / Lager / Hochsitz im Wechsel, meist Passagier-Haltepunkt, oft Bach mit Brücke, alle 6 Chunks See oder Geisterdorf. Region wechselt alle 2 Chunks (Shared/Regions.luau: chunkAt, forChunk).
+- Straßensperre entfernt. Systeme hängen sich per `World.watch` an neue Zapfsäulen, Shops, Werkstätten, Telefone, NPC- und Passagierpunkte.
+- Verfolger (Systems/Pursuers.luau): ab 90 s schwarze Autos hinter dem Wohnmobil, max. 3, langsamer (52 statt 85), fallen nie mehr als 1400 Studs zurück, schießen ab 160 Studs (Motor -2 %, Spieler draußen -18). Zu nah (22 Studs) = Spielende „Eingeholt“. HUD zeigt „VERFOLGER x m“.
+- Falscher Passagier = Spielende: greift ein Gefährlicher an und wird nicht binnen 6 s rausgeworfen, ist die Runde vorbei. Gefährliche verraten sich jetzt immer auf der Türkamera (fair).
+- Game-Over-Bildschirm zeigt den Grund.
+- Nicht in Studio getestet.

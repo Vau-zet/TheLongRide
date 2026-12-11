@@ -79,6 +79,7 @@ Config.Passenger = {
 	HostileAttackCooldown = 1.5,
 	HostileAttackRange = 4.5,
 	HostileWalkSpeed = 14,
+	HostileGameOverDelay = 6, -- Sekunden: so lange Zeit, den Angreifer rauszuwerfen, sonst Spielende
 	DespawnAfterLeaving = 20, -- Sekunden
 	PerkFuelLiters = 20, -- Mechaniker fuellt beim Aussteigen nach
 	PerkHealAmount = 20, -- Sanitaeter heilt alle im Wohnmobil ...
@@ -110,6 +111,22 @@ Config.Tires = {
 
 -- Grundbeduerfnisse (0..100 pro Spieler)
 -- Nachts belagern Wesen das stehende Wohnmobil (Systems/Siege)
+-- Verfolger: Autos, die dem Wohnmobil folgen und schiessen. Langsamer als das
+-- Wohnmobil; gefaehrlich wird es nur bei Halt, Panne, Regen, Motorschaden.
+Config.Pursuit = {
+	StartDelay = 90, -- Sekunden nach Rundenstart bis zum ersten Verfolger
+	ExtraEvery = 240, -- alle so viele Sekunden ein weiterer (bis Max)
+	Max = 3,
+	Speed = 52, -- Studs/s (Wohnmobil: 85)
+	SpawnGap = 900, -- erscheinen so weit hinter dem Wohnmobil
+	MaxGap = 1400, -- weiter zurueck fallen sie nie (holen auf, sobald man haelt)
+	ShootRange = 160,
+	ShootInterval = 2.2,
+	EngineDamage = 2, -- pro Treffer am Wohnmobil (Prozent)
+	PlayerDamage = 18, -- Treffer auf Spieler ausserhalb
+	CatchDistance = 22, -- so nah dran = eingeholt, Spielende
+}
+
 Config.Siege = {
 	NightFrom = 20.5, -- Uhrzeit
 	NightTo = 5,

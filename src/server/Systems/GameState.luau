@@ -13,6 +13,15 @@ local GameState = {}
 
 local folder: Folder
 
+-- Andere Systeme (Verfolger, Passagiere) beenden die Runde ueber dieses Signal;
+-- Round hoert zu (kein gegenseitiges require).
+local gameOverEvent = Instance.new("BindableEvent")
+GameState.GameOverRequested = gameOverEvent.Event
+
+function GameState.requestGameOver(reason: string)
+	gameOverEvent:Fire(reason)
+end
+
 function GameState.init()
 	folder = Instance.new("Folder")
 	folder.Name = "GameState"

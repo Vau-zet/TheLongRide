@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Characters = require(script.Parent.Parent.Builders.Characters)
 local Net = require(script.Parent.Parent.Net)
+local GameState = require(script.Parent.GameState)
 local World = require(script.Parent.World)
 
 local Npcs = {}
@@ -79,9 +80,22 @@ function Npcs.init()
 	folder = Instance.new("Folder")
 	folder.Name = "Npcs"
 	folder.Parent = Workspace
-	for _, prompt in World.phonePrompts do
+	World.watch("phonePrompts", function(prompt: ProximityPrompt)
 		prompt.Triggered:Connect(onPhone)
-	end
+	end)
+	-- Haltepunkte in neuen Chunks: sofort besetzen; beim Abbau wieder weg
+	World.watch("npcSpots", function(spot)
+		if GameState.getRoundState() == "Playing" then
+			spawnNpc(spot)
+		end
+	end, function(spot)
+		for i = #active, 1, -1 do
+			if active[i].spot == spot then
+				despawn(active[i])
+				table.remove(active, i)
+			end
+		end
+	end)
 end
 
 function Npcs.start()

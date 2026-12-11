@@ -122,13 +122,13 @@ end
 function Needs.init()
 	state = ReplicatedStorage:WaitForChild("GameState") :: Folder
 	resetSupplies()
-	for _, prompt in World.supplyPrompts do
+	World.watch("supplyPrompts", function(prompt: ProximityPrompt)
 		local holder = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Tankstellen-Shop (%d $: Essen + Wasser)", N.SupplyPrice)
 		prompt.Triggered:Connect(function(player)
 			onBuy(player, holder)
 		end)
-	end
+	end)
 	Net.on("UseSupply", 0.5, onUse)
 	Players.PlayerAdded:Connect(resetPlayer)
 	for _, p in Players:GetPlayers() do

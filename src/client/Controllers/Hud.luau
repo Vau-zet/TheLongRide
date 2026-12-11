@@ -61,6 +61,10 @@ local function refresh()
 	needsLabel.Text = string.format("Hunger %d  Durst %d  Energie %d", pct("Hunger"), pct("Thirst"), pct("Energy"))
 	supplyLabel.Text = string.format("Essen %d (F)  Wasser %d (G)", num("Food"), num("Water"))
 	distLabel.Text ..= string.format("   Motor %d %%", math.floor(num("Engine") + 0.5))
+	local gap = state:GetAttribute("PursuerGap") :: number?
+	if gap and gap >= 0 then
+		distLabel.Text ..= string.format("   VERFOLGER %d m", math.floor(gap * 0.28))
+	end
 	aliveLabel.Text ..= string.format("   Reifen: %d platt, %d Ersatz", num("FlatTires"), num("SpareTires"))
 	root.Visible = state:GetAttribute("RoundState") == "Playing"
 end

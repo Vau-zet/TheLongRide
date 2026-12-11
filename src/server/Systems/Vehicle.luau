@@ -412,35 +412,38 @@ local function setupTirePrompt(parts: RVBuilder.RVParts)
 end
 
 function Vehicle.init()
-	for _, prompt in World.tirePrompts do
+	World.watch("tirePrompts", function(prompt: ProximityPrompt)
 		local holder = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Ersatzreifen (%d $)", Config.Tires.SparePrice)
 		prompt.Triggered:Connect(function(player)
 			onBuyTire(player, holder)
 		end)
-	end
-	for _, prompt in World.repairPrompts do
+	end)
+	World.watch("repairPrompts", function(prompt: ProximityPrompt)
 		local holder = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Werkstatt (%d $, +%d %% Motor)", Config.Engine.RepairPrice, Config.Engine.RepairAmount)
 		prompt.Triggered:Connect(function(player)
 			onRepair(player, holder)
 		end)
-	end
-	for _, prompt in World.canisterPrompts do
+	end)
+	World.watch("canisterPrompts", function(prompt: ProximityPrompt)
 		local holder = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Reservekanister (%d $, %d Liter)", Config.Passenger.CanisterPrice, Config.Passenger.CanisterLiters)
 		prompt.Triggered:Connect(function(player)
 			onBuyCanister(player, holder)
 		end)
-	end
-	for _, prompt in World.gasPumpPrompts do
+	end)
+	World.watch("gasPumpPrompts", function(prompt: ProximityPrompt)
 		local pump = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Zapfsaeule (%d $ pro Liter)", Config.FuelPricePerLiter)
 		prompt.Triggered:Connect(function(player)
 			onRefuel(player, pump)
 		end)
-	end
+	end)
 	Net.on("VehicleControl", 0.25, onVehicleControl)
+	World.addFocus(function(): number?
+		return if rv and rv.chassis.Parent then rv.chassis.Position.Z else nil
+	end)
 end
 
 function Vehicle.start()

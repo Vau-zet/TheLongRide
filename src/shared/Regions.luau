@@ -203,17 +203,35 @@ Regions.LIST = {
 	},
 } :: { Region }
 
--- Region an einer Z-Position (ausserhalb: naechste Region am Rand)
+-- Endlose Strecke: hinter der letzten festen Region folgen Abschnitte (Chunks)
+-- von CHUNK Studs. Je zwei Chunks bilden eine Region aus LIST (wechselnde Folge).
+Regions.ENDLESS_START = -8900
+Regions.CHUNK = 1200
+
+-- Chunk-Nummer (1, 2, ...) an einer Z-Position; <= 0 = noch in der festen Welt
+function Regions.chunkAt(z: number): number
+	return math.floor((Regions.ENDLESS_START - z) / Regions.CHUNK) + 1
+end
+
+function Regions.forChunk(n: number): Region
+	if n <= 0 then
+		return Regions.LIST[#Regions.LIST]
+	end
+	local k = (n + 1) // 2
+	return Regions.LIST[((k * 5) % #Regions.LIST) + 1]
+end
+
+-- Region an einer Z-Position (vor dem Start: erste Region)
 function Regions.at(z: number): Region
+	if z <= Regions.ENDLESS_START then
+		return Regions.forChunk(Regions.chunkAt(z))
+	end
 	for _, r in Regions.LIST do
 		if z <= r.startZ and z > r.endZ then
 			return r
 		end
 	end
-	if z > Regions.LIST[1].startZ then
-		return Regions.LIST[1]
-	end
-	return Regions.LIST[#Regions.LIST]
+	return Regions.LIST[1]
 end
 
 return Regions

@@ -161,3 +161,9 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 
 ## T-32 Flüsse + Regen-Haftung (11.12.2026)
 - Test offen: Brücke sitzt bündig (Modell-Unterseite = Flussbett y -3, Platte oben y 0)? Wohnmobil fährt sauber über die Brückenkante? Reifen-Reibung per Client gesetzt wirkt (Netzwerkbesitzer = Fahrer)? Wesen (Siege) laufen über Bäche hinweg.
+
+## T-33 Endlos-Strecke + Verfolger (11.12.2026)
+- Test offen: Ruckler beim Chunk-Bau (Server baut einen Chunk am Stück)? Übergang -8900 sauber? Stromleitung hat an Chunk-Grenzen kleine Lücken im Kabel (bekannt).
+- Risiko: sehr große Z-Werte (> 100.000 Studs) → Physik-/Bildzittern möglich; dann Ursprung verschieben (Floating Origin).
+- Balance: Verfolger-Tempo, MaxGap und Tankdauer zusammen prüfen (Config.Pursuit). Verfolger fahren durch alles hindurch (verankert, ohne Kollision).
+- Fehlt: Motor-/Schusssounds (echte Sound-IDs nötig).

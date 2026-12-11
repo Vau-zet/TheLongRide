@@ -47,7 +47,7 @@ local function broadcastReady()
 	ReplicatedStorage.GameState:SetAttribute("ReadyTotal", total)
 end
 
-local function endRound()
+local function endRound(reason: string?)
 	if GameState.getRoundState() ~= "Playing" then
 		return
 	end
@@ -57,6 +57,7 @@ local function endRound()
 	Net.fireAll("GameOver", {
 		distance = math.floor(GameState.getDistance()),
 		money = GameState.getMoney(),
+		reason = reason or "Alle sind tot.",
 	})
 end
 
@@ -154,6 +155,9 @@ end
 function Round.init()
 	Players.CharacterAutoLoads = false
 	Net.on("RequestNewRound", 0.5, onRequestNewRound)
+	GameState.GameOverRequested:Connect(function(reason: string)
+		endRound(reason)
+	end)
 end
 
 function Round.start()
