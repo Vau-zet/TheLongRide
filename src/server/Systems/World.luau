@@ -286,7 +286,7 @@ local function partsWithPrefix(m: Model, prefix: string): { BasePart }
 	return out
 end
 
-local SMALL_KINDS_PLACE = { Rock = true, Log = true }
+local SMALL_KINDS_PLACE = { Rock = true, Log = true, Corn = true, Wheat = true, Bones = true, Scarecrow = true }
 local function placeTemplate(parent: Instance, t: Template, pos: Vector3, rng: Random, scale: number)
 	local obj = t.model:Clone()
 	local pivot = obj:GetPivot()
@@ -357,6 +357,48 @@ local function fallback(parent: Instance, kind: string, pos: Vector3, rng: Rando
 			CFrame = CFrame.new(pos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
 			Color = Color3.fromRGB(70, 52, 38),
 			Material = Enum.Material.Wood,
+			Parent = parent,
+		})
+		return
+	elseif kind == "Corn" or kind == "Wheat" then
+		part({
+			Name = "Cover_" .. kind,
+			Size = Vector3.new(0.5, if kind == "Corn" then 6 else 3, 0.5),
+			Position = pos + Vector3.new(0, if kind == "Corn" then 3 else 1.5, 0),
+			Color = if kind == "Corn" then Color3.fromRGB(140, 125, 70) else Color3.fromRGB(190, 160, 80),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			Parent = parent,
+		})
+		return
+	elseif kind == "Bones" then
+		part({
+			Name = "Bones",
+			Size = Vector3.new(2.5, 0.5, 1.2),
+			Position = pos + Vector3.new(0, 0.25, 0),
+			Orientation = Vector3.new(0, rng:NextNumber(0, 360), 0),
+			Color = Color3.fromRGB(208, 200, 176),
+			Material = Enum.Material.Slate,
+			CanCollide = false,
+			Parent = parent,
+		})
+		return
+	elseif kind == "Scarecrow" then
+		part({
+			Name = "Scarecrow",
+			Size = Vector3.new(0.3, 7, 0.3),
+			Position = pos + Vector3.new(0, 3.5, 0),
+			Color = Color3.fromRGB(60, 45, 30),
+			Material = Enum.Material.Wood,
+			Parent = parent,
+		})
+		part({
+			Name = "ScarecrowArms",
+			Size = Vector3.new(5, 0.25, 0.25),
+			Position = pos + Vector3.new(0, 5.2, 0),
+			Color = Color3.fromRGB(60, 45, 30),
+			Material = Enum.Material.Wood,
+			CanCollide = false,
 			Parent = parent,
 		})
 		return
@@ -432,7 +474,8 @@ local function pickKind(weights: { [string]: number }, rng: Random, useTemplates
 	return last
 end
 
-local SMALL_KINDS = { Bush = true, Rock = true, Log = true, Stump = true }
+local SMALL_KINDS = { Bush = true, Rock = true, Log = true, Stump = true, Corn = true, Wheat = true, Bones = true, Scarecrow = true }
+local FIELD_KINDS = { Corn = 9, Wheat = 12 }
 
 local function buildVegetation(region: Regions.Region, parent: Folder)
 	local rng = Random.new(4711 + math.floor(-region.startZ))
@@ -462,7 +505,29 @@ local function buildVegetation(region: Regions.Region, parent: Folder)
 			end
 			local pos = Vector3.new(x, 0, z)
 			local list = templates[kind]
-			if useTemplates and list then
+			local fieldN = FIELD_KINDS[kind]
+			if fieldN then
+				-- Feld: Raster aus Pflanzen, manchmal mit Vogelscheuche in der Mitte
+				local step = if kind == "Corn" then 5 else 4.5
+				for gx = -2, 2 do
+					for gz = -2, 2 do
+						if rng:NextNumber() < 0.8 then
+							local fp = pos + Vector3.new(gx * step + rng:NextNumber(-0.8, 0.8), 0, gz * step + rng:NextNumber(-0.8, 0.8))
+							if isClear(fp.X, fp.Z) then
+								if useTemplates and list then
+									placeTemplate(parent, list[rng:NextInteger(1, #list)], fp, rng, rng:NextNumber(0.85, 1.2))
+								else
+									fallback(parent, kind, fp, rng, 1)
+								end
+							end
+						end
+					end
+				end
+				local sc = templates["Scarecrow"]
+				if sc and rng:NextNumber() < 0.4 then
+					placeTemplate(parent, sc[rng:NextInteger(1, #sc)], pos, rng, rng:NextNumber(0.9, 1.2))
+				end
+			elseif useTemplates and list then
 				placeTemplate(parent, list[rng:NextInteger(1, #list)], pos, rng, scale)
 			else
 				fallback(parent, kind, pos, rng, scale)
@@ -2555,7 +2620,7 @@ local function buildChunk(n: number)
 	end
 	if not special then
 		-- Abwechslung: Teiche (Moor/Seeland oefter) und Landmarken, abseits von Rastplatz (220), Fahrgast (600), Fluss (1080)
-		local pondChance = if id == "Lakeside" or id == "Moor" then 0.6 elseif id == "Burnt" then 0.05 else 0.3
+		local pondChance = if id == "Lakeside" or id == "Moor" then 0.85 elseif id == "Burnt" then 0.1 else 0.5
 		if #rivers == 0 and rng:NextNumber() < pondChance then
 			pcall(buildPond, top - 860, if rng:NextNumber() < 0.5 then -1 else 1, 700 + n)
 		end

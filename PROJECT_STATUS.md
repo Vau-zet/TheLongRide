@@ -241,3 +241,8 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Mehr Umgebung (11.12.2026)
 - Blender-Props: Barn (Scheune), Silo, WaterTower, Billboard, Tractor, Bale (Rundballen), Fence (Weidezaun), Mailbox. Neue Farben Barn_Red/Barn_RedDark/Roof_Metal.
 - World.buildRoadsideProps: je Chunk alle 110–260 Studs ein Objekt je Landschaft (Tabelle ROADSIDE_BY_REGION), Zäune als Reihe, Ballen als Gruppe. Ersatzteile für Scheune/Silo/Wasserturm/Werbetafel, falls Modell fehlt; Zaun/Briefkasten/Ballen/Traktor nur mit Modell. Sichtbar nach upload_assets.py; ungetestet.
+
+## Horror-Natur (11.12.2026)
+- Blender: Gnarled (verdrehte bleiche Bäume mit Flechten), Swamp (tote Sumpfbäume auf Stelzwurzeln), Corn (Mais), Wheat (Weizen), Bones (Knochen), Scarecrow (Vogelscheuche).
+- Regions: Felder (Raster 5x5 Pflanzen, 40% mit Vogelscheuche) in Birches/Autumn/Lakeside/Ghosttown; Gnarled/Bones in Darkwood, Moor, Burnt, Ghosttown. Teiche häufiger (50%, Moor/Lakeside 85%).
+- Ersatzteile ohne Modell vorhanden. Ungetestet, Blender-Modelle sichtbar erst nach upload_assets.py.

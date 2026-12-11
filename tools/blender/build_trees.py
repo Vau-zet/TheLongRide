@@ -466,6 +466,125 @@ def sapling(b, rng):
         clump(b, "Leaves_Birch", tuple(p + d * 1.8), 1.5, rng, lumps=(2, 3), flat=0.8)
 
 
+def gnarled(b, rng):
+    """Verdrehter Horrorbaum: schiefer, krummer Stamm, Astknoten, lange krallenartige Aeste, hohle Stelle."""
+    h = rng.uniform(11, 16)
+    trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.32, steps=8)
+    b.tube("Bark_Pale", [tuple(p) for p in trunk], 1.5, seg=9, taper_to=0.3)
+    roots(b, "Bark_Pale", 1.5, rng, count=5)
+    # Knoten und Hohlraum
+    kp = trunk[2]
+    b.ico("Bark_Dark", (kp[0] + 0.9, kp[1], kp[2]), 0.7, scale=(0.5, 1.2, 0.8), subdiv=1, jitter=0.1, rng=rng)
+    for _ in range(rng.randint(2, 3)):
+        t = rng.uniform(0.3, 0.8)
+        q = trunk[min(int(t * (len(trunk) - 1)), len(trunk) - 2)]
+        b.ico("Bark_Dark", (q[0] + rng.uniform(-1, 1), q[1], q[2] + rng.uniform(-1, 1)), 0.45, scale=(1, 0.8, 1), subdiv=1, jitter=0.2, rng=rng)
+    cfg = dict(bend=0.55, seg=4, taper=0.4, children=(2, 2), spread=(35, 80), shrink=0.7,
+               leaf_size=0, up_bias=-0.1, gravity=0.18)
+    for _ in range(rng.randint(5, 7)):
+        t = rng.uniform(0.3, 1.0)
+        idx = min(int(t * (len(trunk) - 1)), len(trunk) - 2)
+        d = rotate_random(UP, rng, 50, 120)
+        branch(b, "Bark_Pale", None, trunk[idx], d, rng.uniform(6, 12), 0.5, 2, rng, cfg)
+    # herabhaengende Moos-/Flechtenfaeden
+    for _ in range(rng.randint(8, 14)):
+        t = rng.uniform(0.4, 0.95)
+        q = trunk[min(int(t * (len(trunk) - 1)), len(trunk) - 2)]
+        x, z = q[0] + rng.uniform(-3, 3), q[2] + rng.uniform(-3, 3)
+        y0 = q[1] + rng.uniform(-1, 1)
+        b.tube("Lichen", [(x, y0, z), (x + rng.uniform(-0.3, 0.3), y0 - 1.2, z), (x + rng.uniform(-0.5, 0.5), y0 - rng.uniform(2.2, 3.6), z + 0.2)], 0.06, seg=3, taper_to=0.01)
+
+
+def swamp_dead(b, rng):
+    """Toter Sumpfbaum auf Stelzwurzeln, Wurzeln im Wasser, Moos."""
+    h = rng.uniform(13, 18)
+    trunk = curve_points((0, 1.5, 0), UP, h, rng, bend=0.14, steps=7)
+    b.tube("Bark_Dark", [tuple(p) for p in trunk], 1.0, seg=9, taper_to=0.2)
+    for k in range(rng.randint(6, 9)):
+        a = 2 * math.pi * k / 8 + rng.uniform(-0.3, 0.3)
+        L = rng.uniform(2.5, 4.5)
+        pts = [(0, 3.2, 0), (math.cos(a) * L * 0.4, 2.4, math.sin(a) * L * 0.4), (math.cos(a) * L, 0.0, math.sin(a) * L)]
+        b.tube("Bark_Dark", pts, 0.45, seg=6, taper_to=0.1)
+    b.box("Moss", (0, 3.4, 0), (1.5, 0.3, 1.5), bevel=0.1)
+    cfg = dict(bend=0.35, seg=5, taper=0.45, children=(2, 3), spread=(30, 70), shrink=0.62,
+               leaf_size=0, up_bias=0.0, gravity=0.1)
+    for _ in range(rng.randint(5, 7)):
+        t = rng.uniform(0.4, 0.95)
+        idx = min(int(t * (len(trunk) - 1)), len(trunk) - 2)
+        branch(b, "Bark_Dark", None, trunk[idx], rotate_random(UP, rng, 40, 100), rng.uniform(4, 8), 0.4, 2, rng, cfg)
+    for _ in range(rng.randint(10, 16)):
+        t = rng.uniform(0.35, 0.95)
+        q = trunk[min(int(t * (len(trunk) - 1)), len(trunk) - 2)]
+        x, z = q[0] + rng.uniform(-2.5, 2.5), q[2] + rng.uniform(-2.5, 2.5)
+        b.tube("Moss", [(x, q[1], z), (x, q[1] - 1.5, z), (x + 0.2, q[1] - rng.uniform(2.5, 4.5), z)], 0.07, seg=3, taper_to=0.01)
+
+
+def corn(b, rng):
+    """Vertrocknetes Maisfeld-Stueck: hohe Stengel mit Blaettern und Kolben, teils geknickt."""
+    for _ in range(rng.randint(14, 20)):
+        x, z = rng.uniform(-2.6, 2.6), rng.uniform(-2.6, 2.6)
+        h = rng.uniform(5.5, 8.0)
+        lean = rng.uniform(-0.5, 0.5)
+        broken = rng.random() < 0.2
+        top_h = h * (0.55 if broken else 1.0)
+        pts = [(x, 0, z), (x + lean * 0.25, top_h * 0.5, z), (x + lean * (1.6 if broken else 0.6), top_h, z + lean * 0.4)]
+        b.tube("Corn_Stalk", pts, 0.14, seg=4, taper_to=0.06)
+        for k in range(rng.randint(4, 6)):
+            y = top_h * (0.2 + 0.14 * k)
+            a = rng.uniform(0, 2 * math.pi)
+            d = Vector((math.cos(a), 0, math.sin(a)))
+            base = Vector((x + lean * 0.3 * y / h, y, z))
+            tipp = base + d * rng.uniform(1.4, 2.4) + Vector((0, -rng.uniform(0.5, 1.4), 0))
+            b.tube("Corn_Stalk", [tuple(base), tuple(base + d * 0.9 + Vector((0, 0.3, 0))), tuple(tipp)], 0.16, seg=3, taper_to=0.02)
+        if not broken and rng.random() < 0.8:
+            cy = top_h * 0.6
+            b.ico("Corn_Cob", (x + 0.3, cy, z), 0.28, scale=(0.7, 1.6, 0.7), subdiv=1)
+
+
+def wheat(b, rng):
+    """Weizen: dichte Halme mit Aehren."""
+    for _ in range(rng.randint(60, 80)):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0, 2.6)
+        h = rng.uniform(2.6, 3.8)
+        lean = rng.uniform(-0.3, 0.3)
+        base = Vector((math.cos(a) * r, 0, math.sin(a) * r))
+        top = base + Vector((lean, h, rng.uniform(-0.3, 0.3)))
+        b.tube("Wheat_Stalk", [tuple(base), tuple(base.lerp(top, 0.5)), tuple(top)], 0.05, seg=3, taper_to=0.03)
+        b.ico("Wheat_Ear", tuple(top + Vector((0, 0.3, 0))), 0.16, scale=(0.6, 2.4, 0.6), subdiv=1)
+
+
+def bones(b, rng):
+    """Knochenhaufen: Schaedel, Rippen, Langknochen."""
+    b.sphere("Bone", (0, 0.45, 0), 0.5, scale=(1, 0.9, 1.1), seg=10, rings=6)
+    b.box("Bone", (0, 0.1, -0.5), (0.4, 0.22, 0.4), bevel=0.04)
+    for s in (-1, 1):
+        b.sphere("Trim_Dark", (s * 0.18, 0.5, -0.42), 0.13, seg=6, rings=4)
+    for k in range(6):
+        x = 1.4 + k * 0.28
+        b.tube("Bone", [(x, 0.0, -0.7), (x, 0.55, -0.35), (x, 0.55, 0.35), (x, 0.0, 0.7)], 0.05, seg=4)
+    b.tube("Bone", [(-1.4, 0.1, 0.8), (-0.4, 0.15, 1.4)], 0.09, seg=5)
+    b.tube("Bone", [(-1.0, 0.1, -0.9), (-0.2, 0.12, -1.6)], 0.08, seg=5)
+    b.box("Moss", (0.5, 0.02, 0.3), (1.2, 0.04, 0.8))
+
+
+def scarecrow(b, rng):
+    """Vogelscheuche im Feld: schiefer Pfahl, Arme, Sack-Kopf, zerlumpter Mantel."""
+    b.box("Wood_Dark", (0, 3.5, 0), (0.3, 7.0, 0.3), rot=Matrix.Rotation(math.radians(rng.uniform(-6, 6)), 4, "Z"))
+    b.box("Wood_Dark", (0, 5.3, 0), (5.2, 0.25, 0.25), rot=Matrix.Rotation(math.radians(rng.uniform(-10, 10)), 4, "Z"))
+    b.box("Fabric_Curtain", (0, 4.2, 0), (1.6, 2.6, 0.5), bevel=0.05)
+    for k in range(5):
+        b.box("Fabric_Curtain", (-0.7 + k * 0.35, 2.6, 0.05), (0.22, rng.uniform(0.5, 1.2), 0.04))
+    for s in (-1, 1):
+        b.box("Fabric_Curtain", (s * 2.5, 4.8, 0), (0.3, 1.0, 0.1))
+    b.sphere("Tent_Fabric", (0, 6.1, 0), 0.65, scale=(1, 1.15, 1), seg=10, rings=6)
+    for s in (-1, 1):
+        b.sphere("Trim_Dark", (s * 0.22, 6.2, -0.55), 0.1, seg=6, rings=4)
+    b.box("Trim_Dark", (0, 5.85, -0.58), (0.5, 0.07, 0.05))
+    b.cyl("Wood_Dark", (0, 6.85, 0), 0.75, 0.12, axis="y", seg=10)
+    b.cyl("Wood_Dark", (0, 7.2, 0), 0.4, 0.6, axis="y", seg=10)
+
+
 TREES = [
     ("Spruce_A", spruce, 11), ("Spruce_B", spruce, 12),
     ("Pine_A", pine, 21), ("Pine_B", pine, 22),
@@ -491,6 +610,12 @@ TREES = [
     ("Flowers_A", lambda b, r: flowers(b, r, "Flower_White"), 211),
     ("Flowers_B", lambda b, r: flowers(b, r, "Flower_Yellow"), 212),
     ("Flowers_C", lambda b, r: flowers(b, r, "Flower_Purple"), 213),
+    ("Gnarled_A", gnarled, 221), ("Gnarled_B", gnarled, 222), ("Gnarled_C", gnarled, 223), ("Gnarled_D", gnarled, 224),
+    ("Swamp_A", swamp_dead, 231), ("Swamp_B", swamp_dead, 232), ("Swamp_C", swamp_dead, 233),
+    ("Corn_A", corn, 241), ("Corn_B", corn, 242), ("Corn_C", corn, 243), ("Corn_D", corn, 244),
+    ("Wheat_A", wheat, 251), ("Wheat_B", wheat, 252), ("Wheat_C", wheat, 253),
+    ("Bones_A", bones, 261), ("Bones_B", bones, 262),
+    ("Scarecrow_A", scarecrow, 271), ("Scarecrow_B", scarecrow, 272),
 ]
 
 
@@ -521,7 +646,7 @@ def main():
 
     # Nahaufnahme der kleinen Teile (Straeucher, Felsen, Staemme)
     small = [(name, group) for (name, _, _), group in zip(TREES, all_objs)
-             if name.split("_")[0] in ("Bush", "Rock", "Log", "Stump", "Grass", "Fern", "Flowers")]
+             if name.split("_")[0] in ("Bush", "Rock", "Log", "Stump", "Grass", "Fern", "Flowers", "Corn", "Wheat", "Bones", "Scarecrow")]
     props = []
     for k, (_, group) in enumerate(small):
         for o in group:
