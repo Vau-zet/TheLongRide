@@ -459,6 +459,47 @@ def interior(b):
         b.sphere("Fabric_Bed", (s, 3.55, 15.6), 1.0, scale=(1.1, 0.3, 0.6), seg=14, rings=8)
     b.box("Wood_Dark", (0, 4.6, 16.3), (W - 1.0, 1.2, 0.3), bevel=0.05)  # Kopfteil
 
+    # Wandverkleidung, Deckenleisten, Kram (Innenraum wirkt bewohnt) ---------
+    for sx in (-1, 1):
+        x = sx * (W / 2 - 0.53)
+        spans = [(-10.5, 16.4)] if sx < 0 else [(-10.5, DOOR[0] - 0.3), (DOOR[1] + 0.3, 16.4)]
+        for z0, z1 in spans:
+            b.box("Wood_Dark", (x, 1.5, (z0 + z1) / 2), (0.05, 3.0, z1 - z0))
+            b.box("Wood", (x - sx * 0.03, 3.05, (z0 + z1) / 2), (0.08, 0.12, z1 - z0))
+            for z in range(int(z0) + 1, int(z1), 1):
+                b.box("Trim_Dark", (x - sx * 0.03, 1.5, z), (0.02, 2.9, 0.03))
+        b.box("Wood", (sx * (W / 2 - 0.6), H - 0.1, 0.0), (0.2, 0.2, L - 2.0))
+    # Bilder und Uhr an der Trennwand (Wohnzimmerseite)
+    for x, y, w_, h_ in ((-3.6, 5.4, 1.4, 1.0), (3.4, 5.8, 1.0, 1.3)):
+        b.box("Wood_Dark", (x, y, 8.76), (w_ + 0.2, h_ + 0.2, 0.06))
+        b.box("Plate", (x, y, 8.72), (w_, h_, 0.04))
+    b.cyl("Plate", (3.4, 3.4, 8.74), 0.4, 0.05, axis="z", seg=16)
+    b.torus("Trim_Dark", (3.4, 3.4, 8.72), 0.42, 0.04, axis="z", seg=16, ring=4)
+    # Flaschen, Dosen und Geschirrtuch in der Kueche
+    for i, (dz, r, h) in enumerate(((-2.0, 0.14, 0.8), (-1.6, 0.12, 0.6), (-1.25, 0.16, 0.5))):
+        b.cyl("Glass" if i == 0 else "Kitchen_Metal", (kx + 0.7, 3.72 + h / 2, 2.0 + dz), r, h, axis="y", seg=10)
+    b.box("Fabric_Curtain", (kx - 1.36, 2.9, 1.0), (0.04, 0.9, 0.5))
+    # Jacke und Rucksack am Haken neben der Tuer
+    b.box("Chrome", (W / 2 - 0.58, 6.2, -1.9), (0.12, 0.1, 0.8))
+    b.box("Fabric_Blanket", (W / 2 - 0.75, 5.0, -2.1), (0.35, 2.2, 1.1), bevel=0.15)
+    b.box("Fabric_Seat", (W / 2 - 0.85, 0.7, -2.0), (0.9, 1.4, 1.2), bevel=0.3, seg=2)
+    # Erste-Hilfe-Kasten und Taschenlampe
+    b.box("Rust", (-(W / 2 - 0.62), 6.0, -1.0), (0.2, 0.8, 1.0), bevel=0.06)
+    b.box("Plate", (-(W / 2 - 0.73), 6.0, -1.0), (0.02, 0.5, 0.15))
+    b.cyl("Trim_Dark", (-4.6, 3.45, -6.2), 0.1, 0.6, axis="z", seg=8)
+    # Teppich im Schlafbereich, Schuhe, Nachttisch-Ablage mit Lampe
+    b.box("Fabric_Curtain", (0, 0.06, 9.9), (3.0, 0.03, 1.4), bevel=0.01)
+    for dx in (-0.4, 0.4):
+        b.box("Trim_Dark", (1.6 + dx, 0.2, 10.2), (0.35, 0.3, 0.8), bevel=0.1)
+    b.box("Wood_Dark", (-(W / 2 - 0.9), 5.0, 15.2), (0.8, 0.12, 1.4))
+    b.cyl("Light_Amber", (-(W / 2 - 0.9), 5.35, 15.2), 0.2, 0.4, axis="y", seg=10, radius2=0.3)
+    b.box("Wood_Dark", (-(W / 2 - 0.9), 5.25, 14.6), (0.5, 0.25, 0.35))  # Buecher
+    # Armaturenbrett: Wackelfigur, Kaffeebecher, Zettel am Spiegel
+    b.sphere("Light_Amber", (1.4, 3.85, -15.2), 0.16)
+    b.cyl("Kitchen_Metal", (1.4, 3.6, -15.2), 0.09, 0.3, axis="y", seg=8)
+    b.cyl("Fridge", (-1.2, 3.75, -14.9), 0.17, 0.4, axis="y", seg=10)
+    b.box("Plate", (0, 7.4, -16.4), (0.5, 0.7, 0.02))
+
     # Deckenlampen
     for z in (-8, 3, 13):
         b.box("Light_Ceiling", (0, H - 0.07, z), (1.8, 0.08, 1.8), bevel=0.05)

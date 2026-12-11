@@ -131,3 +131,10 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Motorschaden: Wert „Engine“ (0–100) im GameState. Verschleiß pro Strecke, Unfall bei starkem Abbremsen durch Aufprall. Bei 0 springt der Motor nicht an.
 - Reparatur in der Werkstatt: 30 $ = +60 %. HUD zeigt „Motor X %“.
 - Nicht in Studio getestet. Modelle erst im Spiel, wenn ModelIds.luau gefüllt ist (tools/roblox/upload_assets.py) oder manuell importiert.
+
+## Mehr Orte, Reifen, Innenraum (11.12.2026)
+- Welt: 5 Tankstellen mit Shop (-1200, -2250, -2950, -3800, -4950; ab -3700 heruntergekommen), 4 Werkstätten (-850, -1750, -3550, -4250; ab -4000 verlassen).
+- Reifen: zufällige Pannen beim Fahren, bei Unfällen 50 % Chance auf Platten. Platten = weniger Kraft, mehr Widerstand, Wagen zieht zur Seite.
+- Ersatzreifen: Start 1, in Werkstätten 35 $. Wechseln hinten am Wohnmobil (3 s halten, nur im Stand). HUD zeigt Platten und Ersatz.
+- Innenraum (RV.fbx): Holzverkleidung, Bilder, Uhr, Flaschen, Jacke, Rucksack, Erste-Hilfe-Kasten, Teppich, Schuhe, Nachttischlampe, Kram am Armaturenbrett. Deckenlicht im Spiel heller.
+- Nicht in Studio getestet.

@@ -92,6 +92,18 @@ Config.Engine = {
 	RepairAmount = 60,
 }
 
+-- Reifen
+Config.Tires = {
+	StartSpares = 1,
+	SparePrice = 35,
+	PuncturePerStud = 1 / 2500, -- Wahrscheinlichkeit pro Stud fuer einen Platten
+	CrashFlatChance = 0.5,
+	ChangeMaxSpeed = 2, -- Wechseln nur im Stand
+	DriveLossPerFlat = 0.2, -- weniger Antriebskraft pro Platten
+	RollingPerFlat = 2.0, -- mehr Rollwiderstand pro Platten
+	SteerPullPerFlat = 0.08, -- Wagen zieht zur Seite
+}
+
 -- Grundbeduerfnisse (0..100 pro Spieler)
 Config.Needs = {
 	HungerPerMinute = 4,

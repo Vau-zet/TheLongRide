@@ -141,3 +141,7 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 ## T-26 Motorschaden und Reparatur (11.12.2026)
 - Umgesetzt, Test in Studio offen. Risiko: Unfall-Schwelle (20 Studs/s pro Frame) evtl. zu empfindlich/zu träge – beim Test anpassen (Config.Engine).
 - Offen: Reifenschäden, Mechaniker-Passagier repariert Motor.
+
+## T-27 Reifen, mehr Orte, Innenraum (11.12.2026)
+- Umgesetzt, Test in Studio offen. Prüfen: Lage des Reifenwechsel-Prompts (Offset 18 Studs hinter Chassis-Mitte), Panne-Häufigkeit (Config.Tires).
+- Prüfen: neue Orte überschneiden keine Passagier-Haltepunkte (-500, -2600, -4600).

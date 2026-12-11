@@ -485,8 +485,8 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 			CanCollide = false,
 		})
 		local pl = Instance.new("PointLight")
-		pl.Range = 14
-		pl.Brightness = 0.9
+		pl.Range = 18
+		pl.Brightness = 1.4
 		pl.Color = Color3.fromRGB(255, 210, 160)
 		pl.Shadows = true
 		pl.Parent = panel

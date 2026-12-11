@@ -1,7 +1,7 @@
 --!strict
 -- Baut die Welt: Startplatz, eine 6 km lange Landstrasse nach Norden durch
 -- sechs Regionen (siehe Shared/Regions.luau), Passagier-Haltepunkte,
--- drei Tankstellen, zwei Werkstaetten (eine verlassen), ein Zeltplatz, ein
+-- fuenf Tankstellen, vier Werkstaetten (verlassene im Norden), ein Zeltplatz, ein
 -- Hochsitz, eine Stromleitung und eine Strassensperre am Ende.
 --
 -- Spaeter koennen diese Teile durch in Studio gebaute Modelle ersetzt werden.
@@ -21,8 +21,8 @@ local World = {}
 World.ROAD_START_Z = 80
 World.ROAD_END_Z = -6000
 World.ROAD_WIDTH = 28
-World.REST_STOPS = { -1200, -2250, -3800 } -- die letzte ist heruntergekommen
-World.WORKSHOPS = { -1750, -4250 } -- die zweite ist verlassen
+World.REST_STOPS = { -1200, -2250, -2950, -3800, -4950 } -- ab -3700 heruntergekommen
+World.WORKSHOPS = { -850, -1750, -3550, -4250 } -- ab -4000 verlassen
 World.CAMP_Z = -3300
 World.HUNTING_STAND_Z = -5300
 
@@ -40,6 +40,7 @@ World.canisterPrompts = {} :: { ProximityPrompt } -- Reservekanister kaufen (Veh
 World.phonePrompts = {} :: { ProximityPrompt } -- Telefonzelle (Npcs)
 World.supplyPrompts = {} :: { ProximityPrompt } -- Vorraete kaufen (Needs)
 World.repairPrompts = {} :: { ProximityPrompt } -- Motor reparieren (Vehicle)
+World.tirePrompts = {} :: { ProximityPrompt } -- Ersatzreifen kaufen (Vehicle)
 
 -- Leute an festen Orten (werden von Systems/Npcs erzeugt)
 export type NpcSpot = {
@@ -846,12 +847,12 @@ local function decay(m: Instance)
 	end
 end
 
--- Werkstatt (index 1 = offen mit Mechaniker, 2 = verlassen) ----------------------
+-- Werkstatt (offen mit Mechaniker, ab z -4000 verlassen) ----------------------
 local function buildWorkshop(z0: number, index: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "Workshop" .. index
 	folder.Parent = root
-	local abandoned = index > 1
+	local abandoned = z0 <= -4000
 	keepClear(z0, 45, 14, 85)
 
 	part({
@@ -910,6 +911,7 @@ local function buildWorkshop(z0: number, index: number)
 		end
 		table.insert(World.canisterPrompts, promptHolder(folder, canPos + Vector3.new(0, 1, 0), "Kanister kaufen", "Reservekanister", 0.8))
 		table.insert(World.repairPrompts, promptHolder(folder, canPos + Vector3.new(0, 1, 6), "Reparieren", "Werkstatt", 2))
+		table.insert(World.tirePrompts, promptHolder(folder, canPos + Vector3.new(0, 1, -6), "Reifen kaufen", "Werkstatt", 0.8))
 		table.insert(World.npcSpots, {
 			role = "Mechaniker",
 			name = "Mechaniker Brandt",
@@ -1093,7 +1095,7 @@ local function buildRestStop(z0: number, index: number)
 	local stop = Instance.new("Folder")
 	stop.Name = "RestStop" .. index
 	stop.Parent = root
-	local shabby = index == #World.REST_STOPS
+	local shabby = z0 <= -3700
 	keepClear(z0, 90, 0, 140)
 
 	-- Parkplatz rechts neben der Strasse

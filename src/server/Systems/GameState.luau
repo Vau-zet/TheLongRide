@@ -28,6 +28,8 @@ function GameState.resetForNewRound()
 	folder:SetAttribute("FuelMax", Config.FuelMax)
 	folder:SetAttribute("Distance", 0)
 	folder:SetAttribute("Engine", 100)
+	folder:SetAttribute("FlatTires", 0)
+	folder:SetAttribute("SpareTires", Config.Tires.StartSpares)
 end
 
 function GameState.getRoundState(): RoundState
@@ -99,6 +101,24 @@ end
 
 function GameState.setEngine(value: number)
 	folder:SetAttribute("Engine", math.clamp(value, 0, 100))
+end
+
+-- Reifen --------------------------------------------------------------------
+
+function GameState.getFlatTires(): number
+	return (folder:GetAttribute("FlatTires") :: number?) or 0
+end
+
+function GameState.setFlatTires(n: number)
+	folder:SetAttribute("FlatTires", math.clamp(n, 0, 4))
+end
+
+function GameState.getSpareTires(): number
+	return (folder:GetAttribute("SpareTires") :: number?) or 0
+end
+
+function GameState.setSpareTires(n: number)
+	folder:SetAttribute("SpareTires", math.max(0, n))
 end
 
 return GameState

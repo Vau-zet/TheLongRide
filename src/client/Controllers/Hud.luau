@@ -61,6 +61,7 @@ local function refresh()
 	needsLabel.Text = string.format("Hunger %d  Durst %d  Energie %d", pct("Hunger"), pct("Thirst"), pct("Energy"))
 	supplyLabel.Text = string.format("Essen %d (F)  Wasser %d (G)", num("Food"), num("Water"))
 	distLabel.Text ..= string.format("   Motor %d %%", math.floor(num("Engine") + 0.5))
+	aliveLabel.Text ..= string.format("   Reifen: %d platt, %d Ersatz", num("FlatTires"), num("SpareTires"))
 	root.Visible = state:GetAttribute("RoundState") == "Playing"
 end
 

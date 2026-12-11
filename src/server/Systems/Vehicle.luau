@@ -22,6 +22,7 @@ local rv: RVBuilder.RVParts? = nil
 local connections: { RBXScriptConnection } = {}
 local lastPos: Vector3? = nil
 local lastSpeed = 0
+local tireRng = Random.new()
 
 local function disconnectAll()
 	for _, c in connections do
@@ -194,6 +195,10 @@ local function drive(dt: number)
 			if hasDriver then
 				GameState.setFuel(fuel - delta * Config.Vehicle.FuelPerStud)
 				GameState.setEngine(GameState.getEngine() - delta * Config.Engine.WearPerStud)
+				if GameState.getFlatTires() < 4 and tireRng:NextNumber() < delta * Config.Tires.PuncturePerStud then
+					GameState.setFlatTires(GameState.getFlatTires() + 1)
+					Net.fireAll("Notify", "Reifenpanne! Halt an und wechsle den Reifen (hinten am Wohnmobil).")
+				end
 			end
 		end
 	end
@@ -205,6 +210,10 @@ local function drive(dt: number)
 		local before = GameState.getEngine()
 		GameState.setEngine(before - drop * Config.Engine.CrashDamagePerStudPerSec)
 		Net.fireAll("Notify", string.format("Unfall! Motor bei %d %%.", math.floor(GameState.getEngine())))
+		if GameState.getFlatTires() < 4 and tireRng:NextNumber() < Config.Tires.CrashFlatChance then
+			GameState.setFlatTires(GameState.getFlatTires() + 1)
+			Net.fireAll("Notify", "Ein Reifen ist geplatzt!")
+		end
 	end
 	lastSpeed = speed
 end
@@ -254,6 +263,7 @@ function Vehicle.spawnRV()
 	lastBrake, lastReverse = nil, nil
 	setHeadlights(parts, true)
 	setupDoor(parts)
+	setupTirePrompt(parts)
 	table.insert(
 		connections,
 		parts.driverSeat:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -338,7 +348,77 @@ local function onRepair(player: Player, holder: BasePart)
 	Net.fireAll("Notify", string.format("%s hat den Motor repariert (-%d $).", player.DisplayName, price))
 end
 
+local function onBuyTire(player: Player, holder: BasePart)
+	local parts = rv
+	if not parts or GameState.getRoundState() ~= "Playing" then
+		return
+	end
+	if (parts.chassis.Position - holder.Position).Magnitude > 60 then
+		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg.")
+		return
+	end
+	local price = Config.Tires.SparePrice
+	if not GameState.trySpend(price) then
+		Net.fire(player, "Notify", string.format("Ein Ersatzreifen kostet %d $. Zu wenig Geld.", price))
+		return
+	end
+	GameState.setSpareTires(GameState.getSpareTires() + 1)
+	Net.fireAll("Notify", string.format("%s hat einen Ersatzreifen gekauft (-%d $).", player.DisplayName, price))
+end
+
+local function onChangeTire(player: Player)
+	if not rv or GameState.getRoundState() ~= "Playing" then
+		return
+	end
+	if GameState.getFlatTires() <= 0 then
+		Net.fire(player, "Notify", "Alle Reifen sind heil.")
+		return
+	end
+	if math.abs(Vehicle.getForwardSpeed()) > Config.Tires.ChangeMaxSpeed then
+		Net.fire(player, "Notify", "Erst anhalten!")
+		return
+	end
+	if GameState.getSpareTires() <= 0 then
+		Net.fire(player, "Notify", "Kein Ersatzreifen mehr. In einer Werkstatt kaufen.")
+		return
+	end
+	GameState.setSpareTires(GameState.getSpareTires() - 1)
+	GameState.setFlatTires(GameState.getFlatTires() - 1)
+	Net.fireAll("Notify", string.format("%s hat einen Reifen gewechselt.", player.DisplayName))
+end
+
+local function setupTirePrompt(parts: RVBuilder.RVParts)
+	local holder = Instance.new("Part")
+	holder.Name = "SpareTireHolder"
+	holder.Size = Vector3.new(2, 2, 1)
+	holder.Transparency = 1
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.Massless = true
+	holder.CFrame = parts.chassis.CFrame * CFrame.new(-2.4, 2, 18)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = holder
+	weld.Part1 = parts.chassis
+	weld.Parent = holder
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Reifen wechseln"
+	prompt.ObjectText = "Ersatzrad"
+	prompt.HoldDuration = 3
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = holder
+	holder.Parent = parts.model
+	prompt.Triggered:Connect(onChangeTire)
+end
+
 function Vehicle.init()
+	for _, prompt in World.tirePrompts do
+		local holder = prompt.Parent :: BasePart
+		prompt.ObjectText = string.format("Ersatzreifen (%d $)", Config.Tires.SparePrice)
+		prompt.Triggered:Connect(function(player)
+			onBuyTire(player, holder)
+		end)
+	end
 	for _, prompt in World.repairPrompts do
 		local holder = prompt.Parent :: BasePart
 		prompt.ObjectText = string.format("Werkstatt (%d $, +%d %% Motor)", Config.Engine.RepairPrice, Config.Engine.RepairAmount)

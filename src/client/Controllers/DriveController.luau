@@ -308,7 +308,9 @@ local function step(dt: number)
 	local engineBrake = if throttleSmooth < 0.05 and state.gear > 0
 		then weight * e.EngineBrakeG * math.clamp(rpm / e.RedlineRPM, 0, 1)
 		else 0
-	local rolling = weight * cfg.RollingG
+	local flats = if gameState then (gameState:GetAttribute("FlatTires") :: number?) or 0 else 0
+	driveForce *= math.max(0.2, 1 - flats * Config.Tires.DriveLossPerFlat)
+	local rolling = weight * cfg.RollingG * (1 + flats * Config.Tires.RollingPerFlat)
 
 	-- Radgeschwindigkeit, bei der der Motor die Drehzahlgrenze erreicht
 	local topOmega = (e.RedlineRPM * 2 * math.pi / 60) / (ratio * cfg.FinalDrive)
@@ -354,7 +356,8 @@ local function step(dt: number)
 	local maxAngle = cfg.MaxSteerAngle * (1 - cfg.SteerAtSpeed * speedRatio)
 	-- SteerFloat > 0 = rechts. Negativer Servowinkel = Rad zeigt nach rechts.
 	-- Ackermann wird fuer die gewollte Richtung gerechnet, SteerSign dreht nur den Servo.
-	local center = -steerSmooth * maxAngle
+	local pull = if math.abs(speed) > 3 then flats * Config.Tires.SteerPullPerFlat else 0
+	local center = -math.clamp(steerSmooth + pull, -1, 1) * maxAngle
 	local leftAngle, rightAngle = steerAngles(center)
 	for _, w in wheels do
 		if w.steer then
