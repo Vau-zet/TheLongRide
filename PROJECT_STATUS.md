@@ -233,3 +233,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Brücken detailliert (11.12.2026)
 - Blender: 5 Brücken mit Pigmentvarianten (Stone_1–4, Brick_1–4, Plank_1–5, Stahl grün/blau/rot, Seil, Lampenglas, Mörtel, Flechten): Bridge (Beton, Markierung, Graffiti, Lampen), Bridge_Stone (Einzelblöcke, Schlussstein), Bridge_Brick (Backstein, Zuganker), Bridge_Wood (Bohlen in 5 Tönen, Seilgeländer, Laternen), Bridge_Truss (Stahlfachwerk, Nieten, Gitterrost). Neue Materialien in rbxlib.COLORS + AssetLook.
 - World.buildRiver wählt je Landschaft zufällig aus 2–3 Typen. Nach upload_assets.py sichtbar; ungetestet.
+
+## Straßen-Details (11.12.2026)
+- buildRoadWear: je Chunk eigene Zufallsfolge (vorher überall gleiches Muster). Neu: Teerfugen quer, Asphaltfelder in anderen Grautönen, Rand-Schmutz/Sand, Kies, Risse mit Verzweigungen, Flicken mit Kante, Schlaglöcher mit Rand, Bremsspuren, Ölflecken, Kanaldeckel, Abflussgitter, Laub/Zweige, Pfützen, Leitnägel (Neon) in der Mittellinie.
+- Ungetestet; ca. 600–900 Teile pro Chunk (Hänger beim Chunk-Bau und FPS prüfen, ggf. Abstände erhöhen).

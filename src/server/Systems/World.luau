@@ -1095,39 +1095,132 @@ local function buildRoadWear()
 		end
 		z = z1
 	end
-	-- Zufaellige Schaeden
-	z = span.top - 30
+	-- Je Chunk eigene Zufallsfolge (sonst wiederholt sich das Muster)
+	rng = Random.new(math.floor(span.top) * 7 + 2024)
+	local function shade(base: number, spread: number): Color3
+		local v = base + rng:NextNumber(-spread, spread)
+		return Color3.fromRGB(v, v, v + 2)
+	end
+	-- Querfugen (Teerfugen) in unregelmaessigen Abstaenden
+	z = span.top - 5
+	while z > span.bot + 5 do
+		flat("TarSeam", Vector3.new(World.ROAD_WIDTH - 1, 0.02, 0.18), CFrame.new(0, 0.412, z) * CFrame.Angles(0, rng:NextNumber(-0.03, 0.03), 0), Color3.fromRGB(26, 26, 28), Enum.Material.SmoothPlastic)
+		z -= rng:NextNumber(9, 22)
+	end
+	-- Asphaltfelder in leicht anderen Grautoenen (Ausbesserungen aus anderen Jahren)
+	z = span.top - 10
+	while z > span.bot + 40 do
+		local len = rng:NextNumber(20, 90)
+		local lane = rng:NextInteger(0, 1) * 2 - 1
+		local wd = rng:NextNumber(5, 12)
+		flat("AsphaltField", Vector3.new(wd, 0.025, len), CFrame.new(lane * rng:NextNumber(2, 8), 0.408, z - len / 2), shade(52, 9), Enum.Material.Asphalt)
+		z -= len + rng:NextNumber(10, 60)
+	end
+	-- Schmutz und Sand an den Raendern, Laub und Kies
+	z = span.top - 4
+	while z > span.bot + 10 do
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		local len = rng:NextNumber(6, 28)
+		flat("EdgeDirt", Vector3.new(rng:NextNumber(1.5, 4.5), 0.03, len), CFrame.new(side * (halfW - rng:NextNumber(0.5, 2)), 0.414, z - len / 2), Color3.fromRGB(rng:NextInteger(84, 104), rng:NextInteger(74, 90), rng:NextInteger(56, 70)), Enum.Material.Sand)
+		for _ = 1, rng:NextInteger(0, 3) do
+			local lx = side * rng:NextNumber(halfW - 7, halfW - 1)
+			flat("RoadGravel", Vector3.new(rng:NextNumber(0.2, 0.5), 0.05, rng:NextNumber(0.2, 0.5)), CFrame.new(lx, 0.43, z - rng:NextNumber(0, len)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), Color3.fromRGB(110, 104, 94), Enum.Material.Pebble)
+		end
+		z -= rng:NextNumber(10, 24)
+	end
+	-- Zufaellige Schaeden und Details
+	z = span.top - 20
 	while z > span.bot + 20 do
 		local roll = rng:NextNumber()
 		local x = rng:NextNumber(-halfW + 2, halfW - 2)
-		if roll < 0.35 then
-			-- Flickstelle (neuer, dunkler Asphalt, rechteckig)
-			flat("Patch", Vector3.new(rng:NextNumber(3, 9), 0.03, rng:NextNumber(4, 14)), CFrame.new(x, 0.41, z) * CFrame.Angles(0, rng:NextNumber(-0.1, 0.1), 0), Color3.fromRGB(32, 32, 34), Enum.Material.Asphalt)
-		elseif roll < 0.65 then
-			-- Riss: duenne Zickzack-Linie
+		if roll < 0.18 then
+			flat("Patch", Vector3.new(rng:NextNumber(3, 9), 0.03, rng:NextNumber(4, 14)), CFrame.new(x, 0.41, z) * CFrame.Angles(0, rng:NextNumber(-0.1, 0.1), 0), shade(32, 5), Enum.Material.Asphalt)
+			flat("PatchEdge", Vector3.new(0.12, 0.032, rng:NextNumber(4, 10)), CFrame.new(x, 0.412, z), Color3.fromRGB(20, 20, 20), Enum.Material.SmoothPlastic)
+		elseif roll < 0.38 then
 			local cx, cz = x, z
-			for _ = 1, rng:NextInteger(3, 7) do
+			for _ = 1, rng:NextInteger(4, 10) do
 				local a = rng:NextNumber(-0.9, 0.9)
-				local l = rng:NextNumber(1.5, 4)
+				local l = rng:NextNumber(1.2, 4)
 				local dir = Vector3.new(math.sin(a), 0, -math.cos(a))
 				local mid = Vector3.new(cx, 0.425, cz) + dir * l / 2
-				flat("Crack", Vector3.new(0.12, 0.02, l), CFrame.lookAt(mid, mid + dir), Color3.fromRGB(22, 22, 23), Enum.Material.SmoothPlastic)
+				flat("Crack", Vector3.new(rng:NextNumber(0.08, 0.2), 0.02, l), CFrame.lookAt(mid, mid + dir), Color3.fromRGB(20, 20, 21), Enum.Material.SmoothPlastic)
+				if rng:NextNumber() < 0.3 then
+					local b = Vector3.new(cx, 0.425, cz) + dir * l * 0.5
+					local ba = a + rng:NextNumber(-1.2, 1.2)
+					local bd = Vector3.new(math.sin(ba), 0, -math.cos(ba))
+					flat("CrackBranch", Vector3.new(0.07, 0.02, 1.6), CFrame.lookAt(b + bd * 0.8, b + bd * 1.6), Color3.fromRGB(22, 22, 23), Enum.Material.SmoothPlastic)
+				end
 				cx += dir.X * l
 				cz += dir.Z * l
 				if math.abs(cx) > halfW - 1 then
 					break
 				end
 			end
-		elseif roll < 0.75 then
-			-- Schlagloch (nur Optik) mit Pfuetzenrest
+		elseif roll < 0.46 then
 			local r = rng:NextNumber(1.2, 2.6)
 			flat("Pothole", Vector3.new(0.03, r * 2, r * 1.6), CFrame.new(x, 0.43, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(28, 27, 26), Enum.Material.Slate)
-		elseif roll < 0.9 then
-			-- ausgebrochene Kante: Schotterzungen in den Asphalt
+			flat("PotholeRim", Vector3.new(0.025, r * 2.5, r * 2.1), CFrame.new(x, 0.42, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(58, 56, 54), Enum.Material.Pebble)
+		elseif roll < 0.54 then
 			local side = if rng:NextNumber() < 0.5 then -1 else 1
 			flat("EdgeBreak", Vector3.new(rng:NextNumber(1, 2.5), 0.03, rng:NextNumber(4, 10)), CFrame.new(side * (halfW - 0.8), 0.413, z), Color3.fromRGB(85, 80, 70), Enum.Material.Pebble)
+		elseif roll < 0.62 then
+			-- Bremsspur: zwei schwarze Streifen, leicht gebogen
+			local a0 = rng:NextNumber(-0.12, 0.12)
+			for _, off in { -0.9, 0.9 } do
+				for k = 0, 3 do
+					flat("SkidMark", Vector3.new(0.45, 0.02, 3.2), CFrame.new(x + off + math.sin(a0) * k * 3, 0.415, z - k * 3) * CFrame.Angles(0, a0, 0), Color3.fromRGB(16, 16, 17), Enum.Material.SmoothPlastic)
+				end
+			end
+		elseif roll < 0.72 then
+			-- Oelfleck: dunkel, glaenzend, unregelmaessig aus Ellipsen
+			for _ = 1, rng:NextInteger(2, 4) do
+				local r = rng:NextNumber(0.5, 1.6)
+				flat("OilStain", Vector3.new(0.02, r * 2, r * rng:NextNumber(1.2, 2.2)), CFrame.new(x + rng:NextNumber(-1, 1), 0.416, z + rng:NextNumber(-1, 1)) * CFrame.Angles(math.rad(rng:NextNumber(-3, 3)), rng:NextNumber(0, 6), math.rad(90)), Color3.fromRGB(14, 14, 18), Enum.Material.Glass)
+			end
+		elseif roll < 0.8 then
+			-- Kanaldeckel
+			local lx = if rng:NextNumber() < 0.5 then rng:NextNumber(-12, -3) else rng:NextNumber(3, 12)
+			flat("Manhole", Vector3.new(0.05, 2.2, 2.2), CFrame.new(lx, 0.43, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(58, 52, 46), Enum.Material.CorrodedMetal)
+			flat("ManholeRing", Vector3.new(0.04, 2.7, 2.7), CFrame.new(lx, 0.42, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(30, 30, 30), Enum.Material.Metal)
+			for k = -1, 1 do
+				flat("ManholeRib", Vector3.new(0.07, 0.12, 1.8), CFrame.new(lx + k * 0.5, 0.44, z), Color3.fromRGB(42, 38, 34), Enum.Material.Metal)
+			end
+		elseif roll < 0.87 then
+			-- Abflussgitter am Rand
+			local side = if rng:NextNumber() < 0.5 then -1 else 1
+			flat("DrainFrame", Vector3.new(1.6, 0.05, 3.2), CFrame.new(side * (halfW - 1.1), 0.42, z), Color3.fromRGB(40, 40, 42), Enum.Material.Metal)
+			for k = -3, 3 do
+				flat("DrainBar", Vector3.new(1.3, 0.07, 0.1), CFrame.new(side * (halfW - 1.1), 0.44, z + k * 0.4), Color3.fromRGB(80, 78, 74), Enum.Material.CorrodedMetal)
+			end
+		elseif roll < 0.93 then
+			-- Laub und Zweige auf der Fahrbahn
+			for _ = 1, rng:NextInteger(5, 14) do
+				flat("RoadLeaf", Vector3.new(rng:NextNumber(0.25, 0.6), 0.03, rng:NextNumber(0.25, 0.6)), CFrame.new(x + rng:NextNumber(-3, 3), 0.43, z + rng:NextNumber(-3, 3)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), Color3.fromRGB(rng:NextInteger(90, 140), rng:NextInteger(60, 90), rng:NextInteger(25, 45)), Enum.Material.Grass)
+			end
+			flat("RoadTwig", Vector3.new(0.12, 0.08, rng:NextNumber(1.5, 3.5)), CFrame.new(x, 0.45, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color3.fromRGB(60, 44, 32), Enum.Material.Wood)
+		else
+			-- Pfuetze (spiegelnd)
+			local r = rng:NextNumber(1.5, 3.5)
+			flat("Puddle", Vector3.new(0.02, r * 2, r * rng:NextNumber(1.4, 2.4)), CFrame.new(x, 0.418, z) * CFrame.Angles(0, rng:NextNumber(0, 3), math.rad(90)), Color3.fromRGB(36, 44, 50), Enum.Material.Glass)
 		end
-		z -= rng:NextNumber(14, 40)
+		z -= rng:NextNumber(8, 20)
+	end
+	-- Leitnaegel (Katzenaugen) in der Mittellinie
+	z = span.top - 6
+	while z > span.bot + 6 do
+		part({
+			Name = "RoadStud",
+			Size = Vector3.new(0.4, 0.12, 0.3),
+			Position = Vector3.new(0, 0.47, z),
+			Color = Color3.fromRGB(230, 210, 120),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Parent = f,
+		})
+		z -= 24
 	end
 end
 
