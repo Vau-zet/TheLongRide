@@ -354,6 +354,118 @@ def log(b, rng):
     roots(b, "Bark_Dark", 1.1, rng, count=4)
 
 
+def grass(b, rng):
+    """Grasbueschel: dichte, leicht gebogene Halme, 1 Material (ein Mesh, billig)."""
+    for _ in range(rng.randint(34, 46)):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.0, 1.4) ** 1.1
+        h = rng.uniform(1.6, 3.4)
+        lean = math.radians(rng.uniform(5, 32))
+        d = Vector((math.cos(a) * math.sin(lean), math.cos(lean), math.sin(a) * math.sin(lean)))
+        base = Vector((math.cos(a + 1) * r, 0, math.sin(a + 1) * r))
+        tip = base + d * h
+        mid = base + d * h * 0.5 + Vector((0, 0, 0))
+        b.tube("Grass_Blade", [tuple(base), tuple(mid), tuple(tip)], 0.1, seg=3, taper_to=0.01)
+
+
+def fern(b, rng):
+    """Farn: Wedel als gebogene, flache Blaetter."""
+    for k in range(rng.randint(9, 13)):
+        a = 2 * math.pi * k / 11 + rng.uniform(-0.2, 0.2)
+        L = rng.uniform(2.4, 3.6)
+        up = rng.uniform(0.7, 1.4)
+        pts = [Vector((0, 0.1, 0)), Vector((math.cos(a) * L * 0.4, up, math.sin(a) * L * 0.4)),
+               Vector((math.cos(a) * L * 0.8, up * 0.9, math.sin(a) * L * 0.8)),
+               Vector((math.cos(a) * L, up * 0.2, math.sin(a) * L))]
+        b.tube("Fern_Leaf", [tuple(p) for p in pts], 0.2, seg=4, taper_to=0.04)
+        for t in (0.35, 0.55, 0.75):
+            p = pts[1].lerp(pts[3], t)
+            for s in (-1, 1):
+                side = Vector((-math.sin(a), 0, math.cos(a))) * s
+                b.tube("Fern_Leaf", [tuple(p), tuple(p + side * 0.8 + Vector((0, -0.25, 0)))], 0.1, seg=3, taper_to=0.02)
+
+
+def flowers(b, rng, color="Flower_White"):
+    grass(b, rng)
+    for _ in range(rng.randint(5, 8)):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.2, 1.3)
+        h = rng.uniform(2.2, 3.6)
+        base = Vector((math.cos(a) * r, 0, math.sin(a) * r))
+        top = base + Vector((rng.uniform(-0.3, 0.3), h, rng.uniform(-0.3, 0.3)))
+        b.tube("Grass_Blade", [tuple(base), tuple(top)], 0.07, seg=3, taper_to=0.05)
+        b.ico(color, tuple(top), 0.32, scale=(1, 0.5, 1), subdiv=1)
+
+
+def stump(b, rng):
+    h = rng.uniform(2.0, 3.2)
+    b.tube("Bark_Brown", [(0, -0.4, 0), (0, h, 0)], 1.4, seg=10, taper_to=1.0)
+    b.cyl("Wood_Cut", (0, h, 0), 1.0, 0.1, axis="y", seg=10)
+    roots(b, "Bark_Brown", 1.4, rng, count=5)
+    if rng.random() < 0.7:
+        b.ico("Moss", (0.5, h * 0.5, 0.4), 0.7, scale=(1, 0.5, 1), subdiv=1, jitter=0.2, rng=rng)
+
+
+def beech(b, rng):
+    """Buche: glatter grauer Stamm, grosse dichte, dunkle Krone."""
+    h = rng.uniform(14, 18)
+    trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.05, steps=6)
+    b.tube("Bark_Grey", [tuple(p) for p in trunk], 1.9, seg=12, taper_to=1.0)
+    roots(b, "Bark_Grey", 1.9, rng, count=6)
+    cfg = dict(bend=0.14, seg=7, taper=0.6, children=(2, 3), spread=(20, 45), shrink=0.7,
+               leaf_size=6.5, leaf_flat=0.8, up_bias=0.3, lumps=(4, 6))
+    top = trunk[-1]
+    for _ in range(rng.randint(5, 6)):
+        d = rotate_random(UP, rng, 30, 70)
+        branch(b, "Bark_Grey", "Leaves_Beech", trunk[rng.randint(3, 5)].lerp(top, 0.5), d, rng.uniform(10, 14), 1.0, 2, rng, cfg)
+
+
+def larch(b, rng):
+    """Laerche: kegelig, lichte, hellgelbgruene Nadelbueschel auf waagrechten Aesten."""
+    h = rng.uniform(30, 38)
+    trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.03, steps=8)
+    b.tube("Bark_Brown", [tuple(p) for p in trunk], 0.9, seg=8, taper_to=0.1)
+    roots(b, "Bark_Brown", 0.9, rng, count=4)
+    for i in range(11):
+        t = i / 10
+        y = h * (0.25 + 0.7 * t)
+        reach = (1 - t) * rng.uniform(5.5, 7.0) + 0.8
+        for k in range(rng.randint(5, 7)):
+            a = 2 * math.pi * k / 6 + rng.uniform(-0.4, 0.4)
+            d = Vector((math.cos(a), rng.uniform(-0.15, 0.1), math.sin(a))).normalized()
+            p0, p1 = Vector((0, y, 0)), Vector((0, y, 0)) + d * reach
+            b.tube("Bark_Brown", [tuple(p0), tuple(p1)], 0.12, seg=4, taper_to=0.03)
+            for u in (0.45, 0.8):
+                m = p0.lerp(p1, u)
+                b.ico(tone("Leaves_Larch", t, rng), tuple(m), reach * 0.28, scale=(1, 0.6, 1), subdiv=1, jitter=0.2, rng=rng)
+
+
+def cypress(b, rng):
+    """Zypresse/Wacholder: schmale dunkle Saeule."""
+    h = rng.uniform(16, 24)
+    b.tube("Bark_Dark", [(0, -0.4, 0), (0, h * 0.2, 0)], 0.6, seg=6, taper_to=0.5)
+    n = 9
+    for i in range(n):
+        t = i / (n - 1)
+        y = h * (0.1 + 0.88 * t)
+        r = (1 - t ** 1.6) * rng.uniform(2.6, 3.2) + 0.4
+        b.ico(tone("Leaves_Cypress", t, rng), (rng.uniform(-0.2, 0.2), y, rng.uniform(-0.2, 0.2)), r,
+              scale=(1, 1.7, 1), subdiv=2, jitter=0.12, rng=rng)
+
+
+def sapling(b, rng):
+    """Jungbaum mit duennem Stamm und lichter Krone."""
+    h = rng.uniform(7, 10)
+    trunk = curve_points((0, -0.3, 0), UP, h, rng, bend=0.1, steps=5)
+    b.tube("Bark_Birch", [tuple(p) for p in trunk], 0.35, seg=6, taper_to=0.12)
+    top = trunk[-1]
+    clump(b, "Leaves_Birch", tuple(top + Vector((0, 0.5, 0))), 2.6, rng, lumps=(4, 5), flat=0.8)
+    for k in range(rng.randint(2, 3)):
+        p = trunk[rng.randint(2, 4)]
+        d = rotate_random(UP, rng, 50, 80)
+        clump(b, "Leaves_Birch", tuple(p + d * 1.8), 1.5, rng, lumps=(2, 3), flat=0.8)
+
+
 TREES = [
     ("Spruce_A", spruce, 11), ("Spruce_B", spruce, 12),
     ("Pine_A", pine, 21), ("Pine_B", pine, 22),
@@ -369,6 +481,16 @@ TREES = [
     ("Bush_A", bush, 111), ("Bush_B", bush, 112), ("Bush_C", bush, 113),
     ("Rock_A", rock, 121), ("Rock_B", rock, 122), ("Rock_C", rock, 123),
     ("Log_A", log, 131), ("Log_B", log, 132),
+    ("Beech_A", beech, 141), ("Beech_B", beech, 142), ("Beech_C", beech, 143),
+    ("Larch_A", larch, 151), ("Larch_B", larch, 152),
+    ("Cypress_A", cypress, 161), ("Cypress_B", cypress, 162), ("Cypress_C", cypress, 163),
+    ("Sapling_A", sapling, 171), ("Sapling_B", sapling, 172), ("Sapling_C", sapling, 173),
+    ("Stump_A", stump, 181), ("Stump_B", stump, 182),
+    ("Grass_A", grass, 191), ("Grass_B", grass, 192), ("Grass_C", grass, 193), ("Grass_D", grass, 194),
+    ("Fern_A", fern, 201), ("Fern_B", fern, 202), ("Fern_C", fern, 203),
+    ("Flowers_A", lambda b, r: flowers(b, r, "Flower_White"), 211),
+    ("Flowers_B", lambda b, r: flowers(b, r, "Flower_Yellow"), 212),
+    ("Flowers_C", lambda b, r: flowers(b, r, "Flower_Purple"), 213),
 ]
 
 
@@ -399,7 +521,7 @@ def main():
 
     # Nahaufnahme der kleinen Teile (Straeucher, Felsen, Staemme)
     small = [(name, group) for (name, _, _), group in zip(TREES, all_objs)
-             if name.split("_")[0] in ("Bush", "Rock", "Log")]
+             if name.split("_")[0] in ("Bush", "Rock", "Log", "Stump", "Grass", "Fern", "Flowers")]
     props = []
     for k, (_, group) in enumerate(small):
         for o in group:

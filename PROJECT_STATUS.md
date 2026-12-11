@@ -211,3 +211,8 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Jeder Baum bekommt Neigung (±4°), eigene Farbtönung (heller/dunkler, wärmer/kühler), Größe 0.7–1.4, dazu Büsche daneben (45 %). Waldrand unregelmäßig: Abstand zur Straße schwankt per Rauschen (26–86 Studs) statt gleichmäßiger Wand.
 - Fichte in Blender detaillierter (15 Etagen, 10 Zweigspitzen).
 - Noch offen: Straße ist komplett gerade (Kurven/Hügel = großer Umbau von Chunks, Fahrzeug, Verfolger), echte Schatten-Prüfung in Studio.
+
+## Blender-Gras und mehr Baumarten (11.12.2026)
+- Neu in build_trees.py: Grass_A–D (Halmbüschel, 1 Material = 1 Mesh), Fern_A–C, Flowers_A–C (weiß/gelb/lila), Stump_A/B, Beech_A–C (Buche), Larch_A/B (Lärche), Cypress_A–C, Sapling_A–C (Jungbaum). Neue Farben in rbxlib + AssetLook; Gras/Farn/Blumen ohne Kollision und Schatten.
+- World: Bodendecker Grass/Fern/Flower nehmen diese Modelle, sobald importiert (sonst die alten Teile). Regions: neue Arten je Biom gemischt (z. B. Buche/Lärche im Herbstwald, Zypresse im Dunkelwald, Stümpfe überall außer Hochland).
+- Sichtbar erst nach upload_assets.py. Nicht in Studio getestet (FPS mit vielen Gras-Meshes prüfen; Anzahl steht in Regions.cover).

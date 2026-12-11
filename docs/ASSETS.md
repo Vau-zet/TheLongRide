@@ -110,3 +110,4 @@ Fehlen die Modelle, nutzt das Spiel automatisch die einfachen Greybox-Formen.
 
 - Roblox erlaubt höchstens 20 000 Dreiecke pro MeshPart. Die Skripte prüfen das.
 - Die Modelle haben Farben, aber keine Bild-Texturen (Low-Poly-Stil).
+- Trees neu: Beech, Larch, Cypress, Sapling, Stump, Grass, Fern, Flowers (A–D)

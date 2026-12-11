@@ -182,7 +182,7 @@ type Template = { model: Model, bottom: Vector3, kind: string? }
 local templates: { [string]: { Template } } = {}
 
 -- Teile ohne Kollision (Laub, Kleinkram)
-local NO_COLLIDE = { "Leaves", "Ember", "Berry", "Moss" }
+local NO_COLLIDE = { "Leaves", "Ember", "Berry", "Moss", "Grass", "Fern", "Flower" }
 
 local function loadTemplates()
 	local assets = ServerStorage:FindFirstChild("Assets")
@@ -209,7 +209,7 @@ local function loadTemplates()
 				d.CanCollide = solid
 				d.CanQuery = solid
 				d.CanTouch = false
-				d.CastShadow = d.Size.Magnitude > 2
+				d.CastShadow = d.Size.Magnitude > 2 and not (string.sub(d.Name, 1, 5) == "Grass" or string.sub(d.Name, 1, 4) == "Fern" or string.sub(d.Name, 1, 6) == "Flower")
 			end
 		end
 		-- Falls der Import einen ganz anderen Massstab hatte (z. B. Faktor 100)
@@ -318,6 +318,10 @@ local FALLBACK_LEAVES: { [string]: Color3 } = {
 	Oak = Color3.fromRGB(55, 80, 35),
 	Maple = Color3.fromRGB(150, 85, 30),
 	Willow = Color3.fromRGB(85, 105, 55),
+	Beech = Color3.fromRGB(60, 88, 40),
+	Larch = Color3.fromRGB(125, 140, 55),
+	Cypress = Color3.fromRGB(28, 52, 38),
+	Sapling = Color3.fromRGB(95, 120, 50),
 }
 
 local function fallback(parent: Instance, kind: string, pos: Vector3, rng: Random, scale: number)
@@ -342,6 +346,17 @@ local function fallback(parent: Instance, kind: string, pos: Vector3, rng: Rando
 			Color = Color3.fromRGB(45, 70, 35),
 			Material = Enum.Material.Grass,
 			CanCollide = false,
+			Parent = parent,
+		})
+		return
+	elseif kind == "Stump" then
+		part({
+			Name = "Stump",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(2.5 * scale, 2.8, 2.8),
+			CFrame = CFrame.new(pos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = Color3.fromRGB(70, 52, 38),
+			Material = Enum.Material.Wood,
 			Parent = parent,
 		})
 		return
@@ -417,7 +432,7 @@ local function pickKind(weights: { [string]: number }, rng: Random, useTemplates
 	return last
 end
 
-local SMALL_KINDS = { Bush = true, Rock = true, Log = true }
+local SMALL_KINDS = { Bush = true, Rock = true, Log = true, Stump = true }
 
 local function buildVegetation(region: Regions.Region, parent: Folder)
 	local rng = Random.new(4711 + math.floor(-region.startZ))
@@ -474,6 +489,8 @@ local FLOWER_COLORS = {
 	Color3.fromRGB(235, 235, 235),
 }
 
+local BLENDER_COVER = { Grass = "Grass", Fern = "Fern", Flower = "Flowers" }
+
 local function buildCover(region: Regions.Region, parent: Folder)
 	local cover = region.cover
 	if not cover then
@@ -482,12 +499,17 @@ local function buildCover(region: Regions.Region, parent: Folder)
 	local rng = Random.new(31 + math.floor(-region.startZ))
 	for kind, n in cover do
 		local spec = COVER[kind]
+		-- Blender-Modelle (Grass, Farn, Blumen), falls importiert
+		local tKind = BLENDER_COVER[kind]
+		local tList = tKind and templates[tKind]
 		if spec then
 			for _ = 1, n do
 				local side = if rng:NextNumber() < 0.5 then -1 else 1
 				local x = side * (17 + 160 * rng:NextNumber() ^ 2)
 				local z = rng:NextNumber(region.endZ, region.startZ)
-				if isClear(x, z) then
+				if tList and isClear(x, z) then
+					placeTemplate(parent, tList[rng:NextInteger(1, #tList)], Vector3.new(x, 0, z), rng, rng:NextNumber(0.8, 1.8))
+				elseif isClear(x, z) then
 					local k = rng:NextNumber(0.6, 1.5)
 					local color = if kind == "Flower" then FLOWER_COLORS[rng:NextInteger(1, #FLOWER_COLORS)] else spec.color
 					local h = rng:NextNumber(-0.06, 0.06)
