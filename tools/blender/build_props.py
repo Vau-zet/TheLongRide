@@ -453,52 +453,6 @@ def canister(b):
         b.box("Trim_Dark", (s * 0.39, 0.85, 0), (0.03, 1.1, 0.1), rot=Matrix.Rotation(math.radians(-40), 4, "X"))
 
 
-def bridge(b):
-    """Alte Betonbruecke ueber einen Bach. Unterseite (Flussbett) bei y = 0,
-    Fahrbahnplatte oben bei y = 3.0 (im Spiel Bodenhoehe; die Strasse liegt darauf).
-    Breite 40 (x), Laenge 38 (z), Fahrbahn 28 + Randwege."""
-    rng = random.Random(11)
-    L, W, TOP = 38.0, 40.0, 3.0
-    b.box("Concrete", (0, TOP - 0.6, 0), (W, 1.2, L), bevel=0.15)
-    # Randwege leicht erhoeht, mit Kantenstein
-    for s in (-1, 1):
-        b.box("Concrete", (s * (W / 2 - 2.6), TOP + 0.2, 0), (5.2, 0.4, L), bevel=0.06)
-        b.box("Rock", (s * (W / 2 - 5.15), TOP + 0.22, 0), (0.3, 0.46, L), bevel=0.05)
-    # Laengstraeger und Querbalken
-    for x in (-15, -7.5, 0, 7.5, 15):
-        b.box("Metal_Old", (x, TOP - 1.7, 0), (0.7, 1.0, L - 1.0))
-    for z in (-15, -7.5, 0, 7.5, 15):
-        b.box("Metal_Old", (0, TOP - 1.45, z), (W - 4, 0.5, 0.4))
-    # Pfeiler mit Kopfbalken in der Bachmitte
-    for x in (-12, 0, 12):
-        b.cyl("Concrete", (x, 0.8, 0), 0.9, 1.7, axis="y", seg=14)
-        b.box("Moss", (x, 0.25, 0), (1.95, 0.4, 1.95), bevel=0.2)
-    b.box("Concrete", (0, 1.85, 0), (W - 6, 0.6, 2.0), bevel=0.1)
-    # Widerlager an beiden Ufern
-    for s in (-1, 1):
-        b.box("Concrete", (0, 1.4, s * (L / 2 - 2.0)), (W, 2.8, 4.0), bevel=0.1)
-    # Bruestung mit abgeschraegter Krone, Gelaender aus Rohr
-    for s in (-1, 1):
-        x = s * (W / 2 - 0.4)
-        b.box("Concrete", (x, TOP + 0.9, 0), (0.8, 1.4, L), bevel=0.12)
-        for i in range(10):
-            z = -L / 2 + 1.5 + i * (L - 3) / 9
-            b.cyl("Rust", (x, TOP + 2.2, z), 0.09, 1.2, axis="y", seg=8)
-        b.cyl("Rust", (x, TOP + 2.8, 0), 0.11, L - 2.6, axis="z", seg=8)
-        b.cyl("Rust", (x, TOP + 2.25, 0), 0.07, L - 2.6, axis="z", seg=8)
-        # Moos und Rostfahnen an der Aussenseite
-        for _ in range(7):
-            z = rng.uniform(-L / 2 + 2, L / 2 - 2)
-            b.box("Moss", (x + s * 0.42, TOP + rng.uniform(0.3, 0.9), z), (0.04, rng.uniform(0.3, 0.8), rng.uniform(0.8, 2.5)))
-            b.box("Rust", (x + s * 0.42, TOP - 0.7, z), (0.04, rng.uniform(0.5, 1.0), rng.uniform(0.15, 0.4)))
-    # Baujahr-Schild
-    b.box("Plate", (W / 2 - 0.4 + 0.42, TOP + 1.0, L / 2 - 4), (0.04, 0.5, 1.2))
-    # Bruchkante und Flickstellen auf den Randwegen
-    for _ in range(6):
-        s = rng.choice((-1, 1))
-        b.box("Roof_Tar", (s * rng.uniform(W / 2 - 4.5, W / 2 - 1.5), TOP + 0.41, rng.uniform(-L / 2 + 2, L / 2 - 2)), (rng.uniform(0.6, 1.6), 0.02, rng.uniform(0.8, 2.4)))
-
-
 def pursuer(b):
     """Schwarzer Verfolgerwagen, Front -z, Unterkante y = 0 (Spiel: Pursuers.luau)."""
     W, L = CAR_W, CAR_L
@@ -725,64 +679,291 @@ def boat(b):
     b.box("Moss", (0, 0.52, -1.0), (2.0, 0.04, 2.6))
 
 
+def _lamp(b, x, z, top, rng, mat="Metal_Old"):
+    """Strassenlampe mit Arm, Glas und Sockel."""
+    b.box(mat, (x, top + 0.5, z), (0.7, 1.0, 0.7), bevel=0.05)
+    b.cyl(mat, (x, top + 3.2, z), 0.14, 5.4, axis="y", seg=8)
+    b.box(mat, (x * 0.93, top + 5.9, z), (abs(x) * 0.14 + 0.2, 0.16, 0.16))
+    b.box("Lamp_Glass", (x * 0.86, top + 5.7, z), (0.5, 0.2, 0.5), bevel=0.04)
+    b.box(mat, (x * 0.86, top + 5.88, z), (0.62, 0.1, 0.62))
+
+
+def _blocks(b, rng, mats, x0, x1, y0, y1, z, face, nx, ny, jit=0.04, inset=0.0):
+    """Mauerwerk-Front: Raster aus einzelnen Bloecken in wechselnden Farbtoenen.
+    face = +1/-1: Richtung (z), Bloecke versetzt je Reihe."""
+    w, h = (x1 - x0) / nx, (y1 - y0) / ny
+    for j in range(ny):
+        off = (w * 0.5) if j % 2 else 0
+        for i in range(-1, nx):
+            cx = x0 + off + (i + 0.5) * w
+            if cx - w / 2 < x0 - 0.001:
+                cx, ww = x0 + (cx + w / 2 - x0) / 2, cx + w / 2 - x0
+            elif cx + w / 2 > x1 + 0.001:
+                ww = x1 - (cx - w / 2)
+                cx = x1 - ww / 2
+            else:
+                ww = w
+            if ww < 0.2:
+                continue
+            m = rng.choice(mats)
+            hh = h * rng.uniform(0.9, 1.0)
+            b.box(m, (cx, y0 + (j + 0.5) * h, z + face * (inset + rng.uniform(0, jit))), (ww - 0.07, hh - 0.06, 0.28), bevel=0.04, seg=1)
+
+
+def _bolts(b, mat, pts, r=0.07):
+    for p in pts:
+        b.cyl(mat, p, r, 0.06, axis="z", seg=6)
+
+
+def bridge(b):
+    """Betonbruecke, verwittert: Schalungsfugen, Bewehrung, Fahrbahnmarkierung, Graffiti, Moos.
+    Unterseite y = 0, Fahrbahn oben y = 3.0, Breite 40 (x), Laenge 38 (z)."""
+    rng = random.Random(11)
+    L, W, TOP = 38.0, 40.0, 3.0
+    b.box("Concrete", (0, TOP - 0.6, 0), (W, 1.2, L), bevel=0.15)
+    for s in (-1, 1):
+        b.box("Concrete", (s * (W / 2 - 2.6), TOP + 0.2, 0), (5.2, 0.4, L), bevel=0.06)
+        b.box("Rock", (s * (W / 2 - 5.15), TOP + 0.22, 0), (0.3, 0.46, L), bevel=0.05)
+        b.box("Paint_Yellow", (s * (W / 2 - 5.0), TOP + 0.46, 0), (0.12, 0.02, L - 1.0))
+    for x in (-15, -7.5, 0, 7.5, 15):
+        b.box("Steel_Grey", (x, TOP - 1.7, 0), (0.7, 1.0, L - 1.0))
+        for k in range(8):
+            b.cyl("Rust", (x + 0.36, TOP - 1.7, -L / 2 + 3 + k * 4.5), 0.07, 0.05, axis="x", seg=6)
+    for z in (-15, -7.5, 0, 7.5, 15):
+        b.box("Steel_Grey", (0, TOP - 1.45, z), (W - 4, 0.5, 0.4))
+    for x in (-12, 0, 12):
+        b.cyl("Concrete", (x, 0.8, 0), 0.9, 1.7, axis="y", seg=14)
+        b.box("Moss", (x, 0.25, 0), (1.95, 0.4, 1.95), bevel=0.2)
+        for k in range(5):
+            b.box("Rust", (x + rng.uniform(-0.6, 0.6), rng.uniform(0.6, 1.5), 0.92), (0.05, rng.uniform(0.3, 0.7), 0.04))
+    b.box("Concrete", (0, 1.85, 0), (W - 6, 0.6, 2.0), bevel=0.1)
+    for s in (-1, 1):
+        b.box("Concrete", (0, 1.4, s * (L / 2 - 2.0)), (W, 2.8, 4.0), bevel=0.1)
+        # Schalungsfugen auf der Stirnseite, Wasserflecken, Lichen
+        for k in range(1, 8):
+            b.box("Stone_2", (-W / 2 + k * W / 8, 1.4, s * (L / 2 + 0.02)), (0.05, 2.7, 0.03))
+        for _ in range(9):
+            b.box(rng.choice(("Moss", "Lichen")), (rng.uniform(-W / 2 + 1, W / 2 - 1), rng.uniform(0.1, 1.2), s * (L / 2 + 0.03)), (rng.uniform(0.8, 2.5), rng.uniform(0.2, 0.6), 0.03))
+    # Fahrbahn: abgenutzte Spur, Mittelstreifen, Fugen, Flicken
+    b.box("Asphalt_Worn", (0, TOP + 0.02, 0), (W - 11.0, 0.04, L - 0.2))
+    for z in range(-17, 18, 4):
+        b.box("Paint_White", (0, TOP + 0.05, z), (0.3, 0.02, 2.2))
+    for z in (-L / 2 + 4.0, L / 2 - 4.0):
+        b.box("Stone_2", (0, TOP + 0.045, z), (W - 11.0, 0.02, 0.14))
+    for _ in range(8):
+        b.box("Roof_Tar", (rng.uniform(-9, 9), TOP + 0.05, rng.uniform(-L / 2 + 3, L / 2 - 3)), (rng.uniform(0.6, 1.8), 0.015, rng.uniform(0.8, 2.4)))
+    # Bruestung, Gelaender, Lampen
+    for s in (-1, 1):
+        x = s * (W / 2 - 0.4)
+        b.box("Concrete", (x, TOP + 0.9, 0), (0.8, 1.4, L), bevel=0.12)
+        for i in range(10):
+            z = -L / 2 + 1.5 + i * (L - 3) / 9
+            b.cyl("Steel_Green", (x, TOP + 2.2, z), 0.09, 1.2, axis="y", seg=8)
+            b.box("Concrete", (x, TOP + 1.7, z), (0.9, 0.25, 0.5), bevel=0.04)
+        b.cyl("Steel_Green", (x, TOP + 2.8, 0), 0.11, L - 2.6, axis="z", seg=8)
+        b.cyl("Steel_Green", (x, TOP + 2.25, 0), 0.07, L - 2.6, axis="z", seg=8)
+        for _ in range(8):
+            z = rng.uniform(-L / 2 + 2, L / 2 - 2)
+            b.box("Moss", (x + s * 0.42, TOP + rng.uniform(0.3, 0.9), z), (0.04, rng.uniform(0.3, 0.8), rng.uniform(0.8, 2.5)))
+            b.box("Rust", (x + s * 0.42, TOP - 0.7, z), (0.04, rng.uniform(0.5, 1.0), rng.uniform(0.15, 0.4)))
+        for z in (-L / 2 + 5, L / 2 - 5):
+            _lamp(b, x, z, TOP + 1.6, rng)
+    b.box("Graffiti_Red", (W / 2 - 0.4 + 0.42, TOP + 0.9, -3), (0.03, 0.5, 2.6))
+    b.box("Graffiti_Blue", (W / 2 - 0.4 + 0.42, TOP + 0.9, 1.5), (0.03, 0.8, 1.2))
+    b.box("Plate", (W / 2 - 0.4 + 0.42, TOP + 1.0, L / 2 - 4), (0.04, 0.5, 1.2))
+
+
 def bridge_stone(b):
-    """Flache Steinbogenbruecke. Unterseite (Flussbett) y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
+    """Natursteinbogen: einzelne Bloecke in vier Farbtoenen, Schlussstein, Moos, Flechten, Lampen.
+    Unterseite y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
     rng = random.Random(21)
     L, W, TOP = 38.0, 40.0, 3.0
-    b.box("Rock", (0, TOP - 0.5, 0), (W, 1.0, L), bevel=0.12)
-    # flacher Bogen: Sehne 28 (z), Scheitel y = 2.3
+    mats = ["Stone_1", "Stone_2", "Stone_3", "Stone_4"]
+    b.box("Stone_2", (0, TOP - 0.5, 0), (W, 1.0, L), bevel=0.1)
     R = 43.8
-    b.arc("Rock", (0, 2.3 - R, 0), R - 1.4, R, -W / 2, W / 2, 71.4, 108.6, seg=18)
-    # Widerlager und Fuss der Kappen
-    for s_ in (-1, 1):
-        b.box("Rock", (0, 1.4, s_ * (L / 2 - 2.6)), (W, 2.8, 5.2), bevel=0.1)
-        for i in range(8):
-            b.box("Moss", (rng.uniform(-W / 2, W / 2), rng.uniform(0.2, 1.6), s_ * (L / 2 - 5.3)), (rng.uniform(1, 3), rng.uniform(0.2, 0.5), 0.1))
-    # Randwege und Bruestung aus Bruchstein
-    for s_ in (-1, 1):
-        x = s_ * (W / 2 - 0.5)
-        b.box("Concrete", (s_ * (W / 2 - 2.8), TOP + 0.2, 0), (5.2, 0.4, L), bevel=0.06)
-        b.box("Rock", (x, TOP + 1.0, 0), (1.0, 1.6, L), bevel=0.1)
-        for i in range(14):
-            z = -L / 2 + 1.5 + i * (L - 3) / 13
-            b.box("Rock", (x, TOP + 1.95, z), (1.2, 0.35, 2.4), bevel=0.08)
-        for _ in range(9):
+    for i in range(18):
+        a0, a1 = 71.4 + i * 37.2 / 18, 71.4 + (i + 1) * 37.2 / 18
+        b.arc(rng.choice(mats), (0, 2.3 - R, 0), R - 1.4, R, -W / 2, W / 2, a0 + 0.1, a1 - 0.1, seg=2)
+    b.box("Stone_3", (0, 2.35, 0), (W, 1.6, 1.0), bevel=0.06)
+    for s in (-1, 1):
+        b.box("Mortar", (0, 1.4, s * (L / 2 - 2.6)), (W, 2.8, 5.2))
+        _blocks(b, rng, mats, -W / 2, W / 2, 0.0, 2.8, s * (L / 2 - 0.1), s, 12, 5, inset=0.0)
+        _blocks(b, rng, mats, -W / 2, W / 2, 2.8, TOP, s * (L / 2 - 0.1), s, 14, 1)
+        for _ in range(12):
+            b.box(rng.choice(("Moss", "Lichen")), (rng.uniform(-W / 2 + 1, W / 2 - 1), rng.uniform(0.1, 2.0), s * (L / 2 + 0.32)), (rng.uniform(0.6, 2.2), rng.uniform(0.2, 0.7), 0.03))
+    for s in (-1, 1):
+        x = s * (W / 2 - 0.5)
+        b.box("Stone_2", (s * (W / 2 - 3.2), TOP + 0.2, 0), (6.0, 0.4, L), bevel=0.06)
+        for i in range(24):
+            z = -L / 2 + (i + 0.5) * L / 24
+            b.box(rng.choice(mats), (s * (W / 2 - 5.9) , TOP + 0.22, z), (0.5, 0.45, L / 24 - 0.08), bevel=0.03, seg=1)
+        # Bruestung aus Bloecken mit Abdeckplatten
+        b.box("Mortar", (x, TOP + 0.9, 0), (0.8, 1.6, L - 0.2))
+        for r_ in range(3):
+            for i in range(11):
+                z = -L / 2 + 1.5 + (i + 0.5 * (r_ % 2)) * (L - 3) / 11
+                b.box(rng.choice(mats), (x, TOP + 0.25 + r_ * 0.5, z), (1.0, 0.46, (L - 3) / 11 - 0.07), bevel=0.04, seg=1)
+        for i in range(12):
+            z = -L / 2 + 1 + (i + 0.5) * (L - 2) / 12
+            b.box("Stone_3", (x, TOP + 1.82, z), (1.2, 0.22, (L - 2) / 12 - 0.04), bevel=0.04, seg=1)
+        for _ in range(8):
             z = rng.uniform(-L / 2 + 2, L / 2 - 2)
-            b.box("Moss", (x + s_ * 0.52, TOP + rng.uniform(0.2, 1.2), z), (0.05, rng.uniform(0.3, 0.9), rng.uniform(1, 3)))
+            b.box("Moss", (x + s * 0.52, TOP + rng.uniform(0.2, 1.2), z), (0.05, rng.uniform(0.3, 0.9), rng.uniform(1, 3)))
+        for z in (-L / 2 + 3, L / 2 - 3):
+            for dz in (-0.4, 0.4):
+                b.box("Stone_1", (x, TOP + 2.3, z + dz), (1.0, 0.6, 0.9), bevel=0.05)
+            _lamp(b, x, z, TOP + 1.93, rng)
+    b.box("Plate", (W / 2 - 0.4 + 0.52, TOP + 1.0, 0), (0.04, 0.5, 1.4))
+    b.box("Asphalt_Worn", (0, TOP + 0.02, 0), (W - 12.0, 0.04, L - 0.2))
+    for z in range(-17, 18, 4):
+        b.box("Paint_White", (0, TOP + 0.05, z), (0.3, 0.02, 2.2))
+
+
+def bridge_brick(b):
+    """Backsteinbruecke mit Rundbogen (rote Toene), Eisen-Zuganker, Lampen.
+    Unterseite y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
+    rng = random.Random(41)
+    L, W, TOP = 38.0, 40.0, 3.0
+    mats = ["Brick_1", "Brick_2", "Brick_3", "Brick_4"]
+    b.box("Mortar", (0, TOP - 0.5, 0), (W, 1.0, L))
+    R = 43.8
+    for i in range(24):
+        a0, a1 = 71.4 + i * 37.2 / 24, 71.4 + (i + 1) * 37.2 / 24
+        b.arc(rng.choice(mats), (0, 2.3 - R, 0), R - 1.3, R, -W / 2, W / 2, a0 + 0.08, a1 - 0.08, seg=2)
+    for s in (-1, 1):
+        b.box("Mortar", (0, 1.4, s * (L / 2 - 2.6)), (W, 2.8, 5.2))
+        _blocks(b, rng, mats, -W / 2, W / 2, 0.0, 3.0, s * (L / 2 - 0.1), s, 22, 14, jit=0.03)
+        for k in range(5):
+            x = -16 + k * 8
+            b.box("Steel_Grey", (x, 2.2, s * (L / 2 + 0.28)), (0.9, 0.18, 0.1))
+            b.cyl("Steel_Grey", (x, 2.2, s * (L / 2 + 0.36)), 0.3, 0.08, axis="z", seg=10)
+    for s in (-1, 1):
+        x = s * (W / 2 - 0.5)
+        b.box("Stone_2", (s * (W / 2 - 3.2), TOP + 0.2, 0), (6.0, 0.4, L), bevel=0.06)
+        b.box("Mortar", (x, TOP + 0.9, 0), (0.9, 1.6, L - 0.2))
+        for r_ in range(8):
+            for i in range(30):
+                z = -L / 2 + 0.6 + (i + 0.5 * (r_ % 2)) * (L - 1.2) / 30
+                b.box(rng.choice(mats), (x + s * 0.46, TOP + 0.15 + r_ * 0.2, z), (0.06, 0.18, (L - 1.2) / 30 - 0.05), seg=1)
+        b.box("Stone_1", (x, TOP + 1.78, 0), (1.15, 0.2, L), bevel=0.05)
+        for z in (-L / 2 + 3, 0, L / 2 - 3):
+            _lamp(b, x, z, TOP + 1.88, rng, mat="Steel_Green")
+        for _ in range(6):
+            b.box("Lichen", (x + s * 0.5, TOP + rng.uniform(0.2, 1.3), rng.uniform(-L / 2 + 2, L / 2 - 2)), (0.05, rng.uniform(0.2, 0.6), rng.uniform(0.6, 1.8)))
+    b.box("Asphalt_Worn", (0, TOP + 0.02, 0), (W - 12.0, 0.04, L - 0.2))
+    for z in range(-17, 18, 4):
+        b.box("Paint_White", (0, TOP + 0.05, z), (0.3, 0.02, 2.2))
 
 
 def bridge_wood(b):
-    """Holzbruecke auf Pfahljochen. Unterseite y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
+    """Holzbruecke: Bohlen in fuenf Farbtoenen, Stuetzpfaehle mit Streben, Seilgelaender, Laternen.
+    Unterseite y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
     rng = random.Random(31)
     L, W, TOP = 38.0, 40.0, 3.0
-    # Bohlen quer zur Fahrtrichtung
-    n = 38
+    pm = ["Plank_%d" % i for i in range(1, 6)]
+    n = 44
     for i in range(n):
         z = -L / 2 + (i + 0.5) * L / n
-        b.box("Wood", (0, TOP - 0.2, z), (W, 0.4, L / n - 0.04), bevel=0.03)
-    # Langtraeger und Joche
+        d = L / n - 0.05
+        # jede Bohle aus 2-3 Stuecken in eigenem Ton, leicht versetzt
+        cuts = sorted(rng.sample(range(-17, 18, 3), 2))
+        xs = [-W / 2] + [c_ for c_ in cuts] + [W / 2]
+        for k in range(len(xs) - 1):
+            w = xs[k + 1] - xs[k] - 0.05
+            b.box(rng.choice(pm), ((xs[k] + xs[k + 1]) / 2, TOP - 0.2 + rng.uniform(-0.01, 0.015), z), (w, 0.4, d), bevel=0.03, seg=1)
+        if rng.random() < 0.25:
+            b.cyl("Steel_Grey", (rng.uniform(-18, 18), TOP + 0.01, z), 0.05, 0.03, axis="y", seg=6)
     for x in (-16, -8, 0, 8, 16):
-        b.box("Wood_Dark", (x, TOP - 1.0, 0), (0.8, 1.2, L), bevel=0.06)
+        b.box("Plank_4", (x, TOP - 1.0, 0), (0.8, 1.2, L), bevel=0.06)
     for z in (-14, -5, 5, 14):
-        b.box("Wood_Dark", (0, TOP - 1.9, z), (W - 2, 0.7, 0.9), bevel=0.05)
+        b.box("Plank_4", (0, TOP - 1.9, z), (W - 2, 0.7, 0.9), bevel=0.05)
         for x in (-17, -8.5, 0, 8.5, 17):
-            b.cyl("Wood_Dark", (x, (TOP - 1.9) / 2, z), 0.45, TOP - 1.9, axis="y", seg=10)
-    # Widerlager
-    for s_ in (-1, 1):
-        b.box("Wood_Dark", (0, 1.4, s_ * (L / 2 - 1.2)), (W, 2.8, 2.4), bevel=0.08)
-    # Gelaender: Pfosten, Handlauf, Querstreben
-    for s_ in (-1, 1):
-        x = s_ * (W / 2 - 0.5)
+            b.cyl("Plank_2", (x, (TOP - 1.9) / 2, z), 0.45, TOP - 1.9, axis="y", seg=10)
+            b.box("Moss", (x, 0.2, z), (1.1, 0.3, 1.1), bevel=0.1)
+    # Diagonalstreben
+    for z in (-14, 14):
+        for x in (-12.75, -4.25, 4.25, 12.75):
+            b.box("Plank_4", (x, TOP - 1.9, z + (0.9 if z < 0 else -0.9)), (0.25, 0.25, 2.4), rot=_rot_x(0.5 if z < 0 else -0.5))
+    for s in (-1, 1):
+        b.box("Plank_4", (0, 1.4, s * (L / 2 - 1.2)), (W, 2.8, 2.4), bevel=0.08)
+    for s in (-1, 1):
+        x = s * (W / 2 - 0.5)
         for i in range(10):
             z = -L / 2 + 1.0 + i * (L - 2.0) / 9
-            b.box("Wood_Dark", (x, TOP + 1.0, z), (0.4, 2.0, 0.4), bevel=0.04)
-        b.box("Wood", (x, TOP + 2.0, 0), (0.5, 0.3, L - 1.0), bevel=0.05)
-        b.box("Wood", (x, TOP + 1.2, 0), (0.3, 0.25, L - 1.0), bevel=0.04)
+            b.box(rng.choice(pm), (x, TOP + 1.05, z), (0.4, 2.1, 0.4), bevel=0.05, seg=1)
+            b.box("Plank_4", (x, TOP + 2.15, z), (0.5, 0.12, 0.5))
+        b.box("Plank_3", (x, TOP + 2.0, 0), (0.5, 0.3, L - 1.0), bevel=0.05)
+        # Seilgelaender: durchhaengende Seile zwischen den Pfosten
+        for i in range(9):
+            z0 = -L / 2 + 1.0 + i * (L - 2.0) / 9
+            dz = (L - 2.0) / 9
+            for lvl in (0.9, 1.45):
+                b.tube("Rope", [(x, TOP + lvl, z0), (x, TOP + lvl - 0.09, z0 + dz / 2), (x, TOP + lvl, z0 + dz)], 0.04, seg=5)
         for _ in range(6):
             z = rng.uniform(-L / 2 + 2, L / 2 - 2)
-            b.box("Moss", (x + s_ * 0.22, TOP + rng.uniform(0.2, 1.5), z), (0.04, rng.uniform(0.3, 0.7), rng.uniform(0.6, 1.6)))
-    for _ in range(5):
-        b.box("Rust", (rng.uniform(-W / 2 + 4, W / 2 - 4), TOP + 0.01, rng.uniform(-L / 2 + 2, L / 2 - 2)), (rng.uniform(0.4, 0.9), 0.02, rng.uniform(0.4, 0.9)))
+            b.box("Moss", (x + s * 0.22, TOP + rng.uniform(0.2, 1.5), z), (0.04, rng.uniform(0.3, 0.7), rng.uniform(0.6, 1.6)))
+        for z in (-L / 2 + 2.5, L / 2 - 2.5):
+            b.cyl("Plank_4", (x, TOP + 3.0, z), 0.12, 2.0, axis="y", seg=8)
+            b.box("Steel_Grey", (x, TOP + 4.1, z), (0.5, 0.08, 0.5))
+            b.box("Lamp_Glass", (x, TOP + 3.85, z), (0.36, 0.4, 0.36), bevel=0.04)
+            b.box("Steel_Grey", (x, TOP + 4.2, z), (0.42, 0.12, 0.42))
+
+
+def bridge_truss(b):
+    """Stahlfachwerkbruecke, gestrichen (gruen/blau/rot), genietet, Gehwege aus Gitterrost.
+    Unterseite y = 0, Fahrbahn oben y = 3.0, Breite 40, Laenge 38."""
+    rng = random.Random(51)
+    L, W, TOP = 38.0, 40.0, 3.0
+    paint = rng.choice(["Steel_Green", "Steel_Blue", "Steel_Red"])
+    b.box("Concrete", (0, TOP - 0.45, 0), (W, 0.9, L), bevel=0.1)
+    b.box("Asphalt_Worn", (0, TOP + 0.02, 0), (W - 12.0, 0.04, L - 0.2))
+    for z in range(-17, 18, 4):
+        b.box("Paint_White", (0, TOP + 0.05, z), (0.3, 0.02, 2.2))
+    for x in (-15, -7.5, 0, 7.5, 15):
+        b.box("Steel_Grey", (x, TOP - 1.4, 0), (0.6, 1.0, L - 1.0))
+    for s in (-1, 1):
+        b.box("Concrete", (0, 1.4, s * (L / 2 - 2.0)), (W, 2.8, 4.0), bevel=0.1)
+        for k in range(8):
+            b.box("Moss", (rng.uniform(-18, 18), rng.uniform(0.1, 1.2), s * (L / 2 + 0.03)), (rng.uniform(0.8, 2.2), rng.uniform(0.2, 0.5), 0.03))
+    for x in (-12, 12):
+        b.cyl("Concrete", (x, 0.8, 0), 0.9, 1.7, axis="y", seg=14)
+    # Randwege: Gitterrost
+    for s in (-1, 1):
+        b.box("Steel_Grey", (s * (W / 2 - 2.6), TOP + 0.12, 0), (5.0, 0.2, L), bevel=0.03)
+        for k in range(30):
+            b.box("Steel_Grey", (s * (W / 2 - 2.6), TOP + 0.24, -L / 2 + 0.7 + k * 1.2), (5.0, 0.04, 0.08))
+    # Fachwerktraeger: Ober-/Untergurt, Pfosten, Diagonalen, Knotenbleche mit Nieten
+    H = 7.0
+    n = 8
+    for s in (-1, 1):
+        x = s * (W / 2 - 0.4)
+        b.box(paint, (x, TOP + H, 0), (0.5, 0.5, L), bevel=0.05)
+        b.box(paint, (x, TOP + 0.5, 0), (0.5, 0.5, L), bevel=0.05)
+        for i in range(n + 1):
+            z = -L / 2 + i * L / n
+            b.box(paint, (x, TOP + H / 2 + 0.25, z), (0.4, H - 0.5, 0.4), bevel=0.04)
+            b.box(paint, (x - s * 0.02, TOP + 0.5, z), (0.1, 0.9, 0.9))
+            b.box(paint, (x - s * 0.02, TOP + H, z), (0.1, 0.9, 0.9))
+            for dy in (0.1, 0.9):
+                b.cyl("Rust", (x + s * 0.06, TOP + 0.1 + dy, z), 0.06, 0.05, axis="x", seg=6)
+        for i in range(n):
+            z = -L / 2 + (i + 0.5) * L / n
+            ang = math.atan2(L / n, H - 0.5) * (1 if i % 2 else -1)
+            b.box(paint, (x, TOP + H / 2 + 0.25, z), (0.3, 0.3, math.hypot(L / n, H - 0.5)), rot=_rot_x(ang if False else math.atan2(H - 0.5, L / n) * (1 if i % 2 else -1)))
+        b.box("Plate", (x + s * 0.28, TOP + 1.2, L / 2 - 1.5), (0.04, 0.4, 0.9))
+    # Querverbindungen oben
+    for i in (1, 3, 5, 7):
+        z = -L / 2 + i * L / n
+        b.box(paint, (0, TOP + H, z), (W - 0.8, 0.3, 0.3))
+    # Rost und Farbabplatzer
+    for _ in range(14):
+        s = rng.choice((-1, 1))
+        b.box("Rust", (s * (W / 2 - 0.4) + s * 0.27, TOP + rng.uniform(0.5, H), rng.uniform(-L / 2 + 1, L / 2 - 1)), (0.03, rng.uniform(0.2, 0.7), rng.uniform(0.2, 0.9)))
+    b.box("Paint_Yellow", (0, TOP + 0.06, L / 2 - 0.3), (W - 12.0, 0.02, 0.2))
+
+
+def _rot_x(a):
+    return Matrix.Rotation(a, 4, "X")
 
 
 PROPS = [
@@ -800,6 +981,8 @@ PROPS = [
     ("Bridge", bridge),
     ("Bridge_Stone", bridge_stone),
     ("Bridge_Wood", bridge_wood),
+    ("Bridge_Brick", bridge_brick),
+    ("Bridge_Truss", bridge_truss),
     ("Pursuer", pursuer),
     ("House_A", lambda b: house(b, "A", 1)),
     ("House_B", lambda b: house(b, "B", 2)),
@@ -817,6 +1000,7 @@ PREVIEWS = [
     ("props_places.png", ["Workshop", "Trailer", "Camp"]),
     ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
     ("props_bridge.png", ["Bridge", "Bridge_Stone", "Bridge_Wood"]),
+    ("props_bridge2.png", ["Bridge_Brick", "Bridge_Truss"]),
     ("props_town.png", ["House_A", "House_B", "House_Ruin"]),
     ("props_cars2.png", ["Pursuer", "Boat"]),
 ]

@@ -229,3 +229,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Brücken (11.12.2026)
 - Blender: Bridge (Beton), Bridge_Stone (flacher Steinbogen), Bridge_Wood (Holz auf Jochen). World.buildRiver wählt je Landschaft (Birken/Herbst/Hochland = Stein, Dunkelwald/Seeland/Moor = Holz, sonst Beton), sonst Teile-Ersatz. Sichtbar erst nach upload_assets.py.
 - Kurven/Hügel: NICHT gebaut. Erst Studio mit Rojo verbinden, damit man testen kann (großer Umbau: Straße als Segmente mit x-Versatz roadX(z), alle Orte mitschieben, Verfolger-Spur anpassen).
+
+## Brücken detailliert (11.12.2026)
+- Blender: 5 Brücken mit Pigmentvarianten (Stone_1–4, Brick_1–4, Plank_1–5, Stahl grün/blau/rot, Seil, Lampenglas, Mörtel, Flechten): Bridge (Beton, Markierung, Graffiti, Lampen), Bridge_Stone (Einzelblöcke, Schlussstein), Bridge_Brick (Backstein, Zuganker), Bridge_Wood (Bohlen in 5 Tönen, Seilgeländer, Laternen), Bridge_Truss (Stahlfachwerk, Nieten, Gitterrost). Neue Materialien in rbxlib.COLORS + AssetLook.
+- World.buildRiver wählt je Landschaft zufällig aus 2–3 Typen. Nach upload_assets.py sichtbar; ungetestet.

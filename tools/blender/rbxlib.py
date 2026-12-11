@@ -103,6 +103,29 @@ COLORS = {
     "Cable": (20, 20, 20),
 }
 
+# Bruecken: mehrere Farbtoene je Material (Pigmente), jeweils ein Mesh pro Ton
+for _i, _c in enumerate([(138, 134, 124), (118, 114, 106), (152, 140, 118), (100, 104, 100)], 1):
+    COLORS["Stone_%d" % _i] = _c
+for _i, _c in enumerate([(138, 62, 46), (120, 52, 40), (156, 84, 58), (96, 48, 40)], 1):
+    COLORS["Brick_%d" % _i] = _c
+for _i, _c in enumerate([(128, 96, 66), (108, 80, 56), (150, 118, 82), (88, 68, 50), (118, 108, 92)], 1):
+    COLORS["Plank_%d" % _i] = _c
+COLORS.update({
+    "Steel_Green": (52, 88, 70),
+    "Steel_Blue": (46, 78, 118),
+    "Steel_Red": (128, 40, 34),
+    "Steel_Grey": (120, 124, 126),
+    "Rope": (150, 128, 88),
+    "Lamp_Glass": (255, 226, 160),
+    "Paint_White": (222, 220, 210),
+    "Paint_Yellow": (218, 176, 40),
+    "Graffiti_Red": (190, 40, 50),
+    "Graffiti_Blue": (50, 110, 200),
+    "Lichen": (150, 160, 90),
+    "Mortar": (176, 170, 156),
+    "Asphalt_Worn": (62, 62, 66),
+})
+
 # Zu jedem Laub zwei Farbtoene (heller und dunkler), damit Kronen lebendig wirken.
 for _k in [k for k in COLORS if k.startswith("Leaves_")]:
     _r, _g, _b = COLORS[_k]
@@ -117,6 +140,7 @@ SMOOTH_ANGLE = {
     "Fern_": 75,
     "Flower_": 75,
     "Moss": 75,
+    "Lichen": 75,
     "Rock": 45,
     "Glass": 0,
     "Door_Glass": 0,

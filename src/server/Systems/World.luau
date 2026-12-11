@@ -974,8 +974,18 @@ local function buildRiver(z0: number, index: number)
 		end
 	end
 	-- Bruecke: Blender-Modell oder Ersatz aus Teilen (Strasse selbst ist die Fahrbahn)
-	local BRIDGE_BY_REGION = { Birches = "Bridge_Stone", Autumn = "Bridge_Stone", Highlands = "Bridge_Stone", Darkwood = "Bridge_Wood", Lakeside = "Bridge_Wood", Moor = "Bridge_Wood" }
-	local bridgeName = BRIDGE_BY_REGION[region.id] or "Bridge"
+	local BRIDGE_BY_REGION = {
+		Birches = { "Bridge_Stone", "Bridge_Brick" },
+		Autumn = { "Bridge_Brick", "Bridge_Stone", "Bridge_Wood" },
+		Highlands = { "Bridge_Stone", "Bridge_Truss" },
+		Darkwood = { "Bridge_Wood", "Bridge_Stone" },
+		Lakeside = { "Bridge_Wood", "Bridge_Brick" },
+		Moor = { "Bridge_Wood", "Bridge" },
+		Ghosttown = { "Bridge_Truss", "Bridge" },
+		Burnt = { "Bridge", "Bridge_Truss" },
+	}
+	local choices = BRIDGE_BY_REGION[region.id] or { "Bridge", "Bridge_Truss" }
+	local bridgeName = choices[rng:NextInteger(1, #choices)]
 	local bridgeCF = CFrame.new(0, -3, z0)
 	if not (placeProp(bridgeName, f, bridgeCF) or placeProp("Bridge", f, bridgeCF)) then
 		local wHalf = World.ROAD_WIDTH / 2 + 5
