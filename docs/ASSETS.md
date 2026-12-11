@@ -24,6 +24,26 @@ blender -b -P tools/blender/build_props.py -- assets
 
 Oder mit dem Python-Modul `bpy` (`pip install bpy`): `python tools/blender/build_rv.py assets`.
 
+## Automatisch: einmal hochladen, dann lädt das Spiel selbst
+
+Der Server holt die Modelle beim Start von Roblox (`AssetLoader`, per
+`InsertService:LoadAsset`). Dafür müssen sie einmal hochgeladen werden, mit dem
+Skript `tools/roblox/upload_assets.py` über die Roblox Open Cloud API:
+
+1. create.roblox.com → **Open Cloud → API Keys → Create**, Berechtigung **Assets**
+   (Read und Write). Den Schlüssel nie in Chat oder Git schreiben.
+2. Auf dem eigenen PC (Python 3 reicht): `ROBLOX_API_KEY` und `ROBLOX_USER_ID`
+   (oder `ROBLOX_GROUP_ID`) als Umgebungsvariablen setzen.
+3. `python3 tools/roblox/upload_assets.py` (mit `--dry-run` erst nur ansehen).
+4. `src/shared/ModelIds.luau` und `assets/asset_ids.json` committen und pushen.
+   Ab jetzt bringt `rojo serve` die IDs nach Studio und das Spiel lädt die Modelle.
+
+Der Besitzer der Modelle muss derselbe sein wie der Besitzer des Spiels. Nach
+Änderungen an den Blender-Skripten das Skript einfach noch einmal ausführen:
+Es lädt nur geänderte Dateien hoch. **Nicht getestet** gegen die echte API und in
+Studio. Falls Roblox den Upload ablehnt oder die Teilnamen anders ankommen,
+bleibt der manuelle Weg unten.
+
 ## Kommen die Modelle automatisch nach Studio?
 
 **Nein.** Rojo (und damit GitHub) bringt nur den Code nach Studio. Rojo kann

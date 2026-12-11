@@ -5,6 +5,15 @@
 
 local Systems = script:WaitForChild("Systems")
 
+-- Blender-Modelle aus Roblox nachladen (nur wenn hochgeladen, siehe ModelIds). Das
+-- wartet kurz und muss vor World.init fertig sein, sonst baut die Welt Grauboxen.
+local okLoader, loaderErr = pcall(function()
+	require(script:WaitForChild("Builders"):WaitForChild("AssetLoader")).ensure()
+end)
+if not okLoader then
+	warn("[TheLongRide] AssetLoader fehlgeschlagen: " .. tostring(loaderErr))
+end
+
 -- Feste Reihenfolge, damit der Start nachvollziehbar bleibt.
 local ORDER = { "GameState", "World", "Atmosphere", "Vehicle", "Passengers", "Npcs", "Round" }
 
