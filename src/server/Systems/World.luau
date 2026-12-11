@@ -415,6 +415,93 @@ local function buildVegetation(region: Regions.Region, parent: Folder)
 	end
 end
 
+-- Bodendecker: viele kleine Teile ohne Kollision und Schatten, dicht an der Strasse
+local COVER: { [string]: { color: Color3, material: Enum.Material, size: Vector3, shape: Enum.PartType?, y: number } } = {
+	Grass = { color = Color3.fromRGB(70, 95, 45), material = Enum.Material.Grass, size = Vector3.new(2.5, 1.2, 2.5), y = 0.4 },
+	Fern = { color = Color3.fromRGB(40, 75, 35), material = Enum.Material.LeafyGrass, size = Vector3.new(3.5, 1.6, 3.5), shape = Enum.PartType.Ball, y = 0.3 },
+	Flower = { color = Color3.fromRGB(220, 205, 90), material = Enum.Material.SmoothPlastic, size = Vector3.new(0.6, 1.4, 0.6), y = 0.7 },
+	Mushroom = { color = Color3.fromRGB(170, 60, 45), material = Enum.Material.SmoothPlastic, size = Vector3.new(0.9, 0.5, 0.9), shape = Enum.PartType.Ball, y = 0.5 },
+	Leaf = { color = Color3.fromRGB(165, 85, 30), material = Enum.Material.LeafyGrass, size = Vector3.new(4, 0.15, 4), y = 0.08 },
+	Reed = { color = Color3.fromRGB(120, 115, 70), material = Enum.Material.Grass, size = Vector3.new(0.4, 4, 0.4), y = 2 },
+	Ash = { color = Color3.fromRGB(70, 66, 62), material = Enum.Material.Sand, size = Vector3.new(5, 0.2, 5), y = 0.1 },
+	Stone = { color = Color3.fromRGB(110, 108, 100), material = Enum.Material.Slate, size = Vector3.new(1.2, 0.7, 1), y = 0.3 },
+}
+local FLOWER_COLORS = {
+	Color3.fromRGB(220, 205, 90),
+	Color3.fromRGB(200, 80, 90),
+	Color3.fromRGB(150, 120, 210),
+	Color3.fromRGB(235, 235, 235),
+}
+
+local function buildCover(region: Regions.Region, parent: Folder)
+	local cover = region.cover
+	if not cover then
+		return
+	end
+	local rng = Random.new(31 + math.floor(-region.startZ))
+	for kind, n in cover do
+		local spec = COVER[kind]
+		if spec then
+			for _ = 1, n do
+				local side = if rng:NextNumber() < 0.5 then -1 else 1
+				local x = side * (17 + 160 * rng:NextNumber() ^ 2)
+				local z = rng:NextNumber(region.endZ, region.startZ)
+				if isClear(x, z) then
+					local k = rng:NextNumber(0.6, 1.5)
+					local color = if kind == "Flower" then FLOWER_COLORS[rng:NextInteger(1, #FLOWER_COLORS)] else spec.color
+					local h = rng:NextNumber(-0.06, 0.06)
+					local p = part({
+						Name = "Cover_" .. kind,
+						Size = spec.size * k,
+						CFrame = CFrame.new(x, spec.y * k, z) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0),
+						Color = Color3.new(
+							math.clamp(color.R + h, 0, 1),
+							math.clamp(color.G + h, 0, 1),
+							math.clamp(color.B + h, 0, 1)
+						),
+						Material = spec.material,
+						CanCollide = false,
+						CanQuery = false,
+						CanTouch = false,
+						CastShadow = false,
+						Parent = parent,
+					})
+					if spec.shape then
+						p.Shape = spec.shape
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Huegel am Rand: grosse halb versenkte Kugeln, geben dem Horizont Form
+local function buildHills(region: Regions.Region, parent: Folder)
+	local color = region.hills
+	if not color then
+		return
+	end
+	local rng = Random.new(57 + math.floor(-region.startZ))
+	local z = region.startZ
+	while z > region.endZ do
+		for _, side in { -1, 1 } do
+			local r = rng:NextNumber(120, 260)
+			part({
+				Name = "Hill",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * r * 2,
+				Position = Vector3.new(side * rng:NextNumber(330, 440), -r * rng:NextNumber(0.6, 0.8), z),
+				Color = color,
+				Material = region.groundMaterial,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+		z -= rng:NextNumber(160, 260)
+	end
+end
+
 local function buildPuddles(region: Regions.Region, parent: Folder, n: number)
 	local rng = Random.new(99 + math.floor(-region.startZ))
 	for _ = 1, n do
@@ -581,6 +668,8 @@ local function buildRegions()
 		f.Name = region.id
 		f.Parent = veg
 		buildVegetation(region, f)
+		buildCover(region, f)
+		buildHills(region, f)
 		if region.puddles then
 			buildPuddles(region, f, region.puddles)
 		end

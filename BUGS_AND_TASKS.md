@@ -148,3 +148,7 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 
 ## T-28 Schaltung + Kameras (11.12.2026)
 - Umgesetzt, Test offen: manuelles Schalten (Shift kollidiert evtl. mit Shift-Lock), Schulterkamera zu Fuß, Vollbild-Türkamera mit C.
+
+## T-29 Biome (11.12.2026)
+- Test offen: FPS mit mehr Bäumen + Bodendecker, Hügel ragen nicht auf die Straße.
+- Offen: Motor-/Reifengeräusche (braucht Sound-Asset-IDs), Monster-Angriff aufs stehende Wohnmobil nachts.

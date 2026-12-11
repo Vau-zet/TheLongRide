@@ -27,6 +27,8 @@ export type Region = {
 	count: number, -- Objekte (Baeume, Straeucher, Felsen) in der ganzen Region
 	puddles: number?, -- Wasserpfuetzen (Moor)
 	smoke: number?, -- Rauchstellen (Brandgebiet)
+	cover: { [string]: number }?, -- Bodendecker (Gras, Farn, Blumen, Pilze, Steine): Anzahl je Art
+	hills: Color3?, -- Farbe der Huegel am Horizont
 	fog: Fog,
 	tint: Color3,
 	saturation: number,
@@ -43,7 +45,9 @@ Regions.LIST = {
 		groundColor = Color3.fromRGB(40, 52, 34),
 		groundMaterial = Enum.Material.Grass,
 		trees = { Spruce = 5, Fir = 4, Pine = 1, Bush = 2, Rock = 1, Log = 1 },
-		count = 420,
+		count = 714,
+		cover = { Grass = 260, Fern = 220, Mushroom = 60, Stone = 80 },
+		hills = Color3.fromRGB(30, 42, 28),
 		fog = {
 			density = 0.45,
 			haze = 2.4,
@@ -61,7 +65,9 @@ Regions.LIST = {
 		groundColor = Color3.fromRGB(72, 86, 46),
 		groundMaterial = Enum.Material.LeafyGrass,
 		trees = { Birch = 6, Poplar = 2, Bush = 3, Spruce = 1, Rock = 1 },
-		count = 320,
+		count = 544,
+		cover = { Grass = 380, Flower = 220, Fern = 60, Stone = 60 },
+		hills = Color3.fromRGB(60, 78, 40),
 		fog = {
 			density = 0.36,
 			haze = 1.8,
@@ -79,7 +85,9 @@ Regions.LIST = {
 		groundColor = Color3.fromRGB(92, 70, 38),
 		groundMaterial = Enum.Material.LeafyGrass,
 		trees = { Maple = 5, Oak = 4, Birch = 1, Bush = 2, Log = 2, Rock = 1 },
-		count = 330,
+		count = 561,
+		cover = { Grass = 200, Leaf = 320, Mushroom = 90, Stone = 60 },
+		hills = Color3.fromRGB(95, 62, 30),
 		fog = {
 			density = 0.4,
 			haze = 2.0,
@@ -97,8 +105,10 @@ Regions.LIST = {
 		groundColor = Color3.fromRGB(52, 54, 38),
 		groundMaterial = Enum.Material.Mud,
 		trees = { Willow = 4, Dead = 4, Bush = 2, Log = 3 },
-		count = 240,
+		count = 408,
 		puddles = 70,
+		cover = { Reed = 360, Grass = 160, Stone = 40 },
+		hills = Color3.fromRGB(45, 50, 35),
 		fog = {
 			density = 0.62,
 			haze = 3.2,
@@ -116,8 +126,10 @@ Regions.LIST = {
 		groundColor = Color3.fromRGB(38, 34, 31),
 		groundMaterial = Enum.Material.Ground,
 		trees = { Burnt = 8, Dead = 2, Rock = 2, Log = 2 },
-		count = 280,
+		count = 476,
 		smoke = 14,
+		cover = { Ash = 260, Stone = 140 },
+		hills = Color3.fromRGB(35, 30, 28),
 		fog = {
 			density = 0.52,
 			haze = 2.8,
@@ -135,7 +147,9 @@ Regions.LIST = {
 		groundColor = Color3.fromRGB(88, 84, 70),
 		groundMaterial = Enum.Material.Ground,
 		trees = { Pine = 6, Rock = 4, Fir = 2, Spruce = 1, Bush = 1 },
-		count = 300,
+		count = 510,
+		cover = { Grass = 220, Stone = 260, Flower = 60 },
+		hills = Color3.fromRGB(80, 78, 66),
 		fog = {
 			density = 0.4,
 			haze = 1.6,

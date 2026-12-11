@@ -149,3 +149,9 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Mechaniker-Passagier repariert beim Aussteigen zusätzlich den Motor um bis zu 40 %.
 - Shift-Lock abgeschaltet (EnableMouseLockOption false), damit Shift fürs Hochschalten frei ist.
 - Nicht in Studio getestet.
+
+## Mehr Bäume + Biome (11.12.2026)
+- Baumanzahl je Region ×1,7 (Regions.luau count).
+- Neu: Bodendecker je Biom (World.buildCover): Gras, Farn, Blumen (Birkenwald, Höhen), Pilze (Dunkelwald, Herbst), Laub (Herbst), Schilf (Moor), Asche (Brandgebiet), Steine. Ohne Kollision/Schatten.
+- Neu: Hügel am Horizont (World.buildHills), Farbe je Region.
+- Nicht in Studio getestet; Performance (ca. 4000 Zusatzteile) prüfen.
