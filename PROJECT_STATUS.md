@@ -216,3 +216,8 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Neu in build_trees.py: Grass_A–D (Halmbüschel, 1 Material = 1 Mesh), Fern_A–C, Flowers_A–C (weiß/gelb/lila), Stump_A/B, Beech_A–C (Buche), Larch_A/B (Lärche), Cypress_A–C, Sapling_A–C (Jungbaum). Neue Farben in rbxlib + AssetLook; Gras/Farn/Blumen ohne Kollision und Schatten.
 - World: Bodendecker Grass/Fern/Flower nehmen diese Modelle, sobald importiert (sonst die alten Teile). Regions: neue Arten je Biom gemischt (z. B. Buche/Lärche im Herbstwald, Zypresse im Dunkelwald, Stümpfe überall außer Hochland).
 - Sichtbar erst nach upload_assets.py. Nicht in Studio getestet (FPS mit vielen Gras-Meshes prüfen; Anzahl steht in Regions.cover).
+
+## Gras fast dauerhaft (11.12.2026)
+- Terrain-Gras (3D-Dekoration) jetzt in allen Landschaften außer Brandgebiet (Hochland, Moor, Geisterstadt mit eingeschlossen), nicht mehr nur in Grasregionen.
+- Gras-Büschel (Blender) in jeder Landschaft, Mengen verdoppelt bis verdreifacht (Regions.cover); Lichtungen reduzieren Gras kaum noch (mind. 90 %). Brandgebiet hat wenig Gras.
+- Ungetestet; bei FPS-Problemen Regions.cover.Grass senken.

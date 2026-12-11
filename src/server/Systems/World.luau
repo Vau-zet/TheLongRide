@@ -805,8 +805,9 @@ local function buildGroundAndRoad()
 				Material = region.groundMaterial,
 				Parent = root,
 			})
-			if GRASS_MATS[region.groundMaterial] then
-				addGrass(pc[1], pc[2], region.groundMaterial)
+			-- Gras fast ueberall; nur im Brandgebiet (Asche) waechst keins
+			if region.id ~= "Burnt" then
+				addGrass(pc[1], pc[2], if GRASS_MATS[region.groundMaterial] then region.groundMaterial elseif region.id == "Moor" then Enum.Material.LeafyGrass else Enum.Material.Grass)
 			end
 		end
 	end
@@ -2171,7 +2172,8 @@ local function buildChunk(n: number)
 	if base.cover then
 		local cover = table.clone(base.cover)
 		for kind, c in cover do
-			cover[kind] = math.floor(c * density)
+			-- Gras bleibt auch in Lichtungen fast voll da
+			cover[kind] = math.floor(c * (if kind == "Grass" then math.max(density, 0.9) else density))
 		end
 		region.cover = cover
 	end

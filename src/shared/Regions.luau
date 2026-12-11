@@ -46,7 +46,7 @@ Regions.LIST = {
 		groundMaterial = Enum.Material.Grass,
 		trees = { Spruce = 5, Fir = 4, Pine = 1, Cypress = 1, Sapling = 1, Bush = 2, Rock = 1, Log = 1, Stump = 1 },
 		count = 714,
-		cover = { Grass = 260, Fern = 220, Mushroom = 60, Stone = 80 },
+		cover = { Grass = 650, Fern = 260, Mushroom = 60, Stone = 80 },
 		hills = Color3.fromRGB(30, 42, 28),
 		fog = {
 			density = 0.45,
@@ -66,7 +66,7 @@ Regions.LIST = {
 		groundMaterial = Enum.Material.LeafyGrass,
 		trees = { Birch = 6, Poplar = 2, Beech = 2, Larch = 1, Sapling = 2, Bush = 3, Spruce = 1, Rock = 1, Stump = 1 },
 		count = 544,
-		cover = { Grass = 380, Flower = 220, Fern = 60, Stone = 60 },
+		cover = { Grass = 800, Flower = 240, Fern = 80, Stone = 60 },
 		hills = Color3.fromRGB(60, 78, 40),
 		fog = {
 			density = 0.36,
@@ -86,7 +86,7 @@ Regions.LIST = {
 		groundMaterial = Enum.Material.LeafyGrass,
 		trees = { Maple = 5, Oak = 4, Beech = 2, Larch = 2, Sapling = 1, Birch = 1, Bush = 2, Log = 2, Rock = 1, Stump = 1 },
 		count = 561,
-		cover = { Grass = 200, Leaf = 320, Mushroom = 90, Stone = 60 },
+		cover = { Grass = 560, Leaf = 320, Mushroom = 90, Stone = 60 },
 		hills = Color3.fromRGB(95, 62, 30),
 		fog = {
 			density = 0.4,
@@ -107,7 +107,7 @@ Regions.LIST = {
 		trees = { Willow = 4, Dead = 4, Sapling = 1, Cypress = 1, Bush = 2, Log = 3, Stump = 2 },
 		count = 408,
 		puddles = 70,
-		cover = { Reed = 360, Grass = 160, Stone = 40 },
+		cover = { Reed = 360, Grass = 480, Stone = 40 },
 		hills = Color3.fromRGB(45, 50, 35),
 		fog = {
 			density = 0.62,
@@ -128,7 +128,7 @@ Regions.LIST = {
 		trees = { Burnt = 8, Dead = 2, Rock = 2, Log = 2, Stump = 2 },
 		count = 476,
 		smoke = 14,
-		cover = { Ash = 260, Stone = 140 },
+		cover = { Ash = 260, Grass = 120, Stone = 140 },
 		hills = Color3.fromRGB(35, 30, 28),
 		fog = {
 			density = 0.52,
@@ -148,7 +148,7 @@ Regions.LIST = {
 		groundMaterial = Enum.Material.Ground,
 		trees = { Pine = 6, Rock = 4, Fir = 2, Larch = 2, Cypress = 1, Spruce = 1, Bush = 1 },
 		count = 510,
-		cover = { Grass = 220, Stone = 260, Flower = 60 },
+		cover = { Grass = 600, Stone = 260, Flower = 60 },
 		hills = Color3.fromRGB(80, 78, 66),
 		fog = {
 			density = 0.4,
@@ -168,7 +168,7 @@ Regions.LIST = {
 		groundMaterial = Enum.Material.Grass,
 		trees = { Willow = 4, Birch = 3, Beech = 1, Sapling = 2, Spruce = 2, Bush = 3, Rock = 1, Log = 1 },
 		count = 520,
-		cover = { Reed = 420, Grass = 300, Flower = 80, Stone = 60 },
+		cover = { Reed = 420, Grass = 720, Flower = 80, Stone = 60 },
 		hills = Color3.fromRGB(50, 64, 48),
 		puddles = 30,
 		fog = {
@@ -189,7 +189,7 @@ Regions.LIST = {
 		groundMaterial = Enum.Material.Ground,
 		trees = { Dead = 5, Oak = 2, Cypress = 1, Sapling = 1, Bush = 3, Log = 2, Rock = 2, Stump = 1 },
 		count = 420,
-		cover = { Grass = 260, Stone = 200, Mushroom = 40 },
+		cover = { Grass = 520, Stone = 200, Mushroom = 40 },
 		hills = Color3.fromRGB(55, 52, 45),
 		smoke = 4,
 		fog = {
