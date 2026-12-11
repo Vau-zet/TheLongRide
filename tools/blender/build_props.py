@@ -966,6 +966,135 @@ def _rot_x(a):
     return Matrix.Rotation(a, 4, "X")
 
 
+def barn(b):
+    """Rote Scheune mit Satteldach, grossem Tor, Heuboden-Luke, Anbau. Front -z, Boden y = 0."""
+    rng = random.Random(61)
+    Wd, D, H = 14.0, 22.0, 7.0
+    b.box("Barn_Red", (0, H / 2, 0), (Wd, H, D), bevel=0.08)
+    for i in range(-6, 7):
+        b.box("Barn_RedDark", (i * Wd / 13, H / 2, -D / 2 - 0.04), (0.08, H, 0.06))
+    b.box("Trim_White", (0, 3.0, -D / 2 - 0.08), (5.2, 6.0, 0.16))
+    for s in (-1, 1):
+        b.box("Wood_Dark", (s * 1.3, 3.0, -D / 2 - 0.2), (2.4, 5.6, 0.12))
+    b.box("Trim_White", (0, 3.0, -D / 2 - 0.3), (0.12, 5.6, 0.06))
+    b.prism("Barn_Red", (0, H, 0), Wd, 4.2, D)
+    for s in (-1, 1):
+        b.box("Roof_Metal", (s * Wd * 0.27, H + 2.1 + 0.15, 0), (Wd * 0.58, 0.16, D + 1.6), rot=Matrix.Rotation(s * math.radians(-33), 4, "Z"))
+    b.box("Wood_Dark", (0, H + 2.4, -D / 2 - 0.1), (1.6, 1.8, 0.15))
+    b.box("Trim_White", (0, H + 2.4, -D / 2 - 0.2), (1.9, 0.14, 0.05))
+    for s in (-1, 1):
+        for k in range(3):
+            b.box("Trim_White", (s * Wd / 2 - s * 0.04, 4.2, -6 + k * 6), (0.06, 1.2, 1.0))
+    b.box("Barn_RedDark", (Wd / 2 + 3, 2.2, 2), (6, 4.4, 10), bevel=0.06)
+    b.box("Roof_Metal", (Wd / 2 + 3, 4.6, 2), (6.8, 0.2, 10.8), rot=Matrix.Rotation(math.radians(-8), 4, "Z"))
+    for _ in range(14):
+        b.box("Moss", (rng.uniform(-6, 6), rng.uniform(0.1, 1.2), -D / 2 - 0.06), (rng.uniform(0.6, 1.6), rng.uniform(0.2, 0.5), 0.03))
+    b.box("Rust", (0, 6.6, -D / 2 - 0.05), (Wd - 1, 0.3, 0.04))
+
+
+def silo(b):
+    """Getreidesilo aus Wellblech mit Kuppel, Leiter und Rohr. Boden y = 0."""
+    b.cyl("Sheet_Metal", (0, 5.0, 0), 3.2, 10, axis="y", seg=24)
+    for k in range(8):
+        b.cyl("Steel_Grey", (0, 1.0 + k * 1.2, 0), 3.26, 0.14, axis="y", seg=24)
+    b.sphere("Roof_Metal", (0, 10, 0), 3.2, scale=(1, 0.55, 1), seg=20, rings=8)
+    b.cyl("Steel_Grey", (0, 11.9, 0), 0.4, 0.8, axis="y", seg=10)
+    b.box("Concrete", (0, 0.2, 0), (8, 0.4, 8), bevel=0.1)
+    b.cyl("Rust", (3.4, 1.0, 0), 0.35, 2.0, axis="y", seg=10)
+    for s in (-0.3, 0.3):
+        b.box("Steel_Grey", (s, 5.0, -3.3), (0.08, 10, 0.08))
+    for k in range(18):
+        b.box("Steel_Grey", (0, 0.6 + k * 0.55, -3.3), (0.6, 0.06, 0.06))
+    for k in range(5):
+        b.box("Rust", (random.Random(k).uniform(-2, 2), 3 + k, -3.25), (0.4, 0.8, 0.02))
+
+
+def water_tower(b):
+    """Wasserturm auf Stahlstuetzen. Boden y = 0."""
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.box("Steel_Grey", (sx * 3.2, 7.0, sz * 3.2), (0.4, 14, 0.4), rot=Matrix.Rotation(0, 4, "Z"))
+    for y in (3.5, 7.5, 11.0):
+        for s in (-1, 1):
+            b.box("Steel_Grey", (0, y, s * 3.2), (6.8, 0.25, 0.25))
+            b.box("Steel_Grey", (s * 3.2, y, 0), (0.25, 0.25, 6.8))
+    for s in (-1, 1):
+        b.box("Steel_Grey", (0, 7.2, s * 3.25), (0.18, 8.5, 0.18), rot=Matrix.Rotation(math.radians(38), 4, "X") if s > 0 else Matrix.Rotation(math.radians(-38), 4, "X"))
+    b.cyl("Rust", (0, 15.5, 0), 4.2, 4.6, axis="y", seg=24)
+    b.cyl("Steel_Grey", (0, 15.5, 0), 4.26, 0.18, axis="y", seg=24)
+    b.sphere("Roof_Metal", (0, 17.8, 0), 4.2, scale=(1, 0.45, 1), seg=20, rings=8)
+    b.cyl("Steel_Grey", (0, 19.9, 0), 0.25, 1.0, axis="y", seg=8)
+    b.cyl("Steel_Grey", (0, 6, 0), 0.3, 12, axis="y", seg=8)
+    for k in range(14):
+        b.box("Steel_Grey", (4.3, 5 + k * 0.5, 0), (0.05, 0.05, 0.6))
+    b.box("Sign_Blue", (0, 15.5, -4.25), (3.4, 1.2, 0.05))
+
+
+def billboard(b):
+    """Grosse Werbetafel auf zwei Pfosten, Plakat verblichen. Front -z, Boden y = 0."""
+    b.box("Steel_Grey", (-5, 4.5, 0), (0.5, 9, 0.5))
+    b.box("Steel_Grey", (5, 4.5, 0), (0.5, 9, 0.5))
+    b.box("Metal_Old", (0, 8.5, 0.35), (13, 6, 0.4), bevel=0.05)
+    b.box("Poster", (0, 8.5, -0.02), (12.2, 5.2, 0.05))
+    b.box("Sign_Blue", (-3, 9.4, -0.06), (4.4, 1.6, 0.03))
+    b.box("Barrel_Red", (3, 8.0, -0.06), (4.8, 2.6, 0.03))
+    b.box("Paint_Yellow", (-2.5, 7.3, -0.06), (3.4, 0.4, 0.03))
+    b.box("Graffiti_Blue", (4.5, 10.5, -0.07), (2.4, 0.3, 0.03))
+    for s in (-5.2, 0, 5.2):
+        b.box("Steel_Grey", (s, 11.8, -0.4), (0.15, 0.15, 1.0))
+        b.box("Lamp_Glass", (s, 11.9, -0.95), (0.5, 0.15, 0.3))
+    for k in range(9):
+        z = -0.01
+        b.box("Rust", (-5.5 + k * 1.4, 6.0, -0.04), (0.5, 0.6, 0.02))
+    b.box("Steel_Grey", (0, 5.0, 0.45), (11, 0.15, 0.15))
+
+
+def tractor(b):
+    """Alter Traktor, rostiger Rahmen, grosse Hinterraeder. Front -z, Boden y = 0."""
+    b.box("Steel_Green", (0, 1.9, -0.8), (1.6, 1.3, 3.0), bevel=0.08)
+    b.box("Steel_Green", (0, 2.3, 0.7), (1.8, 0.5, 2.0), bevel=0.08)
+    b.box("Wood_Dark", (0, 1.0, 0.4), (1.4, 0.5, 4.8))
+    b.box("Glass", (0, 3.4, 1.4), (1.5, 1.4, 1.5))
+    b.box("Steel_Green", (0, 4.2, 1.4), (1.8, 0.12, 1.8))
+    for s in (-1, 1):
+        b.cyl("Rubber", (s * 1.15, 1.35, 1.6), 1.35, 0.7, axis="x", seg=18)
+        b.cyl("Steel_Red", (s * 1.15, 1.35, 1.6), 0.7, 0.75, axis="x", seg=14)
+        b.cyl("Rubber", (s * 0.95, 0.65, -1.8), 0.65, 0.4, axis="x", seg=14)
+        b.cyl("Steel_Red", (s * 0.95, 0.65, -1.8), 0.32, 0.45, axis="x", seg=10)
+    b.cyl("Steel_Grey", (0.35, 3.2, -1.7), 0.08, 1.4, axis="y", seg=8)
+    b.box("Rust", (0, 2.6, -0.6), (1.62, 0.06, 1.2))
+    b.cyl("Chrome", (0, 1.8, -2.4), 0.45, 0.15, axis="z", seg=12)
+
+
+def bale(b):
+    """Rundballen (Heu) in Folie, auf der Seite. Boden y = 0."""
+    b.cyl("Paint_Yellow", (0, 1.1, 0), 1.1, 1.4, axis="x", seg=18)
+    b.cyl("Plank_5", (0, 1.1, 0), 1.0, 1.44, axis="x", seg=14)
+    for k in range(6):
+        b.cyl("Rope", (-0.62 + k * 0.25, 1.1, 0), 1.11, 0.03, axis="x", seg=18)
+
+
+def fence(b):
+    """Weidezaun-Abschnitt 8 m: Pfosten, drei Latten, einer schief. Boden y = 0, Laenge in x."""
+    rng = random.Random(71)
+    for i in range(5):
+        x = -4 + i * 2
+        b.box(rng.choice(("Plank_2", "Plank_4", "Plank_1")), (x, 0.8, 0), (0.22, 1.6, 0.22), bevel=0.03)
+    for y in (0.5, 0.95, 1.4):
+        b.box(rng.choice(("Plank_1", "Plank_3", "Plank_5")), (0, y, -0.14), (8.2, 0.16, 0.06), bevel=0.02)
+    b.box("Plank_3", (2, 0.9, -0.17), (2.2, 0.14, 0.05), rot=Matrix.Rotation(math.radians(14), 4, "Z"))
+    for _ in range(5):
+        b.box("Moss", (rng.uniform(-4, 4), rng.uniform(0.1, 0.4), -0.1), (0.4, 0.2, 0.02))
+
+
+def mailbox(b):
+    """Briefkasten auf Pfosten, Fahne oben. Boden y = 0."""
+    b.box("Wood_Dark", (0, 0.7, 0), (0.14, 1.4, 0.14))
+    b.box("Steel_Blue", (0, 1.5, 0), (0.4, 0.34, 0.7), bevel=0.05)
+    b.box("Steel_Red", (0.24, 1.7, -0.1), (0.03, 0.3, 0.08))
+    b.box("Plate", (0, 1.52, -0.352), (0.22, 0.12, 0.02))
+
+
 PROPS = [
     ("Sedan", lambda b: car(b, burnt=False, hood_open=True)),
     ("Wreck", lambda b: car(b, burnt=True)),
@@ -983,6 +1112,14 @@ PROPS = [
     ("Bridge_Wood", bridge_wood),
     ("Bridge_Brick", bridge_brick),
     ("Bridge_Truss", bridge_truss),
+    ("Barn", barn),
+    ("Silo", silo),
+    ("WaterTower", water_tower),
+    ("Billboard", billboard),
+    ("Tractor", tractor),
+    ("Bale", bale),
+    ("Fence", fence),
+    ("Mailbox", mailbox),
     ("Pursuer", pursuer),
     ("House_A", lambda b: house(b, "A", 1)),
     ("House_B", lambda b: house(b, "B", 2)),
@@ -1001,6 +1138,8 @@ PREVIEWS = [
     ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
     ("props_bridge.png", ["Bridge", "Bridge_Stone", "Bridge_Wood"]),
     ("props_bridge2.png", ["Bridge_Brick", "Bridge_Truss"]),
+    ("props_farm.png", ["Barn", "Silo", "Tractor", "Bale"]),
+    ("props_roadside.png", ["WaterTower", "Billboard", "Fence", "Mailbox"]),
     ("props_town.png", ["House_A", "House_B", "House_Ruin"]),
     ("props_cars2.png", ["Pursuer", "Boat"]),
 ]

@@ -124,6 +124,9 @@ COLORS.update({
     "Lichen": (150, 160, 90),
     "Mortar": (176, 170, 156),
     "Asphalt_Worn": (62, 62, 66),
+    "Barn_Red": (128, 44, 36),
+    "Barn_RedDark": (104, 36, 30),
+    "Roof_Metal": (112, 116, 118),
 })
 
 # Zu jedem Laub zwei Farbtoene (heller und dunkler), damit Kronen lebendig wirken.

@@ -2236,6 +2236,73 @@ local function buildLandmark(z0: number, side: number, seed: number)
 	end
 end
 
+-- Mehr Umgebung am Strassenrand: Scheunen, Silos, Wasserturm, Werbetafeln, Traktoren,
+-- Zaeune, Briefkaesten, Heuballen (Blender-Modelle, sonst einfache Ersatzteile)
+local ROADSIDE_BY_REGION: { [string]: { string } } = {
+	Darkwood = { "Fence", "Billboard", "Mailbox", "Bale" },
+	Birches = { "Barn", "Fence", "Bale", "Mailbox", "Tractor", "Billboard" },
+	Autumn = { "Barn", "Silo", "Fence", "Bale", "Tractor", "Mailbox" },
+	Moor = { "Fence", "Bale", "Billboard" },
+	Burnt = { "Billboard", "Tractor", "WaterTower" },
+	Highlands = { "Fence", "WaterTower", "Billboard", "Tractor" },
+	Lakeside = { "Barn", "Fence", "Mailbox", "Billboard", "Bale" },
+	Ghosttown = { "WaterTower", "Billboard", "Silo", "Mailbox", "Tractor" },
+}
+local function buildRoadsideProps(zTop: number, zBot: number, seed: number)
+	local rng = Random.new(seed)
+	local f = Instance.new("Folder")
+	f.Name = "RoadsideProps"
+	f.Parent = root
+	local z = zTop - 80
+	while z > zBot + 80 do
+		local region = Regions.at(z)
+		local list = ROADSIDE_BY_REGION[region.id] or { "Fence", "Billboard", "Bale" }
+		local kind = list[rng:NextInteger(1, #list)]
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		local x = side * (World.ROAD_WIDTH / 2 + rng:NextNumber(14, 55))
+		local yaw = side * math.pi / 2 + rng:NextNumber(-0.15, 0.15)
+		local big = kind == "Barn" or kind == "Silo" or kind == "WaterTower" or kind == "Billboard"
+		if big then
+			x = side * (World.ROAD_WIDTH / 2 + rng:NextNumber(30, 80))
+		end
+		if isClear(x, z) then
+			if kind == "Fence" then
+				for k = 0, rng:NextInteger(3, 8) do
+					placeProp("Fence", f, CFrame.new(x, 0, z - k * 8) * CFrame.Angles(0, side * math.pi / 2, 0))
+				end
+			elseif kind == "Mailbox" then
+				placeProp("Mailbox", f, CFrame.new(side * (World.ROAD_WIDTH / 2 + 8), 0, z) * CFrame.Angles(0, yaw, 0))
+			elseif kind == "Bale" then
+				for _ = 1, rng:NextInteger(1, 4) do
+					placeProp("Bale", f, CFrame.new(x + rng:NextNumber(-6, 6), 0, z + rng:NextNumber(-8, 8)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0))
+				end
+			else
+				if not placeProp(kind, f, CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)) then
+					if kind == "Billboard" then
+						for _, dx in { -5, 5 } do
+							part({ Name = "BillboardPost", Size = Vector3.new(0.5, 9, 0.5), CFrame = CFrame.new(x, 4.5, z) * CFrame.Angles(0, yaw, 0) * CFrame.new(dx, 0, 0), Color = Color3.fromRGB(100, 104, 104), Material = Enum.Material.Metal, Parent = f })
+						end
+						part({ Name = "BillboardBoard", Size = Vector3.new(13, 6, 0.4), CFrame = CFrame.new(x, 8.5, z) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(190, 180, 140), Material = Enum.Material.SmoothPlastic, Parent = f })
+					elseif kind == "Barn" then
+						part({ Name = "BarnBody", Size = Vector3.new(14, 7, 22), CFrame = CFrame.new(x, 3.5, z) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(128, 44, 36), Material = Enum.Material.WoodPlanks, Parent = f })
+					elseif kind == "Silo" then
+						part({ Name = "SiloBody", Shape = Enum.PartType.Cylinder, Size = Vector3.new(10, 6.4, 6.4), CFrame = CFrame.new(x, 5, z) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(135, 140, 140), Material = Enum.Material.CorrodedMetal, Parent = f })
+					elseif kind == "WaterTower" then
+						part({ Name = "TowerTank", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4.6, 8.4, 8.4), CFrame = CFrame.new(x, 15.5, z) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(95, 55, 35), Material = Enum.Material.CorrodedMetal, Parent = f })
+						for _, dx in { -3, 3 } do
+							for _, dz in { -3, 3 } do
+								part({ Name = "TowerLeg", Size = Vector3.new(0.4, 13, 0.4), Position = Vector3.new(x + dx, 6.5, z + dz), Color = Color3.fromRGB(110, 115, 115), Material = Enum.Material.Metal, Parent = f })
+							end
+						end
+					end
+				end
+			end
+			keepClear(z, 14, x - 12, x + 12)
+		end
+		z -= rng:NextNumber(110, 260)
+	end
+end
+
 local function buildTown(z0: number)
 	local f = Instance.new("Folder")
 	f.Name = "Ghosttown"
@@ -2496,6 +2563,7 @@ local function buildChunk(n: number)
 			pcall(buildLandmark, top - 400, if rng:NextNumber() < 0.5 then -1 else 1, 900 + n)
 		end
 	end
+	pcall(buildRoadsideProps, top, bot, 1300 + n)
 	buildBoundary()
 	buildRoadWear()
 	buildPowerLine()

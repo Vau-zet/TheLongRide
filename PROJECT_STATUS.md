@@ -237,3 +237,7 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Straßen-Details (11.12.2026)
 - buildRoadWear: je Chunk eigene Zufallsfolge (vorher überall gleiches Muster). Neu: Teerfugen quer, Asphaltfelder in anderen Grautönen, Rand-Schmutz/Sand, Kies, Risse mit Verzweigungen, Flicken mit Kante, Schlaglöcher mit Rand, Bremsspuren, Ölflecken, Kanaldeckel, Abflussgitter, Laub/Zweige, Pfützen, Leitnägel (Neon) in der Mittellinie.
 - Ungetestet; ca. 600–900 Teile pro Chunk (Hänger beim Chunk-Bau und FPS prüfen, ggf. Abstände erhöhen).
+
+## Mehr Umgebung (11.12.2026)
+- Blender-Props: Barn (Scheune), Silo, WaterTower, Billboard, Tractor, Bale (Rundballen), Fence (Weidezaun), Mailbox. Neue Farben Barn_Red/Barn_RedDark/Roof_Metal.
+- World.buildRoadsideProps: je Chunk alle 110–260 Studs ein Objekt je Landschaft (Tabelle ROADSIDE_BY_REGION), Zäune als Reihe, Ballen als Gruppe. Ersatzteile für Scheune/Silo/Wasserturm/Werbetafel, falls Modell fehlt; Zaun/Briefkasten/Ballen/Traktor nur mit Modell. Sichtbar nach upload_assets.py; ungetestet.
