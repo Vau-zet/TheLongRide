@@ -124,5 +124,6 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 | A-06 | Licht-Schalter im Wohnmobil (Innenlicht) | niedrig | offen | Claude |
 | A-07 | Motorgeräusch (Sound-ID nötig, Tonhöhe nach Drehzahl) | mittel | offen | Entwickler 2 |
 | A-08 | Neue Blender-Bäume importieren (23 neue Dateien) | hoch | offen | Entwickler 2 |
+| A-11 | `tools/studio/OrganizeImports.luau` in Studio testen (sortiert importierte Modelle) | mittel | offen | Entwickler 2 |
 | A-09 | Blender-Kulisse importieren (`assets/Props/`, 11 Dateien) | mittel | offen | Entwickler 2 |
 | A-10 | Sounds: klingelndes Telefon, Lagerfeuer, Rauschen der Kamera | niedrig | offen | Entwickler 2 |

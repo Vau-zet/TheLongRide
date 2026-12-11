@@ -24,6 +24,27 @@ blender -b -P tools/blender/build_props.py -- assets
 
 Oder mit dem Python-Modul `bpy` (`pip install bpy`): `python tools/blender/build_rv.py assets`.
 
+## Kommen die Modelle automatisch nach Studio?
+
+**Nein.** Rojo (und damit GitHub) bringt nur den Code nach Studio. Rojo kann
+`.fbx`-Dateien nicht übertragen, nur `.rbxm`/`.rbxmx`. Außerdem müssen Meshes auf
+das Roblox-Konto hochgeladen werden, das geht nur über den Import in Studio. Nach
+`rojo serve` ist also der Code da, die Modelle nicht. Das Spiel läuft trotzdem und
+nimmt bis dahin einfache Blöcke (`Blender-Modell: false` im Output).
+
+**Schnellster Weg (einmalig, ca. 2 Minuten):**
+
+1. Studio: **Home → Import 3D**, alle `.fbx` aus `assets/` auf einmal wählen
+   (`RV.fbx`, alle in `Trees/`, alle in `Props/`) und importieren.
+2. **Ansicht → Command Bar**, den Inhalt von `tools/studio/OrganizeImports.luau`
+   hineinkopieren, Enter. Das Skript legt `ServerStorage → Assets → Trees/Props`
+   an, schiebt jedes Modell an die richtige Stelle und meldet, was fehlt.
+3. Play drücken: im Output muss `Blender-Modell: true` stehen.
+
+Das Skript wurde noch nicht in Studio getestet. Falls der Importer die Modelle
+anders benennt oder in einen Ordner legt, meldet es „Fehlt noch“. Dann von Hand
+verschieben (Abschnitt unten).
+
 ## Import in Roblox Studio
 
 Das muss ein Mensch in Studio machen, weil die Meshes dabei auf das
