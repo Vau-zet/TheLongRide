@@ -37,7 +37,6 @@ local function applyFirstPerson()
 	player.CameraMode = Enum.CameraMode.LockFirstPerson
 	player.CameraMinZoomDistance = 0.5
 	player.CameraMaxZoomDistance = 0.5
-	player.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Zoom
 end
 
 local function applyThirdPerson()

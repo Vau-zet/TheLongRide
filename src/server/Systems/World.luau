@@ -1241,6 +1241,15 @@ local function buildRoadBlock()
 end
 
 function World.init()
+	-- Reste der Studio-Vorlage "Baseplate" stoeren: zweiter Spawnpunkt am Ursprung,
+	-- Bodenplatte ueberschneidet sich mit dem Wohnmobil und zerlegt es beim Start.
+	for _, name in { "Baseplate", "SpawnLocation" } do
+		local leftover = Workspace:FindFirstChild(name)
+		if leftover and leftover:IsA("BasePart") then
+			leftover:Destroy()
+		end
+	end
+
 	root = Instance.new("Folder")
 	root.Name = "World"
 	markers = Instance.new("Folder")

@@ -1,6 +1,6 @@
 # Projektstatus
 
-Letzte Aktualisierung: 10.12.2026
+Letzte Aktualisierung: 11.12.2026
 
 ## Wichtig vorab
 
@@ -9,7 +9,22 @@ Studio, ohne Rojo-Build und ohne Luau-Typprüfung geschrieben. Erste Aufgabe ist
 daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 `BUGS_AND_TASKS.md` eintragen.
 
-## Was es gibt (geschrieben, ungetestet)
+## Erster Studio-Test (11.12.2026, Solo, Claude per Studio-MCP)
+
+Getestet wurde nur der Start, nicht der Testplan unten:
+- Server startet ohne Fehler (`[TheLongRide] Server gestartet`), Welt, Wohnmobil,
+  HUD (Geld, Benzin, Tempo, Strecke, Gebiet „Dunkelwald“) erscheinen.
+- Wohnmobil steht nach dem Spawn ruhig auf der Straße (Fahrgestell 3 s lang bei
+  y = 5,70, Geschwindigkeit 0). Spieler erscheint am Startplatz (−22, 4, 8).
+- Behoben: Client-Fehler `DevCameraOcclusionMode` (darf der Client nicht setzen,
+  steht jetzt in `default.project.json` bei `StarterPlayer`).
+- Behoben: Mit den Resten der Studio-Vorlage (Baseplate, SpawnLocation) zerfiel
+  das Wohnmobil beim Start und der Spieler erschien am Ursprung. `World.init`
+  entfernt diese Teile jetzt.
+- Blender-Modelle sind noch nicht importiert (`Blender-Modell: false`).
+- **Nicht getestet:** Fahren, Einsteigen, Passagiere, Tanken, Türkamera, Mehrspieler.
+
+## Was es gibt (geschrieben, größtenteils ungetestet)
 
 - Projektstruktur mit je einem Server- und Client-Einstiegspunkt.
 - Strecke: 6 km Landstraße durch sechs Regionen (Dunkelwald, Birkenhain,

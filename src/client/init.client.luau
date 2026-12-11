@@ -1,24 +1,33 @@
 --!strict
 -- Einziger Client-Einstiegspunkt. Laedt alle Controller (Darstellung, Eingabe).
 -- Spielregeln entscheidet nur der Server.
+-- Jeder Controller laeuft geschuetzt: Ein Fehler in einem stoppt nicht alle anderen.
 
 local Controllers = script:WaitForChild("Controllers")
 
 local ORDER = { "Ui", "CameraController", "DriveController", "Region", "DoorCam", "Hud", "Dialog", "GameOver" }
 
-local loaded = {}
+local loaded: { { name: string, mod: any } } = {}
 for _, name in ORDER do
 	local m = Controllers:WaitForChild(name)
-	table.insert(loaded, require(m) :: any)
+	local ok, mod = pcall(require, m)
+	if ok then
+		table.insert(loaded, { name = name, mod = mod })
+	else
+		warn(string.format("[Client] %s konnte nicht geladen werden: %s", name, tostring(mod)))
+	end
 end
 
 for _, c in loaded do
-	if typeof(c.init) == "function" then
-		c.init()
+	if typeof(c.mod.init) == "function" then
+		local ok, err = pcall(c.mod.init)
+		if not ok then
+			warn(string.format("[Client] %s.init fehlgeschlagen: %s", c.name, tostring(err)))
+		end
 	end
 end
 for _, c in loaded do
-	if typeof(c.start) == "function" then
-		task.spawn(c.start)
+	if typeof(c.mod.start) == "function" then
+		task.spawn(c.mod.start)
 	end
 end

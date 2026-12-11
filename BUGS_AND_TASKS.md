@@ -98,6 +98,16 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - Die Modelle wurden erst nach dem Bau der Orte geladen, deshalb standen überall
   Grauboxen. Jetzt lädt `World.init` sie zuerst. Noch nicht in Studio getestet.
 
+### T-22 · Client-Fehler DevCameraOcclusionMode (behoben) · mittel · erledigt · Claude
+- `CameraController` setzte `player.DevCameraOcclusionMode`, das darf nur der Server/Studio.
+  Fehler stoppte alle folgenden Controller. Jetzt in `default.project.json` gesetzt,
+  `init.client.luau` startet jeden Controller mit `pcall`. Im Studio-Start geprüft: kein Fehler mehr.
+
+### T-23 · Wohnmobil zerfällt mit Studio-Vorlage (behoben) · hoch · erledigt · Claude
+- Place aus der Vorlage „Baseplate“: Bodenplatte und SpawnLocation am Ursprung
+  zerlegten das Wohnmobil, Spieler erschien am falschen Ort. `World.init` löscht
+  `Workspace.Baseplate` und `Workspace.SpawnLocation`. Geprüft: Wohnmobil steht ruhig.
+
 ### T-17 · Blender-Kulisse sitzt falsch · niedrig · offen · Claude
 - **Risiko:** Auto, Zapfsäule oder Haltestelle zeigen in die falsche Richtung
   oder schweben. Ausrichtung in `World.luau` (`placeProp`-Aufrufe).
