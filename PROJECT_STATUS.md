@@ -186,3 +186,11 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Falscher Passagier = Spielende: greift ein Gefährlicher an und wird nicht binnen 6 s rausgeworfen, ist die Runde vorbei. Gefährliche verraten sich jetzt immer auf der Türkamera (fair).
 - Game-Over-Bildschirm zeigt den Grund.
 - Nicht in Studio getestet.
+
+## Endlose Route mit Sinn (11.12.2026)
+- Hinter der festen Welt folgt eine Reiseroute aus Etappen: je Landschaft 4–8 Chunks (4800–9600 Studs ≈ 1,3–2,7 km). Nächste Landschaft nur als plausibler Nachbar (Regions.NEIGHBORS, z. B. Moor → See/Geisterdorf, Wald → Brandgebiet), nie direkt zurück.
+- Erster Chunk jeder Etappe = Übergang (Bäume der alten Gegend gemischt, Bodenfarbe halb). Ortsschild am Etappenbeginn.
+- Jeder Chunk etwas anders: Dichte ±25 %, Baummix variiert, in Wäldern ab und zu Lichtungen.
+- Orte passen zur Gegend: See nur am See, Dorf nur im Geisterdorf, Bäche häufig im Moor/am See, selten im Brandgebiet; Hochsitze im Hochland, Lager im Wald; Tankstellen in armen Gegenden heruntergekommen, Werkstätten dort öfter verlassen; Wracks/Pannen statt Bushaltestellen im Brandgebiet.
+- Versorgung im festen Takt: Tankstelle alle 3 Chunks, Werkstatt alle 5.
+- Nicht in Studio getestet.

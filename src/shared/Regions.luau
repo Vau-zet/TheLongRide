@@ -213,12 +213,85 @@ function Regions.chunkAt(z: number): number
 	return math.floor((Regions.ENDLESS_START - z) / Regions.CHUNK) + 1
 end
 
+-- Reiseroute hinter der festen Welt: Etappen von je 4 bis 8 Chunks (4800 bis 9600
+-- Studs). Die naechste Landschaft ist immer ein plausibler Nachbar der vorigen
+-- (Moor -> See, Wald -> Brandgebiet, ...), nie direkt zurueck zur vorletzten.
+-- Alles haengt nur von der Etappennummer ab: Server und Client rechnen gleich.
+Regions.NEIGHBORS = {
+	Birches = { "Darkwood", "Autumn", "Lakeside", "Highlands" },
+	Darkwood = { "Birches", "Autumn", "Moor", "Burnt" },
+	Autumn = { "Birches", "Darkwood", "Highlands", "Lakeside" },
+	Moor = { "Darkwood", "Lakeside", "Ghosttown" },
+	Burnt = { "Darkwood", "Ghosttown", "Highlands" },
+	Highlands = { "Birches", "Autumn", "Burnt", "Lakeside" },
+	Lakeside = { "Moor", "Birches", "Autumn" },
+	Ghosttown = { "Moor", "Burnt", "Darkwood" },
+} :: { [string]: { string } }
+
+export type Leg = { index: number, region: Region, prev: Region, firstChunk: number, length: number }
+
+local byId: { [string]: Region } = {}
+local legs: { Leg } = {}
+
+local function legAfter(i: number): Leg
+	local last = legs[i - 1]
+	local cur = if last then last.region else nil
+	local before = if last then last.prev else nil
+	if not cur then
+		-- feste Welt endet im Geisterdorf
+		for _, r in Regions.LIST do
+			byId[r.id] = r
+		end
+		cur = Regions.LIST[#Regions.LIST]
+		before = Regions.LIST[#Regions.LIST - 1]
+	end
+	local rng = Random.new(90001 + i * 131)
+	local options: { Region } = {}
+	for _, id in Regions.NEIGHBORS[(cur :: Region).id] do
+		local r = byId[id]
+		if r and r ~= before then
+			table.insert(options, r)
+		end
+	end
+	local nextRegion = options[rng:NextInteger(1, #options)]
+	return {
+		index = i,
+		region = nextRegion,
+		prev = cur :: Region,
+		firstChunk = if last then last.firstChunk + last.length else 1,
+		length = rng:NextInteger(4, 8),
+	}
+end
+
+-- Etappe eines Chunks und Position darin (1 = erster Chunk der Etappe)
+function Regions.legAt(n: number): (Leg, number)
+	n = math.max(n, 1)
+	if #legs == 0 then
+		legs[1] = legAfter(1)
+	end
+	while legs[#legs].firstChunk + legs[#legs].length <= n do
+		legs[#legs + 1] = legAfter(#legs + 1)
+	end
+	-- binaere Suche (Liste waechst nur)
+	local lo, hi = 1, #legs
+	while lo < hi do
+		local mid = (lo + hi + 1) // 2
+		if legs[mid].firstChunk <= n then
+			lo = mid
+		else
+			hi = mid - 1
+		end
+	end
+	local leg = legs[lo]
+	return leg, n - leg.firstChunk + 1
+end
+
 function Regions.forChunk(n: number): Region
 	if n <= 0 then
 		return Regions.LIST[#Regions.LIST]
 	end
-	local k = (n + 1) // 2
-	return Regions.LIST[((k * 5) % #Regions.LIST) + 1]
+	local leg = Regions.legAt(n)
+	return leg.region
 end
 
 -- Region an einer Z-Position (vor dem Start: erste Region)

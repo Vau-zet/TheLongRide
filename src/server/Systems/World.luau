@@ -1574,11 +1574,12 @@ local function buildPowerLine()
 end
 
 -- Rastplatz mit Tankstelle (index 1 = normal, 2 = heruntergekommen) --------------
+local restShabby: boolean? = nil -- in Chunks: je nach Gegend
 local function buildRestStop(z0: number, index: number)
 	local stop = Instance.new("Folder")
 	stop.Name = "RestStop" .. index
 	stop.Parent = root
-	local shabby = z0 <= -3700
+	local shabby = if restShabby ~= nil then restShabby else z0 <= -3700
 	keepClear(z0, 90, 0, 140)
 
 	-- Parkplatz rechts neben der Strasse
@@ -2055,39 +2056,83 @@ local function buildChunk(n: number)
 	local savedRoot, savedMarkers, savedSpan, savedSpots = root, markers, span, PASSENGER_SPOTS
 	root, markers = folder, mk
 
-	local base = Regions.forChunk(n)
+	-- Landschaft passend zur Etappe; jeder Chunk etwas anders (Dichte, Baummix),
+	-- der erste Chunk einer Etappe als Uebergang aus der vorigen
+	local leg, idx = Regions.legAt(n)
+	local base = leg.region
+	local id = base.id
 	local region = table.clone(base)
 	region.startZ = top
 	region.endZ = bot
-	local special: string? = nil
-	if n % 6 == 0 then
-		special = if (n // 6) % 2 == 1 then "Lake" else "Town"
+	local trees = table.clone(base.trees)
+	for kind, w in trees do
+		trees[kind] = w * rng:NextNumber(0.5, 1.5)
 	end
+	local density = rng:NextNumber(0.75, 1.25)
+	local forest = id == "Darkwood" or id == "Birches" or id == "Autumn"
+	if forest and idx > 1 and rng:NextNumber() < 0.18 then
+		density = 0.3 -- Lichtung
+	end
+	if idx == 1 then
+		for kind, w in leg.prev.trees do
+			trees[kind] = (trees[kind] or 0) + w * 0.6
+		end
+		region.groundColor = base.groundColor:Lerp(leg.prev.groundColor, 0.45)
+	end
+	region.trees = trees
+	region.count = math.floor(base.count * density)
+	if base.cover then
+		local cover = table.clone(base.cover)
+		for kind, c in cover do
+			cover[kind] = math.floor(c * density)
+		end
+		region.cover = cover
+	end
+
+	-- Sonderorte nur dort, wo sie hinpassen
+	local mid = (leg.length + 1) // 2
+	local special: string? = nil
+	if idx == mid and id == "Lakeside" then
+		special = "Lake"
+	elseif idx == mid and id == "Ghosttown" then
+		special = "Town"
+	end
+	local RIVER_CHANCE = { Moor = 0.7, Lakeside = 0.6, Birches = 0.45, Darkwood = 0.4, Autumn = 0.4, Highlands = 0.3, Ghosttown = 0.2, Burnt = 0.15 }
 	local rivers: { number } = {}
-	if not special and rng:NextNumber() < 0.45 then
+	if not special and rng:NextNumber() < (RIVER_CHANCE[id] or 0.35) then
 		rivers = { top - 1080 }
 	end
-	span = { top = top, bot = bot, regions = { region }, rivers = rivers, signFirst = n % 2 == 1 }
+	local poor = id == "Ghosttown" or id == "Burnt" or id == "Moor"
+	span = { top = top, bot = bot, regions = { region }, rivers = rivers, signFirst = idx == 1 }
 
 	local ok, err = pcall(buildGroundAndRoad)
 	local okF, errF = pcall(function()
-	-- Fester Rhythmus: Tankstelle, Werkstatt, Lager/Hochsitz im Wechsel
-	if n % 2 == 1 then
+	-- Versorgung im festen Takt (alle 3 Chunks Tankstelle, alle 5 Werkstatt),
+	-- dazwischen, was zur Gegend passt
+	if n % 3 == 1 then
+		restShabby = poor
 		buildRestStop(top - 220, 100 + n)
+		restShabby = nil
 		table.insert(World.REST_STOPS, top - 220)
-	elseif n % 4 == 2 then
-		workshopWorks = rng:NextNumber() < 0.8
+	elseif n % 5 == 3 then
+		workshopWorks = rng:NextNumber() < (if poor then 0.5 else 0.9)
 		buildWorkshop(top - 220, 100 + n)
 		workshopWorks = false
 		table.insert(World.WORKSHOPS, top - 220)
-	elseif (n // 4) % 2 == 0 then
-		buildCamp(top - 220)
-	else
+	elseif id == "Highlands" and rng:NextNumber() < 0.6 then
 		buildHuntingStand(top - 220)
+	elseif forest and rng:NextNumber() < 0.4 then
+		buildCamp(top - 220)
 	end
-	local kinds = { "BusStop", "Breakdown", "Wreck" }
+	local KINDS = {
+		Burnt = { "Wreck", "Breakdown" },
+		Ghosttown = { "BusStop", "Wreck" },
+		Highlands = { "Breakdown" },
+		Moor = { "Breakdown", "Wreck" },
+	}
+	local kinds = KINDS[id] or { "BusStop", "Breakdown" }
 	local spots = {}
-	if special or rng:NextNumber() < 0.8 then
+	if special or rng:NextNumber() < 0.75 then
 		table.insert(spots, { z = if special then top - 1010 else top - 600, kind = kinds[rng:NextInteger(1, #kinds)] })
 	end
 	PASSENGER_SPOTS = spots :: any
@@ -2108,6 +2153,7 @@ local function buildChunk(n: number)
 
 	root, markers, span, PASSENGER_SPOTS = savedRoot, savedMarkers, savedSpan, savedSpots
 	workshopWorks = false
+	restShabby = nil
 	if ok and not okF then
 		-- Boden und Strasse stehen; nur ein Ort fehlt
 		warn("[World] Chunk " .. n .. " unvollstaendig: " .. tostring(errF))
