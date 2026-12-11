@@ -62,6 +62,8 @@ Config.Vehicle = {
 	SuspensionTravel = 1.8, -- Studs Federweg nach oben/unten
 	ClimbLiftG = 0.55, -- Kletterhilfe: Anheben der Front, wenn der Wagen mit Gas festhaengt
 	ClimbPushG = 0.12,
+	TireFriction = 1.3, -- wie RVBuilder wheelProps
+	RainGripLoss = 0.4, -- bei Starkregen 40 % weniger Haftung und Bremskraft
 	SuspensionSag = 0.5, -- Einfederung im Stand
 	MaxSpeedForThrowOut = 6, -- Passagiere nur bei (fast) Stillstand rauswerfen
 }

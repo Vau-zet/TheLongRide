@@ -11,6 +11,7 @@ Alle Modelle stehen mit der Unterseite auf y = 0, vorne = -z (Roblox-Raum).
     Wreck     ausgebranntes Autowrack
     GasPump   Zapfsaeule mit Schlauch auf Betoninsel
     BusStop   Wartehaeuschen mit Bank, Fahrplan und Haltestellenschild
+    Bridge    alte Betonbruecke ueber die Baeche (Unterseite = Flussbett)
 """
 
 import math
@@ -452,6 +453,52 @@ def canister(b):
         b.box("Trim_Dark", (s * 0.39, 0.85, 0), (0.03, 1.1, 0.1), rot=Matrix.Rotation(math.radians(-40), 4, "X"))
 
 
+def bridge(b):
+    """Alte Betonbruecke ueber einen Bach. Unterseite (Flussbett) bei y = 0,
+    Fahrbahnplatte oben bei y = 3.0 (im Spiel Bodenhoehe; die Strasse liegt darauf).
+    Breite 40 (x), Laenge 38 (z), Fahrbahn 28 + Randwege."""
+    rng = random.Random(11)
+    L, W, TOP = 38.0, 40.0, 3.0
+    b.box("Concrete", (0, TOP - 0.6, 0), (W, 1.2, L), bevel=0.15)
+    # Randwege leicht erhoeht, mit Kantenstein
+    for s in (-1, 1):
+        b.box("Concrete", (s * (W / 2 - 2.6), TOP + 0.2, 0), (5.2, 0.4, L), bevel=0.06)
+        b.box("Rock", (s * (W / 2 - 5.15), TOP + 0.22, 0), (0.3, 0.46, L), bevel=0.05)
+    # Laengstraeger und Querbalken
+    for x in (-15, -7.5, 0, 7.5, 15):
+        b.box("Metal_Old", (x, TOP - 1.7, 0), (0.7, 1.0, L - 1.0))
+    for z in (-15, -7.5, 0, 7.5, 15):
+        b.box("Metal_Old", (0, TOP - 1.45, z), (W - 4, 0.5, 0.4))
+    # Pfeiler mit Kopfbalken in der Bachmitte
+    for x in (-12, 0, 12):
+        b.cyl("Concrete", (x, 0.8, 0), 0.9, 1.7, axis="y", seg=14)
+        b.box("Moss", (x, 0.25, 0), (1.95, 0.4, 1.95), bevel=0.2)
+    b.box("Concrete", (0, 1.85, 0), (W - 6, 0.6, 2.0), bevel=0.1)
+    # Widerlager an beiden Ufern
+    for s in (-1, 1):
+        b.box("Concrete", (0, 1.4, s * (L / 2 - 2.0)), (W, 2.8, 4.0), bevel=0.1)
+    # Bruestung mit abgeschraegter Krone, Gelaender aus Rohr
+    for s in (-1, 1):
+        x = s * (W / 2 - 0.4)
+        b.box("Concrete", (x, TOP + 0.9, 0), (0.8, 1.4, L), bevel=0.12)
+        for i in range(10):
+            z = -L / 2 + 1.5 + i * (L - 3) / 9
+            b.cyl("Rust", (x, TOP + 2.2, z), 0.09, 1.2, axis="y", seg=8)
+        b.cyl("Rust", (x, TOP + 2.8, 0), 0.11, L - 2.6, axis="z", seg=8)
+        b.cyl("Rust", (x, TOP + 2.25, 0), 0.07, L - 2.6, axis="z", seg=8)
+        # Moos und Rostfahnen an der Aussenseite
+        for _ in range(7):
+            z = rng.uniform(-L / 2 + 2, L / 2 - 2)
+            b.box("Moss", (x + s * 0.42, TOP + rng.uniform(0.3, 0.9), z), (0.04, rng.uniform(0.3, 0.8), rng.uniform(0.8, 2.5)))
+            b.box("Rust", (x + s * 0.42, TOP - 0.7, z), (0.04, rng.uniform(0.5, 1.0), rng.uniform(0.15, 0.4)))
+    # Baujahr-Schild
+    b.box("Plate", (W / 2 - 0.4 + 0.42, TOP + 1.0, L / 2 - 4), (0.04, 0.5, 1.2))
+    # Bruchkante und Flickstellen auf den Randwegen
+    for _ in range(6):
+        s = rng.choice((-1, 1))
+        b.box("Roof_Tar", (s * rng.uniform(W / 2 - 4.5, W / 2 - 1.5), TOP + 0.41, rng.uniform(-L / 2 + 2, L / 2 - 2)), (rng.uniform(0.6, 1.6), 0.02, rng.uniform(0.8, 2.4)))
+
+
 PROPS = [
     ("Sedan", lambda b: car(b, burnt=False, hood_open=True)),
     ("Wreck", lambda b: car(b, burnt=True)),
@@ -464,6 +511,7 @@ PROPS = [
     ("PowerPole", power_pole),
     ("PhoneBooth", phone_booth),
     ("Canister", canister),
+    ("Bridge", bridge),
 ]
 
 # Gebaeude zeigen nach -x; fuer die Vorschau zur Kamera drehen (Grad um die Hochachse)
@@ -474,6 +522,7 @@ PREVIEWS = [
     ("props_world.png", ["Sedan", "Wreck", "GasPump", "BusStop"]),
     ("props_places.png", ["Workshop", "Trailer", "Camp"]),
     ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
+    ("props_bridge.png", ["Bridge"]),
 ]
 
 

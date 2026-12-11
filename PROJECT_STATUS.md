@@ -170,3 +170,11 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Neu: Systems/Siege.luau – nachts (20:30–5:00) kommen Wesen, wenn das Wohnmobil > 25 s abseits von Tankstellen/Werkstätten steht. Erst hämmern sie an die Tür, nach 9 s brechen sie ein (Schaden innen), draußen greifen sie sofort an. Losfahren (> 10 Studs/s) vertreibt sie, Scheinwerfer bremsen die vorderen. Werte in Config.Siege.
 - Neu: Wetter – Server würfelt alle 2–4 min Regen (Lighting.Rain 0/0,5/1), Client-Controller Weather zeigt Tropfen, Nebelschwaden, Blitze bei Starkregen.
 - Nicht in Studio getestet.
+
+## Flüsse, Regen-Fahrphysik, Straßendetails (11.12.2026)
+- Graben entfernt.
+- 4 Bäche quer unter der Straße (-1450, -3100, -4450, -5750): Rinne im Boden, Böschungen, knietiefes Wasser zum Durchwaten, Steine und Schilf, Brücke (Blender: assets/Props/Bridge.fbx, sonst Ersatz aus Teilen), Schild „Bach“.
+- Unsichtbare Grenze bei x = ±170: Gelände begehbar, aber nicht beliebig weit.
+- Regen: Straße wird langsam nass (ca. 20 s), dann weniger Reifenhaftung, längere Bremswege, Räder drehen leichter durch, Lenkung träger (Config.Vehicle.RainGripLoss 0,4).
+- Straße: Reifenspuren in beiden Spuren, Flickstellen, Risse, Schlaglöcher, ausgebrochene Kanten – alles auf eigenen Höhenstufen (kein Flackern).
+- Nicht in Studio getestet.

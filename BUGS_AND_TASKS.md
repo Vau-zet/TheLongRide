@@ -158,3 +158,6 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 
 ## T-31 Großes Update (11.12.2026)
 - Test offen: Siege-Balance (Config.Siege), Wesen laufen durch Bäume (kein Pathfinding, absichtlich unheimlich), Regen fällt durchs Wohnmobildach, See-Hügel-Überschneidung, Haus-Abstände im Geisterdorf zur Straße/Stromleitung.
+
+## T-32 Flüsse + Regen-Haftung (11.12.2026)
+- Test offen: Brücke sitzt bündig (Modell-Unterseite = Flussbett y -3, Platte oben y 0)? Wohnmobil fährt sauber über die Brückenkante? Reifen-Reibung per Client gesetzt wirkt (Netzwerkbesitzer = Fahrer)? Wesen (Siege) laufen über Bäche hinweg.

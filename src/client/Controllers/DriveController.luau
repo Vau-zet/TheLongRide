@@ -15,6 +15,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -71,6 +72,8 @@ local shiftTimer = 0
 local reverseHold = 0
 local handbrakeKey = false
 local stuckTime = 0
+local wetness = 0 -- 0 trocken .. 1 klatschnass (folgt dem Regen langsam)
+local lastFriction = -1
 local shiftRequest = 0 -- Schaltwunsch im manuellen Modus (+1/-1)
 
 function DriveController.getState(): State
@@ -204,6 +207,7 @@ local function unbindControls()
 end
 
 local function attach(s: VehicleSeat)
+	lastFriction = -1
 	local rvModel = s.Parent
 	local ch = rvModel and rvModel:FindFirstChild("Chassis")
 	if not (rvModel and rvModel:IsA("Model") and ch and ch:IsA("BasePart")) then
@@ -365,13 +369,27 @@ local function step(dt: number)
 	if shiftTimer <= 0 then
 		driveForce = weight * e.AccelG * torqueCurve(rpm) * throttleSmooth * (ratio / cfg.Gears[1])
 	end
-	local brakeForce = weight * cfg.BrakeG * brake
-	local handForce = if handbrakeKey then weight * cfg.HandbrakeG else 0
+	-- Nasse Strasse: weniger Haftung (Reifen-Reibung), laengere Bremswege,
+	-- Raeder drehen beim Anfahren eher durch, Lenkung traeger
+	local rain = (Lighting:GetAttribute("Rain") :: number?) or 0
+	wetness += (rain - wetness) * math.min(dt * 0.05, 1)
+	local grip = 1 - cfg.RainGripLoss * wetness
+	local friction = cfg.TireFriction * grip
+	if math.abs(friction - lastFriction) > 0.02 then
+		lastFriction = friction
+		for _, w in wheels do
+			local pp = w.part.CurrentPhysicalProperties
+			w.part.CustomPhysicalProperties = PhysicalProperties.new(pp.Density, friction, pp.Elasticity, 10, 1)
+		end
+	end
+	local brakeForce = weight * cfg.BrakeG * brake * grip
+	local handForce = if handbrakeKey then weight * cfg.HandbrakeG * grip else 0
 	local engineBrake = if throttleSmooth < 0.05 and state.gear > 0
 		then weight * e.EngineBrakeG * math.clamp(rpm / e.RedlineRPM, 0, 1)
 		else 0
 	local flats = if gameState then (gameState:GetAttribute("FlatTires") :: number?) or 0 else 0
 	driveForce *= math.max(0.2, 1 - flats * Config.Tires.DriveLossPerFlat)
+	driveForce *= 1 - 0.5 * cfg.RainGripLoss * wetness
 	local rolling = weight * cfg.RollingG * (1 + flats * Config.Tires.RollingPerFlat)
 
 	-- Radgeschwindigkeit, bei der der Motor die Drehzahlgrenze erreicht
@@ -413,7 +431,7 @@ local function step(dt: number)
 	local steerRate = if math.abs(inSteer) > math.abs(steerSmooth) or inSteer * steerSmooth < 0
 		then cfg.SteerSpeed
 		else cfg.SteerReturnSpeed
-	steerSmooth = approach(steerSmooth, inSteer, steerRate * dt)
+	steerSmooth = approach(steerSmooth, inSteer, steerRate * dt * (1 - 0.3 * wetness))
 	local speedRatio = math.clamp(math.abs(speed) / cfg.MaxSpeed, 0, 1)
 	local maxAngle = cfg.MaxSteerAngle * (1 - cfg.SteerAtSpeed * speedRatio)
 	-- SteerFloat > 0 = rechts. Negativer Servowinkel = Rad zeigt nach rechts.

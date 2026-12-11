@@ -34,6 +34,9 @@ local PASSENGER_SPOTS = {
 	{ z = -6350, kind = "Breakdown" },
 	{ z = -8050, kind = "BusStop" },
 }
+World.RIVERS = { -1450, -3100, -4450, -5750 } -- Fluesse quer unter der Strasse (Bruecken)
+World.RIVER_GAP = 30 -- Breite der Rinne inkl. Boeschungen
+World.BOUNDARY_X = 170 -- unsichtbare Grenze links/rechts der Strasse
 World.LAKE_Z = -6900 -- See links der Strasse mit Steg
 World.TOWN_Z = -8300 -- Geisterdorf Alt-Hollen
 
@@ -479,28 +482,10 @@ local function buildCover(region: Regions.Region, parent: Folder)
 	end
 end
 
--- Strassenrand: Graben, Weidezaun, Leitplanken, Kilometersteine, Felsgruppen
+-- Strassenrand: Weidezaun, Leitplanken, Kilometersteine, Felsgruppen
 local function buildRoadside(region: Regions.Region, parent: Folder)
 	local rng = Random.new(83 + math.floor(-region.startZ))
 	local edge = World.ROAD_WIDTH / 2 + 5
-	local len = region.startZ - region.endZ
-	local cz = (region.startZ + region.endZ) / 2
-	local dark = region.groundColor:Lerp(Color3.new(0, 0, 0), 0.35)
-	for _, side in { -1, 1 } do
-		-- Graben: dunklerer, leicht abgesenkter Streifen neben dem Schotter
-		part({
-			Name = "Ditch",
-			Size = Vector3.new(6, 0.2, len),
-			Position = Vector3.new(side * (edge + 3), 0.05, cz),
-			Color = dark,
-			Material = Enum.Material.Mud,
-			CanCollide = false,
-			CanQuery = false,
-			CastShadow = false,
-			Parent = parent,
-		})
-	end
-
 	local z = region.startZ - rng:NextNumber(20, 60)
 	while z > region.endZ + 40 do
 		local side = if rng:NextNumber() < 0.5 then -1 else 1
@@ -709,16 +694,36 @@ end
 
 local function buildGroundAndRoad()
 	-- Boden je Region (max. Teilgroesse in Roblox: 2048 Studs)
+	-- Fluesse schneiden Rinnen in den Boden, daher Boden in Stuecken
+	local half = World.RIVER_GAP / 2
 	for _, region in Regions.LIST do
-		local len = region.startZ - region.endZ
-		part({
-			Name = "Ground_" .. region.id,
-			Size = Vector3.new(900, 4, len + 1),
-			Position = Vector3.new(0, -2, (region.startZ + region.endZ) / 2),
-			Color = region.groundColor,
-			Material = region.groundMaterial,
-			Parent = root,
-		})
+		local cuts: { number } = {}
+		for _, rz in World.RIVERS do
+			if rz < region.startZ and rz > region.endZ then
+				table.insert(cuts, rz)
+			end
+		end
+		table.sort(cuts, function(a, b)
+			return a > b
+		end)
+		local top = region.startZ
+		local pieces: { { number } } = {}
+		for _, rz in cuts do
+			table.insert(pieces, { top, rz + half })
+			top = rz - half
+		end
+		table.insert(pieces, { top, region.endZ })
+		for _, pc in pieces do
+			local len = pc[1] - pc[2]
+			part({
+				Name = "Ground_" .. region.id,
+				Size = Vector3.new(900, 4, len + (if pc[1] == region.startZ then 1 else 0)),
+				Position = Vector3.new(0, -2, (pc[1] + pc[2]) / 2),
+				Color = region.groundColor,
+				Material = region.groundMaterial,
+				Parent = root,
+			})
+		end
 	end
 
 	-- Strasse in Stuecken von 500 Studs (kurze Teile flackern weniger), exakt aneinander
@@ -802,6 +807,228 @@ local function buildGroundAndRoad()
 		end
 		n += 1
 		z -= 24
+	end
+end
+
+-- Fluss: flache Rinne quer zur Strasse, knietief begehbar, Bruecke fuer die Strasse
+local function buildRiver(z0: number, index: number)
+	local f = Instance.new("Folder")
+	f.Name = "River" .. index
+	f.Parent = root
+	local region = Regions.at(z0)
+	local half = World.RIVER_GAP / 2
+	local bankW = 6
+	local bedW = World.RIVER_GAP - bankW * 2
+	keepClear(z0, half + 3, -1000, 1000)
+	-- Flussbett
+	part({
+		Name = "RiverBed",
+		Size = Vector3.new(900, 1, bedW + 0.2),
+		Position = Vector3.new(0, -3.5, z0),
+		Color = Color3.fromRGB(70, 66, 55),
+		Material = Enum.Material.Pebble,
+		Parent = f,
+	})
+	-- Boeschungen (Keile: hoch am Ufer, tief zur Mitte)
+	for _, side in { 1, -1 } do
+		local w = Instance.new("WedgePart")
+		w.Name = "RiverBank"
+		w.Anchored = true
+		w.Size = Vector3.new(900, 3, bankW)
+		w.CFrame = CFrame.new(0, -1.5, z0 + side * (half - bankW / 2)) * CFrame.Angles(0, if side > 0 then 0 else math.pi, 0)
+		w.Color = region.groundColor:Lerp(Color3.fromRGB(80, 70, 50), 0.4)
+		w.Material = Enum.Material.Mud
+		w.TopSurface = Enum.SurfaceType.Smooth
+		w.Parent = f
+	end
+	-- Wasser: knietief, ohne Kollision (man watet hindurch)
+	part({
+		Name = "RiverWater",
+		Size = Vector3.new(900, 0.3, World.RIVER_GAP - 4),
+		Position = Vector3.new(0, -1.55, z0),
+		Color = Color3.fromRGB(40, 62, 66),
+		Material = Enum.Material.Glass,
+		Reflectance = 0.3,
+		Transparency = 0.25,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = f,
+	})
+	-- Steine, Schilf und Schaum am Ufer
+	local rng = Random.new(500 + index)
+	for _ = 1, 70 do
+		local x = rng:NextNumber(-200, 200)
+		if math.abs(x) > World.ROAD_WIDTH / 2 + 6 then
+			local bank = if rng:NextNumber() < 0.5 then -1 else 1
+			local zz = z0 + bank * rng:NextNumber(half - 7, half - 1)
+			if rng:NextNumber() < 0.5 then
+				local r = rng:NextNumber(1, 3)
+				part({
+					Name = "RiverStone",
+					Size = Vector3.new(r * 1.4, r * 0.7, r),
+					CFrame = CFrame.new(x, -2.6 + r * 0.3, zz) * CFrame.Angles(0, rng:NextNumber(0, 6.28), rng:NextNumber(-0.2, 0.2)),
+					Color = Color3.fromRGB(95, 95, 88),
+					Material = Enum.Material.Rock,
+					Parent = f,
+				})
+			else
+				part({
+					Name = "Reed",
+					Size = Vector3.new(0.35, rng:NextNumber(3, 5), 0.35),
+					CFrame = CFrame.new(x, -0.8, zz) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), 0, rng:NextNumber(-0.2, 0.2)),
+					Color = Color3.fromRGB(105, 110, 65),
+					Material = Enum.Material.Grass,
+					CanCollide = false,
+					CanQuery = false,
+					CastShadow = false,
+					Parent = f,
+				})
+			end
+		end
+	end
+	-- Bruecke: Blender-Modell oder Ersatz aus Teilen (Strasse selbst ist die Fahrbahn)
+	if not placeProp("Bridge", f, CFrame.new(0, -3, z0)) then
+		local wHalf = World.ROAD_WIDTH / 2 + 5
+		for _, side in { -1, 1 } do
+			part({
+				Name = "Parapet",
+				Size = Vector3.new(0.8, 1.4, World.RIVER_GAP + 8),
+				Position = Vector3.new(side * (wHalf + 0.4), 1.1, z0),
+				Color = Color3.fromRGB(140, 138, 130),
+				Material = Enum.Material.Concrete,
+				Parent = f,
+			})
+			part({
+				Name = "Railing",
+				Size = Vector3.new(0.25, 0.25, World.RIVER_GAP + 8),
+				Position = Vector3.new(side * (wHalf + 0.4), 2.6, z0),
+				Color = Color3.fromRGB(90, 70, 55),
+				Material = Enum.Material.CorrodedMetal,
+				Parent = f,
+			})
+			for k = -2, 2 do
+				part({
+					Name = "RailPost",
+					Size = Vector3.new(0.25, 1.2, 0.25),
+					Position = Vector3.new(side * (wHalf + 0.4), 2.0, z0 + k * 8),
+					Color = Color3.fromRGB(90, 70, 55),
+					Material = Enum.Material.CorrodedMetal,
+					Parent = f,
+				})
+			end
+		end
+		part({
+			Name = "Deck",
+			Size = Vector3.new(wHalf * 2 + 1.6, 1.2, World.RIVER_GAP + 4),
+			Position = Vector3.new(0, -0.6, z0),
+			Color = Color3.fromRGB(120, 118, 112),
+			Material = Enum.Material.Concrete,
+			Parent = f,
+		})
+		for _, px in { -8, 8 } do
+			part({
+				Name = "Pier",
+				Size = Vector3.new(2.5, 3, 3),
+				Position = Vector3.new(px, -2.5, z0),
+				Color = Color3.fromRGB(110, 108, 100),
+				Material = Enum.Material.Concrete,
+				Parent = f,
+			})
+		end
+	end
+	sign(root, CFrame.new(24, 6, z0 + half + 14), "Bach")
+end
+
+-- Unsichtbare Grenze: man kann ins Gelaende laufen, aber nicht ewig weit
+local function buildBoundary()
+	local f = Instance.new("Folder")
+	f.Name = "Boundary"
+	f.Parent = root
+	local z0 = World.ROAD_START_Z + 200
+	while z0 > World.ROAD_END_Z - 200 do
+		local z1 = math.max(z0 - 2000, World.ROAD_END_Z - 200)
+		for _, side in { -1, 1 } do
+			part({
+				Name = "Wall",
+				Size = Vector3.new(2, 120, z0 - z1),
+				Position = Vector3.new(side * World.BOUNDARY_X, 58, (z0 + z1) / 2),
+				Transparency = 1,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = f,
+			})
+		end
+		z0 = z1
+	end
+end
+
+-- Strassendetails: Flickstellen, Risse, Reifenspuren, Schlagloecher, ausgebrochene
+-- Kanten. Alles flach ueber dem Asphalt (eigene Hoehenstufen gegen Flackern).
+local function buildRoadWear()
+	local f = Instance.new("Folder")
+	f.Name = "RoadWear"
+	f.Parent = root
+	local rng = Random.new(2024)
+	local halfW = World.ROAD_WIDTH / 2
+	local function flat(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material)
+		part({
+			Name = name,
+			Size = size,
+			CFrame = cf,
+			Color = color,
+			Material = mat,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Parent = f,
+		})
+	end
+	-- Reifenspuren: dunklere Baender in beiden Fahrspuren
+	local z = World.ROAD_START_Z
+	while z > World.ROAD_END_Z do
+		local z1 = math.max(z - 500, World.ROAD_END_Z)
+		for _, lane in { -7, 7 } do
+			for _, off in { -2.6, 2.6 } do
+				flat("TireTrack", Vector3.new(1.6, 0.02, z - z1), CFrame.new(lane + off, 0.405, (z + z1) / 2), Color3.fromRGB(38, 38, 40), Enum.Material.Asphalt)
+			end
+		end
+		z = z1
+	end
+	-- Zufaellige Schaeden
+	z = World.ROAD_START_Z - 30
+	while z > World.ROAD_END_Z + 20 do
+		local roll = rng:NextNumber()
+		local x = rng:NextNumber(-halfW + 2, halfW - 2)
+		if roll < 0.35 then
+			-- Flickstelle (neuer, dunkler Asphalt, rechteckig)
+			flat("Patch", Vector3.new(rng:NextNumber(3, 9), 0.03, rng:NextNumber(4, 14)), CFrame.new(x, 0.41, z) * CFrame.Angles(0, rng:NextNumber(-0.1, 0.1), 0), Color3.fromRGB(32, 32, 34), Enum.Material.Asphalt)
+		elseif roll < 0.65 then
+			-- Riss: duenne Zickzack-Linie
+			local cx, cz = x, z
+			for _ = 1, rng:NextInteger(3, 7) do
+				local a = rng:NextNumber(-0.9, 0.9)
+				local l = rng:NextNumber(1.5, 4)
+				local dir = Vector3.new(math.sin(a), 0, -math.cos(a))
+				local mid = Vector3.new(cx, 0.425, cz) + dir * l / 2
+				flat("Crack", Vector3.new(0.12, 0.02, l), CFrame.lookAt(mid, mid + dir), Color3.fromRGB(22, 22, 23), Enum.Material.SmoothPlastic)
+				cx += dir.X * l
+				cz += dir.Z * l
+				if math.abs(cx) > halfW - 1 then
+					break
+				end
+			end
+		elseif roll < 0.75 then
+			-- Schlagloch (nur Optik) mit Pfuetzenrest
+			local r = rng:NextNumber(1.2, 2.6)
+			flat("Pothole", Vector3.new(0.03, r * 2, r * 1.6), CFrame.new(x, 0.43, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(28, 27, 26), Enum.Material.Slate)
+		elseif roll < 0.9 then
+			-- ausgebrochene Kante: Schotterzungen in den Asphalt
+			local side = if rng:NextNumber() < 0.5 then -1 else 1
+			flat("EdgeBreak", Vector3.new(rng:NextNumber(1, 2.5), 0.03, rng:NextNumber(4, 10)), CFrame.new(side * (halfW - 0.8), 0.413, z), Color3.fromRGB(85, 80, 70), Enum.Material.Pebble)
+		end
+		z -= rng:NextNumber(14, 40)
 	end
 end
 
@@ -1297,6 +1524,12 @@ local function buildPowerLine()
 	local prev: Vector3? = nil
 	local z = first
 	while z >= last do
+		-- nicht in ein Flussbett stellen
+		for _, rz in World.RIVERS do
+			if math.abs(z - rz) < World.RIVER_GAP / 2 + 2 then
+				z = rz - World.RIVER_GAP / 2 - 3
+			end
+		end
 		local base = Vector3.new(POLE_X, 0, z)
 		if not placeProp("PowerPole", folder, CFrame.new(base)) then
 			part({
@@ -1768,6 +2001,11 @@ function World.init()
 	end
 	buildCamp(World.CAMP_Z)
 	buildHuntingStand(World.HUNTING_STAND_Z)
+	for i, rz in World.RIVERS do
+		buildRiver(rz, i)
+	end
+	buildBoundary()
+	buildRoadWear()
 	buildLake(World.LAKE_Z)
 	buildTown(World.TOWN_Z)
 	buildPowerLine()
