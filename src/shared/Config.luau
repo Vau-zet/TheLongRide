@@ -107,6 +107,25 @@ Config.Tires = {
 }
 
 -- Grundbeduerfnisse (0..100 pro Spieler)
+-- Nachts belagern Wesen das stehende Wohnmobil (Systems/Siege)
+Config.Siege = {
+	NightFrom = 20.5, -- Uhrzeit
+	NightTo = 5,
+	StartAfter = 25, -- Sekunden Stillstand bis zum ersten Wesen
+	SpawnInterval = 9,
+	MaxCreatures = 4,
+	SpawnDistance = 85,
+	Speed = 9, -- Studs/s
+	FleeSpeed = 26,
+	AttackRange = 13,
+	AttackInterval = 3,
+	DamageInside = 10, -- erst nach BreakInTime an der Tuer
+	DamageOutside = 25,
+	BreakInTime = 9,
+	SafeRadius = 160, -- um Tankstellen und Werkstaetten
+	LightScare = 0.5, -- Scheinwerfer an: Wesen vorn sind halb so schnell
+}
+
 Config.Needs = {
 	HungerPerMinute = 4,
 	ThirstPerMinute = 6,

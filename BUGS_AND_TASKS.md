@@ -155,3 +155,6 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 
 ## T-30 Straßenrand + Kletterhilfe (11.12.2026)
 - Test offen: Flackern weg? Kletterhilfe zu stark/schwach (ClimbLiftG)? Aufbau schleift bei 1,8 Federweg?
+
+## T-31 Großes Update (11.12.2026)
+- Test offen: Siege-Balance (Config.Siege), Wesen laufen durch Bäume (kein Pathfinding, absichtlich unheimlich), Regen fällt durchs Wohnmobildach, See-Hügel-Überschneidung, Haus-Abstände im Geisterdorf zur Straße/Stromleitung.

@@ -161,3 +161,12 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Flackern: Linien schweben jetzt sauber über dem Asphalt (vorher bündig = Z-Fighting), Straße in 500er-Stücken statt 2000, Schotter überlappt nicht mehr.
 - Fahren: Federweg 1,2 -> 1,8, etwas mehr Zugkraft; Kletterhilfe hebt die Front an, wenn der Wagen mit Gas festhängt (Config.Vehicle.ClimbLiftG/ClimbPushG).
 - Nicht in Studio getestet.
+
+## Großes Update: längere Strecke, See, Geisterdorf, Belagerung, Regen (11.12.2026)
+- Strecke von 6,0 auf 8,8 km verlängert. Zwei neue Regionen: „Schwarzer See“ (-6100 bis -7400) und „Alt-Hollen“ (-7400 bis -8900).
+- See links der Straße (-6900): Wasser, Schilfufer, Steg mit Ruderboot, Bootshaus, Laterne.
+- Geisterdorf Alt-Hollen (-8300): Häuserreihen beidseits (teils eingestürzt, manche Fenster leuchten), Gehwege, Laternen, Kirche mit rotem Licht im Turm, Friedhof, Ortsschild.
+- Neu: 6. Tankstelle (-6700, „letzte vor der Sperre“), 5. Werkstatt (-7700, verlassen), 2 neue Passagier-Haltepunkte (-6350, -8050).
+- Neu: Systems/Siege.luau – nachts (20:30–5:00) kommen Wesen, wenn das Wohnmobil > 25 s abseits von Tankstellen/Werkstätten steht. Erst hämmern sie an die Tür, nach 9 s brechen sie ein (Schaden innen), draußen greifen sie sofort an. Losfahren (> 10 Studs/s) vertreibt sie, Scheinwerfer bremsen die vorderen. Werte in Config.Siege.
+- Neu: Wetter – Server würfelt alle 2–4 min Regen (Lighting.Rain 0/0,5/1), Client-Controller Weather zeigt Tropfen, Nebelschwaden, Blitze bei Starkregen.
+- Nicht in Studio getestet.

@@ -64,9 +64,18 @@ end
 function Atmosphere.start()
 	local hoursPerSecond = 24 / (Config.DayLengthMinutes * 60)
 	-- Nur einmal pro Sekunde setzen, damit nicht jeder Frame repliziert wird.
+	-- Wetter: alle 2-4 Minuten neu wuerfeln, Regen (0..1) als Attribut fuer die Clients
+	local rng = Random.new()
+	local nextWeather = os.clock() + 60
+	Lighting:SetAttribute("Rain", 0)
 	while true do
 		local dt = task.wait(1)
 		Lighting.ClockTime = (Lighting.ClockTime + dt * hoursPerSecond) % 24
+		if os.clock() >= nextWeather then
+			nextWeather = os.clock() + rng:NextNumber(120, 240)
+			local roll = rng:NextNumber()
+			Lighting:SetAttribute("Rain", if roll < 0.45 then 0 elseif roll < 0.8 then 0.5 else 1)
+		end
 	end
 end
 

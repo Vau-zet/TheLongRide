@@ -1,7 +1,7 @@
 --!strict
 -- Baut die Welt: Startplatz, eine 6 km lange Landstrasse nach Norden durch
--- sechs Regionen (siehe Shared/Regions.luau), Passagier-Haltepunkte,
--- fuenf Tankstellen, vier Werkstaetten (verlassene im Norden), ein Zeltplatz, ein
+-- acht Regionen (siehe Shared/Regions.luau), Passagier-Haltepunkte,
+-- sechs Tankstellen, fuenf Werkstaetten (verlassene im Norden), ein See, ein Geisterdorf, ein Zeltplatz, ein
 -- Hochsitz, eine Stromleitung und eine Strassensperre am Ende.
 --
 -- Spaeter koennen diese Teile durch in Studio gebaute Modelle ersetzt werden.
@@ -19,10 +19,10 @@ local Regions = require(ReplicatedStorage.Shared.Regions)
 local World = {}
 
 World.ROAD_START_Z = 80
-World.ROAD_END_Z = -6000
+World.ROAD_END_Z = -8800
 World.ROAD_WIDTH = 28
-World.REST_STOPS = { -1200, -2250, -2950, -3800, -4950 } -- ab -3700 heruntergekommen
-World.WORKSHOPS = { -850, -1750, -3550, -4250 } -- ab -4000 verlassen
+World.REST_STOPS = { -1200, -2250, -2950, -3800, -4950, -6700 } -- ab -3700 heruntergekommen
+World.WORKSHOPS = { -850, -1750, -3550, -4250, -7700 } -- ab -4000 verlassen
 World.CAMP_Z = -3300
 World.HUNTING_STAND_Z = -5300
 
@@ -31,7 +31,11 @@ local PASSENGER_SPOTS = {
 	{ z = -500, kind = "BusStop" },
 	{ z = -2600, kind = "Breakdown" },
 	{ z = -4600, kind = "Wreck" },
+	{ z = -6350, kind = "Breakdown" },
+	{ z = -8050, kind = "BusStop" },
 }
+World.LAKE_Z = -6900 -- See links der Strasse mit Steg
+World.TOWN_Z = -8300 -- Geisterdorf Alt-Hollen
 
 local root: Folder
 local markers: Folder
@@ -624,11 +628,15 @@ local function buildHills(region: Regions.Region, parent: Folder)
 	while z > region.endZ do
 		for _, side in { -1, 1 } do
 			local r = rng:NextNumber(120, 260)
+			local hx = side * rng:NextNumber(330, 440)
+			if not isClear(hx * 0.6, z) then
+				continue
+			end
 			part({
 				Name = "Hill",
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * r * 2,
-				Position = Vector3.new(side * rng:NextNumber(330, 440), -r * rng:NextNumber(0.6, 0.8), z),
+				Position = Vector3.new(hx, -r * rng:NextNumber(0.6, 0.8), z),
 				Color = color,
 				Material = region.groundMaterial,
 				CanQuery = false,
@@ -1430,7 +1438,7 @@ local function buildRestStop(z0: number, index: number)
 	sign(
 		stop,
 		CFrame.new(70, 17, z0 + 20) * CFrame.Angles(0, math.rad(-90), 0),
-		if shabby then "TANKSTELLE  -  letzte vor der Sperre" else "TANKSTELLE  -  24h"
+		if index == #World.REST_STOPS then "TANKSTELLE  -  letzte vor der Sperre" elseif shabby then "TANKSTELLE" else "TANKSTELLE  -  24h"
 	)
 
 	lamp(stop, Vector3.new(18, 0.4, z0 - 50), Color3.fromRGB(255, 190, 120))
@@ -1456,6 +1464,261 @@ local function buildRestStop(z0: number, index: number)
 			},
 	})
 	passengerSpawn(CFrame.new(58, 3, z0 - 22) * CFrame.Angles(0, math.rad(90), 0))
+end
+
+-- See mit Steg, Bootshaus und Schilf (links der Strasse) -------------------------
+local function buildLake(z0: number)
+	local f = Instance.new("Folder")
+	f.Name = "Lake"
+	f.Parent = root
+	keepClear(z0, 330, -420, -30)
+	-- Wasser liegt knapp ueber dem Boden in einer Mulde aus dunklem Schlamm
+	part({
+		Name = "LakeBed",
+		Size = Vector3.new(380, 0.3, 640),
+		Position = Vector3.new(-230, 0.05, z0),
+		Color = Color3.fromRGB(35, 40, 32),
+		Material = Enum.Material.Mud,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = f,
+	})
+	part({
+		Name = "Water",
+		Size = Vector3.new(360, 0.2, 620),
+		Position = Vector3.new(-232, 0.35, z0),
+		Color = Color3.fromRGB(25, 40, 45),
+		Material = Enum.Material.Glass,
+		Reflectance = 0.35,
+		Transparency = 0.1,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = f,
+	})
+	-- Ufer: Kies und Schilf rundherum
+	local rng = Random.new(606)
+	for i = 1, 160 do
+		local t = i / 160 * math.pi * 2
+		local x = -232 + math.cos(t) * 185 + rng:NextNumber(-6, 6)
+		local z = z0 + math.sin(t) * 315 + rng:NextNumber(-6, 6)
+		part({
+			Name = "Reed",
+			Size = Vector3.new(0.4, rng:NextNumber(3, 6), 0.4),
+			CFrame = CFrame.new(x, 2, z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), 0, rng:NextNumber(-0.2, 0.2)),
+			Color = Color3.fromRGB(110, 110, 70),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = f,
+		})
+	end
+	-- Steg ins Wasser
+	for i = 0, 13 do
+		part({
+			Name = "Plank",
+			Size = Vector3.new(4.6, 0.3, 2.8),
+			Position = Vector3.new(-54 - i * 3, 1.4, z0 - 20),
+			Orientation = Vector3.new(0, 90, rng:NextNumber(-2, 2)),
+			Color = Color3.fromRGB(95, 78, 60),
+			Material = Enum.Material.WoodPlanks,
+			Parent = f,
+		})
+		if i % 3 == 0 then
+			for _, dz in { -2.2, 2.2 } do
+				part({
+					Name = "Pile",
+					Size = Vector3.new(0.6, 3, 0.6),
+					Position = Vector3.new(-54 - i * 3, 0.2, z0 - 20 + dz),
+					Color = Color3.fromRGB(60, 50, 40),
+					Material = Enum.Material.Wood,
+					Parent = f,
+				})
+			end
+		end
+	end
+	-- Ruderboot am Steg
+	part({
+		Name = "Boat",
+		Size = Vector3.new(4, 1.4, 10),
+		CFrame = CFrame.new(-84, 0.7, z0 - 27) * CFrame.Angles(0, 0.3, math.rad(6)),
+		Color = Color3.fromRGB(110, 60, 45),
+		Material = Enum.Material.WoodPlanks,
+		CanCollide = false,
+		Parent = f,
+	})
+	-- Bootshaus
+	local hx, hz = -50, z0 + 30
+	for _, w in {
+		{ Vector3.new(14, 9, 0.6), Vector3.new(hx, 4.5, hz - 8) },
+		{ Vector3.new(14, 9, 0.6), Vector3.new(hx, 4.5, hz + 8) },
+		{ Vector3.new(0.6, 9, 16), Vector3.new(hx - 7, 4.5, hz) },
+	} do
+		part({
+			Name = "BoathouseWall",
+			Size = w[1],
+			Position = w[2],
+			Color = Color3.fromRGB(70, 58, 48),
+			Material = Enum.Material.WoodPlanks,
+			Parent = f,
+		})
+	end
+	part({
+		Name = "BoathouseRoof",
+		Size = Vector3.new(16, 0.6, 19),
+		CFrame = CFrame.new(hx, 9.6, hz) * CFrame.Angles(0, 0, math.rad(12)),
+		Color = Color3.fromRGB(50, 45, 42),
+		Material = Enum.Material.CorrodedMetal,
+		Parent = f,
+	})
+	lamp(f, Vector3.new(-40, 0, z0 - 20), Color3.fromRGB(150, 190, 255))
+end
+
+-- Geisterdorf: Reihe verfallener Haeuser beidseits der Strasse --------------------
+local function house(parent: Instance, base: CFrame, w: number, d: number, h: number, rng: Random, ruined: boolean)
+	local wallColor = Color3.fromRGB(rng:NextInteger(90, 130), rng:NextInteger(80, 110), rng:NextInteger(70, 95))
+	local walls = {
+		{ Vector3.new(w, h, 0.8), Vector3.new(0, h / 2, -d / 2) },
+		{ Vector3.new(0.8, h, d), Vector3.new(-w / 2, h / 2, 0) },
+		{ Vector3.new(0.8, h, d), Vector3.new(w / 2, h / 2, 0) },
+	}
+	for _, wl in walls do
+		part({
+			Name = "Wall",
+			Size = wl[1],
+			CFrame = base * CFrame.new(wl[2]),
+			Color = wallColor,
+			Material = Enum.Material.Brick,
+			Parent = parent,
+		})
+	end
+	-- Front mit Tuerloch und Fenstern (zur Strasse)
+	local side = (w - 4) / 2
+	for _, sx in { -1, 1 } do
+		part({
+			Name = "Front",
+			Size = Vector3.new(side, h, 0.8),
+			CFrame = base * CFrame.new(sx * (2 + side / 2), h / 2, d / 2),
+			Color = wallColor,
+			Material = Enum.Material.Brick,
+			Parent = parent,
+		})
+		part({
+			Name = "Window",
+			Size = Vector3.new(2.4, 2.4, 0.3),
+			CFrame = base * CFrame.new(sx * (2 + side / 2), h * 0.55, d / 2 + 0.3),
+			Color = if rng:NextNumber() < 0.15 then Color3.fromRGB(255, 190, 110) else Color3.fromRGB(15, 15, 18),
+			Material = if rng:NextNumber() < 0.15 then Enum.Material.Neon else Enum.Material.Glass,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
+	part({
+		Name = "Lintel",
+		Size = Vector3.new(4, h - 7, 0.8),
+		CFrame = base * CFrame.new(0, 7 + (h - 7) / 2, d / 2),
+		Color = wallColor,
+		Material = Enum.Material.Brick,
+		Parent = parent,
+	})
+	if not ruined then
+		for _, sx in { -1, 1 } do
+			part({
+				Name = "Roof",
+				Size = Vector3.new(w / 2 + 1.5, 0.6, d + 2),
+				CFrame = base * CFrame.new(sx * w / 4, h + w / 8, 0) * CFrame.Angles(0, 0, sx * -math.rad(30)),
+				Color = Color3.fromRGB(70, 40, 35),
+				Material = Enum.Material.Slate,
+				Parent = parent,
+			})
+		end
+	else
+		-- Eingestuerzt: Balken und Schutt
+		for _ = 1, 5 do
+			part({
+				Name = "Beam",
+				Size = Vector3.new(0.6, 0.6, rng:NextNumber(6, 11)),
+				CFrame = base * CFrame.new(rng:NextNumber(-w / 3, w / 3), rng:NextNumber(1, h * 0.8), rng:NextNumber(-d / 3, d / 3))
+					* CFrame.Angles(rng:NextNumber(-0.8, 0.8), rng:NextNumber(0, 3), rng:NextNumber(-0.5, 0.5)),
+				Color = Color3.fromRGB(45, 35, 28),
+				Material = Enum.Material.Wood,
+				Parent = parent,
+			})
+		end
+		part({
+			Name = "Rubble",
+			Size = Vector3.new(w * 0.7, 1.4, d * 0.6),
+			CFrame = base * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, 0.05),
+			Color = wallColor:Lerp(Color3.new(0.2, 0.2, 0.2), 0.4),
+			Material = Enum.Material.Slate,
+			Parent = parent,
+		})
+	end
+end
+
+local function buildTown(z0: number)
+	local f = Instance.new("Folder")
+	f.Name = "Ghosttown"
+	f.Parent = root
+	local rng = Random.new(1313)
+	keepClear(z0, 260, -80, 80)
+	sign(root, CFrame.new(24, 8, z0 + 270), "ALT-HOLLEN  -  Einw. 0")
+	local z = z0 + 230
+	while z > z0 - 230 do
+		for _, side in { -1, 1 } do
+			if rng:NextNumber() < 0.8 then
+				local w, d, h = rng:NextNumber(14, 22), rng:NextNumber(12, 18), rng:NextNumber(10, 15)
+				local x = side * (World.ROAD_WIDTH / 2 + 14 + d / 2 + rng:NextNumber(0, 8))
+				local base = CFrame.new(x, 0, z) * CFrame.Angles(0, if side > 0 then math.rad(90) else math.rad(-90), 0)
+				house(f, base, w, d, h, rng, rng:NextNumber() < 0.35)
+				-- Gartenzaun vorne
+				if rng:NextNumber() < 0.5 then
+					part({
+						Name = "PicketFence",
+						Size = Vector3.new(0.3, 2.4, w + 4),
+						Position = Vector3.new(side * (World.ROAD_WIDTH / 2 + 10), 1.2, z),
+						Color = Color3.fromRGB(180, 175, 160),
+						Material = Enum.Material.WoodPlanks,
+						Transparency = 0.1,
+						Parent = f,
+					})
+				end
+			end
+		end
+		z -= rng:NextNumber(30, 44)
+	end
+	-- Gehwege und Laternen
+	for _, side in { -1, 1 } do
+		part({
+			Name = "Sidewalk",
+			Size = Vector3.new(4, 0.5, 520),
+			Position = Vector3.new(side * (World.ROAD_WIDTH / 2 + 7.5), 0.25, z0),
+			Color = Color3.fromRGB(120, 118, 112),
+			Material = Enum.Material.Concrete,
+			Parent = f,
+		})
+	end
+	for zz = z0 + 220, z0 - 220, -90 do
+		lamp(f, Vector3.new(World.ROAD_WIDTH / 2 + 9, 0.5, zz), Color3.fromRGB(255, 170, 90))
+	end
+	-- Kirche am Ortsende
+	local cz = z0 - 200
+	part({ Name = "Church", Size = Vector3.new(22, 16, 34), Position = Vector3.new(-56, 8, cz), Color = Color3.fromRGB(150, 145, 135), Material = Enum.Material.Cobblestone, Parent = f })
+	part({ Name = "Tower", Size = Vector3.new(9, 30, 9), Position = Vector3.new(-56, 15, cz + 20), Color = Color3.fromRGB(140, 135, 125), Material = Enum.Material.Cobblestone, Parent = f })
+	part({ Name = "Spire", Size = Vector3.new(7, 12, 7), CFrame = CFrame.new(-56, 36, cz + 20) * CFrame.Angles(0, math.rad(45), 0), Color = Color3.fromRGB(50, 50, 55), Material = Enum.Material.Slate, Parent = f })
+	part({ Name = "BellLight", Size = Vector3.new(2, 3, 0.3), Position = Vector3.new(-56, 24, cz + 24.6), Color = Color3.fromRGB(255, 80, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = f })
+	-- Friedhof
+	for i = 0, 17 do
+		part({
+			Name = "Grave",
+			Size = Vector3.new(0.6, rng:NextNumber(2, 3.4), 2),
+			CFrame = CFrame.new(-34 - (i % 6) * 5, 1, cz - 30 - math.floor(i / 6) * 6) * CFrame.Angles(0, 0, rng:NextNumber(-0.15, 0.15)),
+			Color = Color3.fromRGB(110, 110, 108),
+			Material = Enum.Material.Slate,
+			Parent = f,
+		})
+	end
 end
 
 local function buildRoadBlock()
@@ -1505,6 +1768,8 @@ function World.init()
 	end
 	buildCamp(World.CAMP_Z)
 	buildHuntingStand(World.HUNTING_STAND_Z)
+	buildLake(World.LAKE_Z)
+	buildTown(World.TOWN_Z)
 	buildPowerLine()
 	buildRoadBlock()
 	buildRegions()
