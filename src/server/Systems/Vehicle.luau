@@ -189,6 +189,8 @@ local function drive(dt: number)
 		setRearLights(parts, braking, reversing)
 	else
 		parkBrake(parts)
+		local v = parts.chassis.AssemblyLinearVelocity
+		parts.chassis.AssemblyLinearVelocity = Vector3.new(v.X * 0.9, v.Y, v.Z * 0.9)
 		setRearLights(parts, false, false)
 	end
 
@@ -268,6 +270,26 @@ function Vehicle.spawnRV()
 	end
 	local mass = RVBuilder.tuneSuspension(parts)
 	print(string.format("[Vehicle] Wohnmobil erzeugt, Masse %.0f, Blender-Modell: %s", mass, tostring(hasVisual)))
+
+	-- Starrer Wagen: keine Federn und Gelenke, die ausrasten koennen
+	for _, d in parts.model:GetDescendants() do
+		if d:IsA("Constraint") then
+			d.Enabled = false
+		end
+	end
+	for _, d in parts.model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= parts.chassis and not d.Anchored and d.AssemblyRootPart ~= parts.chassis then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = parts.chassis
+			weld.Part1 = d
+			weld.Parent = d
+		end
+	end
+
+	-- Die starren Raeder drehen sich nicht: ohne Reibung, sonst bleibt der Wagen stehen
+	for _, w in parts.wheels do
+		w.wheel.CustomPhysicalProperties = PhysicalProperties.new(1, 0, 0, 100, 100)
+	end
 
 	rv = parts
 	lastBrake, lastReverse = nil, nil

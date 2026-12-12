@@ -289,3 +289,5 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - 2026-12-12: Verfolgerwagen mit 3 Schuetzen (Blender), Start weit hinten, etwas langsamer, Dauerfeuer aus der Naehe zerschiesst das Wohnmobil bis zum Spielende. Studio-Servertest (Wohnmobil stehend): erscheint, holt auf, Teile verschwinden, Spielende. Waehrend der Fahrt und Optik im Spiel nicht geprueft.
 
 - 2026-12-12: Schutz gegen Physik-Ausreisser (Wohnmobil wurde weggeschleudert, Motor sofort 0 %). Studio: erzwungenes Schleudern abgefangen; Ursache beim Spieler nicht nachgestellt.
+
+- 2026-12-12: Neues Fahrmodell (starrer Wagen ohne Federn/Gelenke, Tempo/Lenkung direkt, max. 55, Verfolger 42). Studio: Gas, Geradeaus, Bremse, Rueckwaerts getestet; Lenken A/D und Wegfliegen beim Spieler noch nicht geprueft. Raeder drehen sich nicht sichtbar.

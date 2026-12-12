@@ -17,7 +17,7 @@ Config.FuelMax = 80 -- Liter
 -- Kraefte in "g" sind Anteile der Gewichtskraft (Masse * workspace.Gravity),
 -- damit sich das Fahrgefuehl nicht aendert, wenn das Modell schwerer wird.
 Config.Vehicle = {
-	MaxSpeed = 85, -- Studs/s (ca. 85 km/h), Hoechstgeschwindigkeit im 4. Gang
+	MaxSpeed = 55, -- Studs/s (ca. 85 km/h), Hoechstgeschwindigkeit im 4. Gang
 	MaxReverseSpeed = 15,
 	WheelRadius = 2.2,
 
@@ -117,7 +117,7 @@ Config.Pursuit = {
 	StartDelay = 30, -- Sekunden nach Rundenstart bis zum ersten Verfolger
 	ExtraEvery = 240, -- alle so viele Sekunden ein weiterer (bis Max)
 	Max = 3,
-	Speed = 60, -- Studs/s (Wohnmobil: 85)
+	Speed = 42, -- Studs/s (Wohnmobil: 85)
 	SpawnGap = 1200, -- erscheinen so weit hinter dem Wohnmobil
 	MaxGap = 1500, -- weiter zurueck fallen sie nie (holen auf, sobald man haelt)
 	ShootRange = 160,

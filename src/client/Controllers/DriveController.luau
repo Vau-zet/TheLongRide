@@ -323,20 +323,6 @@ local function step(dt: number)
 		inSteer = (if right then 1 else 0) - (if left then 1 else 0)
 	end
 
-	-- Kletterhilfe: haengt der Wagen mit Gas fest (Stein, Baumstamm, Bordstein),
-	-- wird die Front leicht angehoben und nach vorn geschoben
-	if state.engineOn and state.gear > 0 and inThrottle > 0.5 and speed < 2.5 then
-		stuckTime += dt
-	else
-		stuckTime = math.max(stuckTime - dt * 2, 0)
-	end
-	if stuckTime > 0.35 and stuckTime < 3 then
-		local cf = ch.CFrame
-		local front = cf.Position + cf.LookVector * (ch.Size.Z * 0.4)
-		local impulse = (Vector3.yAxis * cfg.ClimbLiftG + cf.LookVector * cfg.ClimbPushG) * mass * g * dt
-		ch:ApplyImpulseAtPosition(impulse, front)
-	end
-
 	-- Gangwahl: im Stand S halten = Rueckwaertsgang, W = vorwaerts
 	if state.manual then
 		-- Schaltgetriebe: Rueckwaertsgang nur fast im Stand
@@ -411,121 +397,53 @@ local function step(dt: number)
 	end
 	state.rpm = math.min(rpm, e.RedlineRPM)
 
-	-- Fahrmodell: Tempo und Drehung werden direkt gesetzt. Kein Ziehen zur Seite,
-	-- kein Ausbrechen - ausser mit Handbremse (Driften).
-	local ratio = gearRatio(state.gear)
-	local rain = (Lighting:GetAttribute("Rain") :: number?) or 0
-	wetness += (rain - wetness) * math.min(dt * 0.05, 1)
-	local grip = 1 - cfg.RainGripLoss * wetness
+	-- Einfaches, stabiles Fahrmodell: der Wagen ist ein starrer Koerper.
+	-- Tempo, Hoehe und Drehung werden direkt gesetzt.
+	steerSmooth = approach(steerSmooth, inSteer, cfg.SteerSpeed * dt)
 	local flats = if gameState then (gameState:GetAttribute("FlatTires") :: number?) or 0 else 0
 
-	-- Raeder duerfen nicht gegen die Lenkung arbeiten
-	if lastFriction ~= 0.2 then
-		lastFriction = 0.2
-		for _, w in wheels do
-			local pp = w.part.CurrentPhysicalProperties
-			w.part.CustomPhysicalProperties = PhysicalProperties.new(pp.Density, 0.2, pp.Elasticity, 10, 1)
-		end
+	local flat = Vector3.new(ch.CFrame.LookVector.X, 0, ch.CFrame.LookVector.Z)
+	if flat.Magnitude < 0.1 then
+		return
 	end
+	flat = flat.Unit
+	local velocity = ch.AssemblyLinearVelocity
+	local v = velocity:Dot(flat)
 
-	-- Lenkung: geglaettet, bei Tempo weniger Einschlag
-	local steerRate = if math.abs(inSteer) > math.abs(steerSmooth) or inSteer * steerSmooth < 0
-		then cfg.SteerSpeed
-		else cfg.SteerReturnSpeed
-	steerSmooth = approach(steerSmooth, inSteer, steerRate * dt * (1 - 0.3 * wetness))
-	local speedRatio = math.clamp(math.abs(speed) / cfg.MaxSpeed, 0, 1)
-	local maxAngle = cfg.MaxSteerAngle * (1 - cfg.SteerAtSpeed * speedRatio)
-	local center = -steerSmooth * maxAngle -- > 0 = links
-	local leftAngle, rightAngle = steerAngles(center)
-	for _, w in wheels do
-		if w.steer then
-			w.steer.TargetAngle = (if w.left then leftAngle else rightAngle) * cfg.SteerSign
+	local top = cfg.MaxSpeed * math.max(0.35, 1 - flats * 0.2)
+	if handbrakeKey or brake > 0 then
+		v = approach(v, 0, (45 * brake + (if handbrakeKey then 25 else 0)) * dt)
+	elseif throttleSmooth > 0 then
+		if state.gear < 0 then
+			v = approach(v, -cfg.MaxReverseSpeed, 14 * throttleSmooth * dt)
+		else
+			v = approach(v, top, 22 * throttleSmooth * dt)
 		end
-		-- Raeder drehen sich passend zum Tempo mit
-		w.axle.AngularVelocity = -cfg.DriveSign * speed / R
-		w.axle.MotorMaxTorque = mass * g * 0.02 * R
-	end
-
-	-- Unfaelle: nicht in die Luft schleudern oder wild ueberschlagen
-	local spin = ch.AssemblyAngularVelocity
-	spin = Vector3.new(math.clamp(spin.X, -1, 1), math.clamp(spin.Y, -2, 2), math.clamp(spin.Z, -1, 1))
-	ch.AssemblyAngularVelocity = spin
-	local linear = ch.AssemblyLinearVelocity
-	if linear.Y > 6 then
-		ch.AssemblyLinearVelocity = Vector3.new(linear.X, 6, linear.Z)
+	else
+		v = approach(v, 0, 8 * dt)
 	end
 
 	groundParams.FilterDescendantsInstances = { ch.Parent :: Instance, player.Character :: Instance }
-	local grounded = ch.CFrame.UpVector.Y > 0.7 and workspace:Raycast(ch.Position, Vector3.new(0, -9, 0), groundParams) ~= nil
-	local flat = Vector3.new(ch.CFrame.LookVector.X, 0, ch.CFrame.LookVector.Z)
-	if grounded and flat.Magnitude > 0.1 then
-		flat = flat.Unit
-		local velocity = ch.AssemblyLinearVelocity
-		local v = velocity:Dot(flat)
-		local dirSign = if state.gear < 0 then -1 else 1
-
-		if shiftTimer <= 0 then
-			local push = g * e.AccelG * 2 * torqueCurve(rpm) * throttleSmooth * (ratio / cfg.Gears[1])
-			push *= math.max(0.3, 1 - flats * Config.Tires.DriveLossPerFlat) * grip
-			local top = if state.gear < 0 then cfg.MaxReverseSpeed else cfg.MaxSpeed
-			if v * dirSign < top then
-				v += dirSign * push * dt
-			end
-		end
-
-		-- Bremsen, Rollwiderstand, Motorbremse: immer gegen die Fahrtrichtung
-		local slow = g * cfg.BrakeG * brake * grip
-		slow += g * cfg.RollingG * (1 + flats * Config.Tires.RollingPerFlat)
-		if handbrakeKey then
-			slow += g * cfg.HandbrakeG * 0.6 * grip
-		end
-		if throttleSmooth < 0.05 then
-			slow += g * e.EngineBrakeG
-		end
-		v = approach(v, 0, slow * dt)
-
-		-- Seitenhalt
-		local side = velocity - flat * v - Vector3.yAxis * velocity.Y
-		side -= flat * side:Dot(flat)
-		local keep = if handbrakeKey then 0.97 else 0.02
-		-- Im Stand nichts erzwingen; sonst Aenderung an alle Teile gleich weitergeben
-		local change = flat * v + side * keep ^ math.min(dt * 30, 1) + Vector3.yAxis * velocity.Y - velocity
-		if math.abs(v) >= 0.5 or accel > 0 then
-			for _, p in assemblies(ch.Parent :: Instance) do
-				p.AssemblyLinearVelocity += change
-			end
-		end
-
-		-- Drehung wie beim Fahrrad-Modell, bei hohem Tempo begrenzt
-		local yaw = v / wheelBase * math.tan(math.rad(center)) * 1.35
-		local limit = 50 / math.max(math.abs(v), 1) * grip
-		yaw = math.clamp(yaw, -limit, limit)
-		if handbrakeKey then
-			yaw *= 1.6
-		end
-		ch.AssemblyAngularVelocity = Vector3.new(spin.X, yaw, spin.Z)
+	local hit = workspace:Raycast(ch.Position, Vector3.new(0, -12, 0), groundParams)
+	local vy = velocity.Y
+	if hit then
+		vy = math.clamp((hit.Position.Y + 5.3 - ch.Position.Y) * 8, -15, 12) + workspace.Gravity * dt
 	end
 
-	-- Stabilisator: daempft Wanken und Nicken, solange das Fahrzeug aufrecht steht
-	local t = antiRoll
-	if t then
-		local cf = ch.CFrame
-		if cf.UpVector.Y > 0.4 then
-			local fwd, right = cf.LookVector, cf.RightVector
-			local roll = math.asin(math.clamp(right.Y, -1, 1))
-			local pitch = math.asin(math.clamp(fwd.Y, -1, 1))
-			local av = ch.AssemblyAngularVelocity
-			local k = weight * cfg.AntiRoll
-			local inertia = mass * (track * track) / 12
-			local c = 2 * cfg.AntiRollDamping * math.sqrt(k * inertia)
-			local rollTorque = math.clamp(k * roll - c * av:Dot(fwd), -k * 0.4, k * 0.4)
-			-- Nicken nur daempfen (Bremsen/Anfahren), nicht festhalten
-			local pitchTorque = -c * 0.5 * av:Dot(right) - k * 0.15 * pitch
-			t.Torque = fwd * rollTorque + right * pitchTorque
-		else
-			t.Torque = Vector3.zero
-		end
-	end
+	-- Seitenhalt: kein Rutschen (ausser mit Handbremse)
+	local side = velocity - Vector3.yAxis * velocity.Y
+	side -= flat * side:Dot(flat)
+	side *= if handbrakeKey then 0.96 else 0
+
+	ch.AssemblyLinearVelocity = flat * v + side + Vector3.yAxis * vy
+
+	-- Lenken: gleichmaessig, bei hohem Tempo sanfter, im Stand gar nicht
+	local yaw = -steerSmooth * (if handbrakeKey then 1.7 else 1.1) * math.clamp(v / 14, -1, 1)
+	local limit = 38 / math.max(math.abs(v), 1)
+	yaw = math.clamp(yaw, -limit, limit)
+	-- immer aufrecht halten
+	local level = ch.CFrame.UpVector:Cross(Vector3.yAxis) * 6
+	ch.AssemblyAngularVelocity = Vector3.new(level.X, yaw, level.Z)
 end
 
 local function onSeatChanged(hum: Humanoid)
