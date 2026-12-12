@@ -473,7 +473,23 @@ def pursuer(b):
     for sx in (-1, 1):
         b.cyl("Metal_Old", (sx * 1.6, 1.8, -L / 2 - 0.7), 0.12, 1.6, axis="y", seg=8)
     b.cyl("Metal_Old", (0, 2.5, -L / 2 - 0.7), 0.12, 3.4, axis="x", seg=8)
-    b.cyl("Metal_Old", (W / 2 + 0.4, 3.6, -1.0), 0.12, 2.4, axis="z", seg=8)
+    # Schuetze in der Dachluke und zwei, die sich aus den Fenstern lehnen
+    b.box("Metal_Old", (0, 4.15, 0.4), (2.4, 0.2, 2.4), bevel=0.05)
+    _gunman(b, 0, 4.1, 0.4)
+    for sx in (-1, 1):
+        _gunman(b, sx * (W / 2 + 0.55), 2.6, 2.2 if sx > 0 else 0.2)
+
+
+def _gunman(b, x, y, z, aim_x=0.0):
+    """Maskierte Figur ab Huefte (y), Gewehr zeigt nach vorne (-z)."""
+    b.box("Trim_Dark", (x, y + 0.9, z), (1.6, 1.8, 0.9), bevel=0.3)
+    b.sphere("Trim_Dark", (x, y + 2.35, z + 0.08), 0.62)
+    b.sphere("Trim_White", (x, y + 2.3, z - 0.16), 0.48)
+    for ex in (-0.18, 0.18):
+        b.sphere("Trim_Dark", (x + ex, y + 2.38, z - 0.6), 0.1)
+    for sx in (-1, 1):
+        b.box("Trim_Dark", (x + sx * 0.85, y + 1.25, z - 0.6), (0.4, 0.4, 1.5), bevel=0.15)
+    b.box("Metal_Old", (x + aim_x, y + 1.3, z - 1.9), (0.3, 0.4, 2.6), bevel=0.05)
 
 
 def _window(b, x, y, z, side, broken=False, boarded=False, shutters=True, rng=None):

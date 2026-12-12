@@ -29,6 +29,7 @@ local rng = Random.new()
 local lastRound = -1
 local roundStart = 0
 local caught = false
+local rampage = 0 -- Sekunden Dauerfeuer aus der Naehe
 
 local function piece(m: Model, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
 	local p = Instance.new("Part")
@@ -60,7 +61,7 @@ local function buildCar(): (Model, PointLight)
 	flashHolder.Anchored = true
 	flashHolder.CanCollide = false
 	flashHolder.CanQuery = false
-	flashHolder.CFrame = CFrame.new(3.7, 3.6, -2.2)
+	flashHolder.CFrame = CFrame.new(0, 5.4, -2.6)
 	if World.placeProp("Pursuer", m, CFrame.new()) then
 		local flash = Instance.new("PointLight")
 		flash.Range = 14
@@ -140,6 +141,43 @@ local function tracer(from: Vector3, to: Vector3)
 	Debris:AddItem(p, 0.08)
 end
 
+-- Ein sichtbares Teil des Wohnmobils wegschiessen
+local function breakPart()
+	local rv = Vehicle.getRV()
+	if not rv then
+		return
+	end
+	local visible: { BasePart } = {}
+	for _, d in rv.model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and not d:IsA("Seat") and not d:IsA("VehicleSeat") then
+			table.insert(visible, d)
+		end
+	end
+	if #visible == 0 then
+		return
+	end
+	local part = visible[rng:NextInteger(1, #visible)]
+	local chunk = part:Clone()
+	chunk:ClearAllChildren()
+	chunk.Anchored = false
+	chunk.CanCollide = false
+	chunk.Massless = false
+	chunk.Parent = Workspace
+	chunk.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-30, 30), rng:NextNumber(20, 50), rng:NextNumber(-30, 30))
+	chunk.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8))
+	Debris:AddItem(chunk, 3)
+	part.Transparency = 1
+end
+
+local function boom(pos: Vector3)
+	local e = Instance.new("Explosion")
+	e.BlastPressure = 0
+	e.DestroyJointRadiusPercent = 0
+	e.BlastRadius = 14
+	e.Position = pos
+	e.Parent = Workspace
+end
+
 -- Ziel: naechster lebender Spieler ausserhalb, sonst das Wohnmobil
 local function shoot(c: Car, rvPos: Vector3)
 	c.lastShot = os.clock()
@@ -164,6 +202,12 @@ local function shoot(c: Car, rvPos: Vector3)
 	local hit = rng:NextNumber() < 0.6
 	local aim = if hit then targetPos else targetPos + Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-1, 4), rng:NextNumber(-6, 6))
 	tracer(from, aim)
+	if rampage > 0 and not target then
+		breakPart()
+		if rng:NextNumber() < 0.05 and GameState.getFlatTires() < 4 then
+			GameState.setFlatTires(GameState.getFlatTires() + 1)
+		end
+	end
 	c.flash.Enabled = true
 	task.delay(0.07, function()
 		c.flash.Enabled = false
@@ -205,6 +249,7 @@ function Pursuers.start()
 			lastRound = round
 			roundStart = 0
 			caught = false
+			rampage = 0
 		end
 		local rv = Vehicle.getRV()
 		if not rv or not rv.chassis.Parent then
@@ -227,7 +272,7 @@ function Pursuers.start()
 		local nearest = math.huge
 		for i, c in cars do
 			-- nachruecken, aber nie vor das Wohnmobil; Abstand untereinander halten
-			local minZ = rvPos.Z + 2 + (i - 1) * 18
+			local minZ = rvPos.Z + 30 + (i - 1) * 18
 			if c.z - rvPos.Z > P.MaxGap then
 				c.z = rvPos.Z + P.MaxGap + (i - 1) * 30
 			end
@@ -238,13 +283,16 @@ function Pursuers.start()
 			c.model:PivotTo(CFrame.new(c.x, 0.4, c.z) * CFrame.Angles(0, yaw, 0))
 			local gap = c.z - rvPos.Z
 			nearest = math.min(nearest, gap)
-			if gap < P.CatchDistance and not caught then
-				caught = true
-				GameState.requestGameOver("Eingeholt - die Verfolger haben euch erwischt.")
-			end
-			if gap < P.ShootRange and now - c.lastShot > P.ShootInterval then
+			local close = gap < P.CatchDistance
+			if gap < P.ShootRange and now - c.lastShot > (if close then P.RampageInterval else P.ShootInterval) then
 				shoot(c, rvPos)
 			end
+		end
+		rampage = if nearest < P.CatchDistance then rampage + dt else 0
+		if rampage > P.RampageTime and not caught then
+			caught = true
+			boom(rvPos)
+			GameState.requestGameOver("Eingeholt - die Verfolger haben alles zerschossen.")
 		end
 		state:SetAttribute("PursuerGap", if nearest < math.huge then math.floor(nearest) else -1)
 	end
