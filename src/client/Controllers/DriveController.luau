@@ -415,6 +415,18 @@ local function step(dt: number)
 		v = approach(v, 0, 8 * dt)
 	end
 
+	-- An der Bushaltestelle sanft von selbst halten, waehrend der Szene stehen bleiben
+	local stopPos = ch:GetAttribute("StopPos") :: Vector3?
+	if stopPos and v > 0 then
+		local ahead = (stopPos - ch.Position):Dot(flat)
+		if ahead > -6 then
+			v = math.min(v, math.sqrt(60 * math.max(ahead, 0)))
+		end
+	end
+	if player:GetAttribute("InScene") then
+		v = 0
+	end
+
 	groundParams.FilterDescendantsInstances = { ch.Parent :: Instance, player.Character :: Instance }
 	local hit = workspace:Raycast(ch.Position, Vector3.new(0, -12, 0), groundParams)
 	local vy = velocity.Y

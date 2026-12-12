@@ -500,6 +500,25 @@ local function checkStop(enc: Encounter)
 	end
 end
 
+-- Haltepunkt melden: der Wagen bremst dort von selbst (DriveController)
+local function markStop()
+	local rv = Vehicle.getRV()
+	if not rv then
+		return
+	end
+	local best: Vector3? = nil
+	local bestDist = 160
+	for _, enc in encounters do
+		if enc.state == "Waiting" and not greeted[enc.id] and enc.root.Parent and freeSeat() then
+			local d = (enc.root.Position - rv.chassis.Position).Magnitude
+			if d < bestDist then
+				best, bestDist = enc.root.Position, d
+			end
+		end
+	end
+	rv.chassis:SetAttribute("StopPos", best)
+end
+
 function Passengers.clearAll()
 	table.clear(greeted)
 	for _, enc in encounters do
@@ -540,6 +559,7 @@ function Passengers.start()
 	while true do
 		task.wait(0.25)
 		if GameState.getRoundState() == "Playing" then
+			markStop()
 			for _, enc in encounters do
 				if enc.state == "Waiting" then
 					checkStop(enc)

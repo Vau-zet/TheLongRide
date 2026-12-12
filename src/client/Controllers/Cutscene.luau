@@ -2,6 +2,7 @@
 -- Kurze Halt-Szene an der Bushaltestelle. Laeuft in der echten Spielwelt (nur die
 -- Kamera faehrt), passt deshalb immer zur Gegend und Tageszeit.
 
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -45,6 +46,7 @@ function Cutscene.stop()
 		return
 	end
 	active = false
+	Players.LocalPlayer:SetAttribute("InScene", nil)
 	RunService:UnbindFromRenderStep("StopScene")
 	for _, p in parts do
 		p:Destroy()
@@ -63,6 +65,7 @@ function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
 		return
 	end
 	active = true
+	Players.LocalPlayer:SetAttribute("InScene", true)
 	run += 1
 	local mine = run
 	task.delay(20, function()
