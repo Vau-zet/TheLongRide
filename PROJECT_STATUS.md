@@ -287,3 +287,5 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - 2026-12-12: Fahren neu (direktes Fahrmodell ohne Seitwaertsziehen, Handbremse driftet), Hotbar mit Symbolen und bei Dialog ausgeblendet, Felgen ergaenzt. Studio: Geradeausfahrt stabil geprueft; A/D, Handbremse, Fahrgefuehl und Aussehen der Felgen nicht geprueft.
 
 - 2026-12-12: Verfolgerwagen mit 3 Schuetzen (Blender), Start weit hinten, etwas langsamer, Dauerfeuer aus der Naehe zerschiesst das Wohnmobil bis zum Spielende. Studio-Servertest (Wohnmobil stehend): erscheint, holt auf, Teile verschwinden, Spielende. Waehrend der Fahrt und Optik im Spiel nicht geprueft.
+
+- 2026-12-12: Schutz gegen Physik-Ausreisser (Wohnmobil wurde weggeschleudert, Motor sofort 0 %). Studio: erzwungenes Schleudern abgefangen; Ursache beim Spieler nicht nachgestellt.

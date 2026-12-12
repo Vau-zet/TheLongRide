@@ -207,6 +207,8 @@ local function unbindControls()
 	ContextActionService:UnbindAction("RVShiftDown")
 end
 
+local safeCFrame: CFrame? = nil
+
 local function attach(s: VehicleSeat)
 	lastFriction = -1
 	local rvModel = s.Parent
@@ -230,6 +232,7 @@ local function detach()
 		unbindControls()
 	end
 	seat = nil
+	safeCFrame = nil
 	chassis = nil
 	antiRoll = nil
 	table.clear(wheels)
@@ -258,12 +261,47 @@ local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
 groundParams.RespectCanCollide = true
 
+-- Alle beweglichen Baugruppen des Wohnmobils (Aufbau, Raeder, Achsen)
+local function assemblies(model: Instance): { BasePart }
+	local out = {}
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and not p.Anchored and p.AssemblyRootPart == p then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+-- Notbremse, falls die Physik ausrastet: zurueck an die letzte sichere Stelle
+local function rescue(ch: BasePart): boolean
+	local model = ch.Parent :: Model
+	local v = ch.AssemblyLinearVelocity.Magnitude
+	local safe = safeCFrame
+	local broken = v ~= v or v > 180 or (safe ~= nil and ch.Position.Y < safe.Position.Y - 60)
+	if broken and safe then
+		model:PivotTo(safe + Vector3.new(0, 2, 0))
+		for _, p in assemblies(model) do
+			p.AssemblyLinearVelocity = Vector3.zero
+			p.AssemblyAngularVelocity = Vector3.zero
+		end
+		return true
+	end
+	if v < 120 and ch.CFrame.UpVector.Y > 0.9 then
+		safeCFrame = model:GetPivot()
+	end
+	return false
+end
+
 local function step(dt: number)
 	local s = seat
 	local ch = chassis
 	if not s or not ch or not ch.Parent then
 		return
 	end
+	if rescue(ch) then
+		return
+	end
+	dt = math.min(dt, 1 / 30)
 	local mass = (ch:GetAttribute("TotalMass") :: number?) or ch.AssemblyMass
 	local g = workspace.Gravity
 	local R = cfg.WheelRadius
@@ -450,7 +488,13 @@ local function step(dt: number)
 		local side = velocity - flat * v - Vector3.yAxis * velocity.Y
 		side -= flat * side:Dot(flat)
 		local keep = if handbrakeKey then 0.97 else 0.02
-		ch.AssemblyLinearVelocity = flat * v + side * keep ^ math.min(dt * 30, 1) + Vector3.yAxis * velocity.Y
+		-- Im Stand nichts erzwingen; sonst Aenderung an alle Teile gleich weitergeben
+		local change = flat * v + side * keep ^ math.min(dt * 30, 1) + Vector3.yAxis * velocity.Y - velocity
+		if math.abs(v) >= 0.5 or accel > 0 then
+			for _, p in assemblies(ch.Parent :: Instance) do
+				p.AssemblyLinearVelocity += change
+			end
+		end
 
 		-- Drehung wie beim Fahrrad-Modell, bei hohem Tempo begrenzt
 		local yaw = v / wheelBase * math.tan(math.rad(center)) * 1.35

@@ -174,6 +174,12 @@ local function drive(dt: number)
 	local seat = parts.driverSeat
 	local hasDriver = seat.Occupant ~= nil
 	local speed = Vehicle.getForwardSpeed()
+	-- Physik-Ausreisser sind kein Unfall (sonst Motor sofort 0 %)
+	if parts.chassis.AssemblyLinearVelocity.Magnitude > 180 or math.abs(lastSpeed) > 180 then
+		lastSpeed = speed
+		lastPos = nil
+		return
+	end
 
 	if hasDriver then
 		-- Brems- und Rueckfahrlicht fuer alle sichtbar (Eingabe kommt vom Fahrer-Client)
