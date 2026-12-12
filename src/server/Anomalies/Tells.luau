@@ -97,7 +97,7 @@ Tells.CHANNEL = {
 
 local SURE_WEIGHT = { Camera = 2, NoShadow = 1, KnowsNames = 1 } :: { [TellId]: number }
 local SOFT_WEIGHT = {
-	HeadTwitch = 4,
+	HeadTwitch = 6,
 	GlowEyes = 2,
 	Staring = 2,
 	NoBreath = 2,
@@ -391,11 +391,16 @@ function Tells.update(model: Model, tells: { TellId }, live: Live, rng: Random, 
 		return
 	end
 
-	-- Kopfzucken: kurzer Ruck im Nacken, dann zurueck
-	if Tells.has(tells, "HeadTwitch") and live.neck and now >= live.nextTwitch then
+	-- Kopfzucken: kurzer Ruck im Nacken, dann zurueck. Mit Merkmal "HeadTwitch"
+	-- immer; jede andere Anomalie faengt ab der Unruhe (stage >= 1) auch damit an.
+	local twitcher = Tells.has(tells, "HeadTwitch") or stage >= 1
+	if twitcher and live.neck and now >= live.nextTwitch then
 		local neck = live.neck :: Motor6D
-		local calm = if stage >= 1 then 0.4 else 1
-		live.nextTwitch = now + rng:NextNumber(3, 9) * calm
+		local pace = if stage >= 3 then 0.25 elseif stage >= 1 then 0.4 else 1
+		if not Tells.has(tells, "HeadTwitch") then
+			pace *= 1.6
+		end
+		live.nextTwitch = now + rng:NextNumber(3, 9) * pace
 		local jerk = CFrame.Angles(
 			math.rad(rng:NextNumber(-25, 25)),
 			math.rad(rng:NextNumber(-60, 60)),

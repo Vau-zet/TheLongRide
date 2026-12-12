@@ -28,7 +28,7 @@ kleinen Merkmalen erkennen, wen sie vor sich haben.
 | `Camera` | sicher | Auf der Türkamera anders als durchs Fenster (siehe Kamera-Merkmale) |
 | `NoShadow` | sicher | Wirft keinen Schatten (gut zu sehen unter Scheinwerfern/Laternen) |
 | `KnowsNames` | sicher | Begrüßt den Spieler mit Namen, nennt euch auch während der Fahrt beim Namen |
-| `HeadTwitch` | weich | Kopf zuckt ruckartig zur Seite (Nacken-Motor), in der Unruhe-Phase öfter |
+| `HeadTwitch` | weich | Kopf zuckt ruckartig zur Seite (Nacken-Motor), in der Unruhe-Phase öfter. Ab der Unruhe zucken alle Anomalien ab und zu |
 | `GlowEyes` | weich | Augen leuchten schwach grünlich (wie Tieraugen im Licht) |
 | `Staring` | weich | Steht stocksteif und dreht sich immer zum Wohnmobil |
 | `NoBreath` | weich | Kein Atem in der Kälte. Menschen atmen nachts und bei Regen sichtbar |
