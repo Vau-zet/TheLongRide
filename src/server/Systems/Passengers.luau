@@ -483,7 +483,7 @@ local function checkStop(enc: Encounter)
 	local offset = (enc.root.Position - rv.chassis.Position) * Vector3.new(1, 0, 1)
 	local ahead = offset:Dot(rv.chassis.CFrame.LookVector)
 	local lateral = math.abs(offset:Dot(rv.chassis.CFrame.RightVector))
-	if ahead < -10 or ahead > 75 or lateral > 24 then
+	if ahead < -10 or ahead > 75 or lateral > 36 then
 		return
 	end
 	local audience = playersInRV()

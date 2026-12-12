@@ -78,6 +78,59 @@ end
 
 local setupTirePrompt: (RVBuilder.RVParts) -> ()
 
+-- Sitzen nur noch per E-Taste (kein versehentliches Hinsetzen beim Beruehren)
+local function seatPrompt(seat: Seat | VehicleSeat, text: string, object: string, onSit: (() -> ())?)
+	seat.CanTouch = false
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = text
+	prompt.ObjectText = object
+	prompt.MaxActivationDistance = 6
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = seat
+	prompt.Triggered:Connect(function(player)
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and not hum.SeatPart and not seat.Occupant then
+			seat:Sit(hum)
+			if onSit then
+				onSit()
+			end
+		end
+	end)
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		prompt.Enabled = seat.Occupant == nil
+	end)
+end
+
+local function setupSeats(parts: RVBuilder.RVParts)
+	seatPrompt(parts.driverSeat, "Fahren", "Fahrersitz")
+	for _, s in parts.passengerSeats do
+		seatPrompt(s, "Hinsetzen", if s.Name == "PassengerSeat" then "Beifahrersitz" else "Sitzbank")
+	end
+	-- Bett: liegender Schlafplatz (zaehlt wie Ausruhen auf einem Sitz)
+	local mattress = parts.model:FindFirstChild("Mattress")
+	if mattress and mattress:IsA("BasePart") then
+		local bed = Instance.new("Seat")
+		bed.Name = "BedSeat"
+		bed.Size = Vector3.new(3, 0.2, 3)
+		bed.CFrame = mattress.CFrame * CFrame.new(0, mattress.Size.Y / 2, 0)
+		bed.Transparency = 1
+		bed.CanCollide = false
+		bed.Massless = true
+		bed.Parent = parts.model
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = parts.chassis
+		weld.Part1 = bed
+		weld.Parent = bed
+		seatPrompt(bed, "Schlafen", "Bett", function()
+			local seatWeld = bed:FindFirstChild("SeatWeld")
+			if seatWeld and seatWeld:IsA("Weld") then
+				seatWeld.C1 = CFrame.identity
+				seatWeld.C0 = CFrame.new(0, 0.8, 0) * CFrame.Angles(math.rad(90), 0, 0)
+			end
+		end)
+	end
+end
+
 local function setupDoor(parts: RVBuilder.RVParts)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "Tuer"
@@ -290,6 +343,8 @@ function Vehicle.spawnRV()
 	for _, w in parts.wheels do
 		w.wheel.CustomPhysicalProperties = PhysicalProperties.new(1, 0, 0, 100, 100)
 	end
+
+	setupSeats(parts)
 
 	rv = parts
 	lastBrake, lastReverse = nil, nil

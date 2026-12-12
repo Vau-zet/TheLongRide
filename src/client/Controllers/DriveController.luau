@@ -421,7 +421,7 @@ local function step(dt: number)
 	if stopPos and (v > 0 or scene) then
 		local ahead = (stopPos - ch.Position):Dot(flat)
 		local lateral = ((stopPos - ch.Position) * Vector3.new(1, 0, 1) - flat * ahead).Magnitude
-		if ahead > -6 and lateral < 24 then
+		if ahead > -6 and lateral < 36 then
 			-- In der Szene rollt der Wagen allein bis zur Haltestelle
 			if scene then
 				v = math.max(v, 16)
