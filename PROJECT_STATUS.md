@@ -62,7 +62,7 @@ Getestet wurde nur der Start, nicht der Testplan unten:
 - Phase 3: Inventar und Vorräte, Essen/Trinken/Schlafen, Reifen- und
   Motorschäden, Reparaturen, Laden an der Tankstelle.
 - Phase 4: Weitere Gebiete, Kreaturen, Ereignisse, Wetter, Sound.
-- Licht-Schalter, Fenster öffnen, Hupe.
+- Hupe (Licht-Schalter und Fenster sind seit 12.12.2026 eingebaut, ungetestet).
 - Sounds (Motor, Umgebung, Passagiere).
 - Animationen für Passagiere (bisher Standard-Animationen).
 
@@ -293,3 +293,21 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - 2026-12-12: Neues Fahrmodell (starrer Wagen ohne Federn/Gelenke, Tempo/Lenkung direkt, max. 55, Verfolger 42). Studio: Gas, Geradeaus, Bremse, Rueckwaerts getestet; Lenken A/D und Wegfliegen beim Spieler noch nicht geprueft. Raeder drehen sich nicht sichtbar.
 
 - 2026-12-12: Halt-Szene an Bushaltestellen (Kamera in Spielwelt, Fenster faehrt runter), Leute nur noch an Bushaltestellen, Tuerkamera zeigt Person nah, Verfolger langsamer (33) und weiter weg. UNGETESTET.
+
+## Innenlicht-Schalter und Fenster (12.12.2026, Freebuff)
+
+- `RVBuilder`: neue Felder `windows`, `interiorLights`, `interiorPanels`, `lightSwitch`.
+- Lichtschalter an der Wand neben der Tuer (`LightSwitch`, Platte und Lampe bleiben auch
+  mit Blender-Modell sichtbar). Prompt „Licht aus“/„Licht an“ schaltet Deckenlampen und
+  die drei warmen Lampen; die Lampe am Schalter zeigt den Zustand.
+- Fenster: jede der 6 Seitenscheiben einzeln per Prompt (E) auf und zu. Die Scheibe
+  faehrt in 0,4 s in die Wand. Dafuer haengen die Scheiben an einem `Weld` statt an
+  `WeldConstraint`, damit der Server die Lage aendern kann. Das Blender-Glas wird in
+  `attachVisual` an die Greybox-Scheibe gehaengt und faehrt mit.
+- Nur der Server schaltet Licht und Fenster (Attribute `InteriorLights`, `Open`).
+- **Kein Spiel-Effekt** bei offenem Fenster (Regen, Kampf, Tuerkamera unveraendert).
+- **Ungetestet in Studio.** Pruefen: ruckelt die Scheibe beim Fahren (Netzwerkbesitzer
+  ist der Fahrer)? Sitzt der Prompt neben der Tuer und nicht in der Tuer? Faehrt das
+  Blender-Glas mit? Ist der Lichtschalter mit Blender-Modell zu sehen?
+- Luau-Syntax mit `luau-compile` geprueft (alle Dateien ohne Fehler). Keine Pruefung in
+  Roblox Studio, keine Typpruefung mit Roblox-Typen.

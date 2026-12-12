@@ -25,6 +25,13 @@ local lastCrash = 0
 local lastSpeed = 0
 local tireRng = Random.new()
 
+-- Fenster und Innenlicht: nur der Server aendert den Zustand, alle sehen es.
+local WINDOW_SLIDE = 3 -- Studs: so weit faehrt die Scheibe beim Oeffnen nach unten
+local windowClosed: { [BasePart]: CFrame } = {} -- geschlossene Lage je Scheibe
+local windowHolder: { [BasePart]: BasePart } = {} -- feste Platte fuer den Prompt
+local windowToken: { [BasePart]: number } = {} -- laufende Bewegung je Scheibe
+local interiorOn = true
+
 local function disconnectAll()
 	for _, c in connections do
 		c:Disconnect()
@@ -77,6 +84,131 @@ local function setDoor(open: boolean)
 end
 
 local setupTirePrompt: (RVBuilder.RVParts) -> ()
+
+-- Fenster -------------------------------------------------------------------
+-- Die Scheiben haengen an einem Weld (siehe RVBuilder). Der Server schiebt die
+-- Scheibe beim Oeffnen in die Wand; das sehen alle Spieler.
+
+local function windowPrompt(pane: BasePart): ProximityPrompt?
+	local holder = windowHolder[pane]
+	return holder and holder:FindFirstChildOfClass("ProximityPrompt")
+end
+
+local function setWindow(pane: BasePart, open: boolean)
+	local weld = pane:FindFirstChild("WindowWeld")
+	if not weld or not weld:IsA("Weld") then
+		return
+	end
+	local closed = windowClosed[pane] or weld.C0
+	windowClosed[pane] = closed
+	local token = (windowToken[pane] or 0) + 1
+	windowToken[pane] = token
+	pane:SetAttribute("Open", open)
+	local from = weld.C0
+	local to = if open then closed * CFrame.new(0, -WINDOW_SLIDE, 0) else closed
+	task.spawn(function()
+		local t = 0
+		while t < 1 do
+			t = math.min(1, t + task.wait() / 0.4)
+			if windowToken[pane] ~= token or not pane.Parent or not weld.Parent then
+				return
+			end
+			local a = t * t * (3 - 2 * t) -- weich anfahren und anhalten
+			weld.C0 = from:Lerp(to, a)
+		end
+	end)
+	local prompt = windowPrompt(pane)
+	if prompt then
+		prompt.ActionText = if open then "Schliessen" else "Oeffnen"
+	end
+end
+
+local function setupWindows(parts: RVBuilder.RVParts)
+	for _, pane in parts.windows do
+		local weld = pane:FindFirstChild("WindowWeld")
+		if not weld or not weld:IsA("Weld") then
+			continue
+		end
+		windowClosed[pane] = weld.C0
+		pane:SetAttribute("Open", false)
+		-- Die Platte bleibt an der Wand, damit der Prompt beim offenen Fenster
+		-- nicht mit der Scheibe in die Wand faehrt.
+		local holder = Instance.new("Part")
+		holder.Name = "WindowPrompt"
+		holder.Size = Vector3.new(0.5, 2, 0.5)
+		holder.CFrame = pane.CFrame
+		holder.Transparency = 1
+		holder.CanCollide = false
+		holder.CanQuery = false
+		holder.CanTouch = false
+		holder.Massless = true
+		holder.Parent = parts.model
+		local holderWeld = Instance.new("WeldConstraint")
+		holderWeld.Part0 = parts.chassis
+		holderWeld.Part1 = holder
+		holderWeld.Parent = holder
+		windowHolder[pane] = holder
+
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText = "Fenster"
+		prompt.ActionText = "Oeffnen"
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = holder
+		prompt.Triggered:Connect(function(player)
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 then
+				return
+			end
+			setWindow(pane, not (pane:GetAttribute("Open") == true))
+		end)
+	end
+end
+
+-- Innenlicht -----------------------------------------------------------------
+
+local function setInteriorLights(parts: RVBuilder.RVParts, on: boolean)
+	interiorOn = on
+	for _, l in parts.interiorLights do
+		l.Enabled = on
+	end
+	for _, p in parts.interiorPanels do
+		p.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Color = if on then Color3.fromRGB(255, 220, 170) else Color3.fromRGB(85, 80, 72)
+	end
+	parts.model:SetAttribute("InteriorLights", on)
+	local sw = parts.lightSwitch
+	if sw then
+		sw:SetAttribute("On", on)
+		local prompt = sw:FindFirstChildOfClass("ProximityPrompt")
+		if prompt then
+			prompt.ActionText = if on then "Licht aus" else "Licht an"
+		end
+	end
+end
+
+local function setupLightSwitch(parts: RVBuilder.RVParts)
+	local sw = parts.lightSwitch
+	if not sw then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Lichtschalter"
+	prompt.ActionText = "Licht aus"
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = sw
+	prompt.Triggered:Connect(function(player)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not hum or hum.Health <= 0 then
+			return
+		end
+		setInteriorLights(parts, not interiorOn)
+	end)
+	setInteriorLights(parts, true)
+end
 
 -- Sitzen nur noch per E-Taste (kein versehentliches Hinsetzen beim Beruehren)
 local function seatPrompt(seat: Seat | VehicleSeat, text: string, object: string, onSit: (() -> ())?)
@@ -306,6 +438,9 @@ function Vehicle.destroyRV()
 	end
 	lastPos = nil
 	lastSpeed = 0
+	table.clear(windowClosed)
+	table.clear(windowHolder)
+	table.clear(windowToken)
 end
 
 function Vehicle.spawnRV()
@@ -351,6 +486,8 @@ function Vehicle.spawnRV()
 	setHeadlights(parts, true)
 	setupDoor(parts)
 	setupTirePrompt(parts)
+	setupWindows(parts)
+	setupLightSwitch(parts)
 	table.insert(
 		connections,
 		parts.driverSeat:GetPropertyChangedSignal("Occupant"):Connect(function()

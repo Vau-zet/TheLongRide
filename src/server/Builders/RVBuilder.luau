@@ -37,6 +37,10 @@ export type RVParts = {
 	wheels: { WheelInfo },
 	lights: { Light },
 	doorVisuals: { BasePart }, -- Teile des Blender-Modells, die zur Tuer gehoeren
+	windows: { BasePart }, -- Scheiben der Seitenfenster (schieben beim Oeffnen in die Wand)
+	interiorLights: { Light }, -- Deckenlicht und warme Lampen, schaltbar im Wohnmobil
+	interiorPanels: { BasePart }, -- leuchtende Flaechen, die mit dem Innenlicht ausgehen
+	lightSwitch: BasePart?, -- Schaltertafel an der Wand neben der Tuer
 	headlights: { SpotLight },
 	headParts: { BasePart }, -- leuchtende Scheinwerfer-Teile (Greybox + Blender)
 	tailParts: { BasePart }, -- Ruecklicht-Teile (Greybox + Blender)
@@ -162,6 +166,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 
 	-- Seitenwaende mit Fenstern und Tuer -------------------------------------
 	type Opening = { z0: number, z1: number, kind: "window" | "door" }
+	local windows: { BasePart } = {}
 
 	local function sideWall(side: number, openings: { Opening })
 		local x = side * (W / 2 - WALL / 2)
@@ -181,12 +186,15 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 			local zc = (o.z0 + o.z1) / 2
 			if o.kind == "window" then
 				body("Wall", Vector3.new(WALL, WINDOW_BOTTOM, len), at(x, WINDOW_BOTTOM / 2, zc))
-				body("Window", Vector3.new(WALL * 0.4, WINDOW_TOP - WINDOW_BOTTOM, len), at(x, (WINDOW_BOTTOM + WINDOW_TOP) / 2, zc), {
+				local pane = body("Window", Vector3.new(WALL * 0.4, WINDOW_TOP - WINDOW_BOTTOM, len), at(x, (WINDOW_BOTTOM + WINDOW_TOP) / 2, zc), {
 					Color = COLORS.glass,
 					Material = Enum.Material.Glass,
 					Transparency = 0.55,
 					CastShadow = false,
 				})
+				-- Merkmal fuer die Weld-Art unten und fuer den Server (Vehicle.luau)
+				pane:SetAttribute("SlideWindow", true)
+				table.insert(windows, pane)
 				body("Wall", Vector3.new(WALL, H - WINDOW_TOP, len), at(x, (WINDOW_TOP + H) / 2, zc))
 			else
 				door = body("Door", Vector3.new(WALL * 0.8, DOOR_HEIGHT, len), at(x, DOOR_HEIGHT / 2, zc), {
@@ -442,6 +450,8 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 
 	-- Licht -------------------------------------------------------------------
 	local lights: { Light } = {}
+	local interiorLights: { Light } = {}
+	local interiorPanels: { BasePart } = {}
 	local headlights: { SpotLight } = {}
 	local headParts: { BasePart } = {}
 	local tailParts: { BasePart } = {}
@@ -500,6 +510,8 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		pl.Shadows = false
 		pl.Parent = panel
 		table.insert(lights, pl)
+		table.insert(interiorLights, pl)
+		table.insert(interiorPanels, panel)
 		-- breites Licht nach unten, damit Boden und Moebel hell sind
 		local sl = Instance.new("SurfaceLight")
 		sl.Face = Enum.NormalId.Bottom
@@ -510,6 +522,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		sl.Shadows = false
 		sl.Parent = panel
 		table.insert(lights, sl)
+		table.insert(interiorLights, sl)
 	end
 
 	-- warme Zusatzlichter: Haengelampe ueber dem Tisch, Nachttischlampe, Lichterkette
@@ -527,7 +540,29 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		wlight.Shadows = false
 		wlight.Parent = lp
 		table.insert(lights, wlight)
+		table.insert(interiorLights, wlight)
 	end
+
+	-- Lichtschalter an der Wand neben der Tuer. Das Auslösen macht Vehicle.luau,
+	-- die Tafel und die Lampe bleiben also auch mit Blender-Modell sichtbar.
+	local switchPlate = body("LightSwitch", Vector3.new(0.12, 1, 0.7), at(W / 2 - WALL - 0.06, 4.2, -7.7), {
+		Color = Color3.fromRGB(225, 222, 210),
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+	})
+	switchPlate:SetAttribute("KeepVisible", true)
+	local switchLamp = body("LightSwitchLamp", Vector3.new(0.14, 0.4, 0.28), at(W / 2 - WALL - 0.16, 4.2, -7.7), {
+		Color = Color3.fromRGB(255, 225, 170),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+	})
+	switchLamp:SetAttribute("KeepVisible", true)
+	table.insert(interiorPanels, switchLamp)
 
 	-- Alles ausser Fahrgestell und Ballast masselos, damit der Schwerpunkt unten bleibt.
 	for _, p in bodyParts do
@@ -535,10 +570,22 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 			p.Massless = true
 		end
 		if p ~= chassis then
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = chassis
-			weld.Part1 = p
-			weld.Parent = p
+			if p:GetAttribute("SlideWindow") then
+				-- Fenster haengen an einem Weld (kein WeldConstraint): nur so kann der
+				-- Server die Scheibe spaeter in die Wand schieben (Vehicle.setWindow).
+				local weld = Instance.new("Weld")
+				weld.Name = "WindowWeld"
+				weld.Part0 = chassis
+				weld.Part1 = p
+				weld.C0 = chassis.CFrame:Inverse() * p.CFrame
+				weld.C1 = CFrame.identity
+				weld.Parent = p
+			else
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = chassis
+				weld.Part1 = p
+				weld.Parent = p
+			end
 		end
 	end
 
@@ -706,6 +753,10 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		doorExit = doorExit,
 		wheels = wheels,
 		lights = lights,
+		windows = windows,
+		interiorLights = interiorLights,
+		interiorPanels = interiorPanels,
+		lightSwitch = switchPlate,
 		doorVisuals = {},
 		headlights = headlights,
 		headParts = headParts,
@@ -867,6 +918,23 @@ function RVBuilder.attachVisual(rv: RVParts): boolean
 	end
 	if #unknown > 0 then
 		warn("[RVBuilder] Unbekannte Teilnamen im RV-Modell (Standardfarbe): " .. table.concat(unknown, ", "))
+	end
+
+	-- Sichtbare Blender-Scheiben an die Greybox-Fenster haengen: so faehrt das Glas
+	-- mit, wenn der Server das Fenster oeffnet (Vehicle.setWindow).
+	for _, pane in rv.windows do
+		for _, d in visual:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Glass" and not d:GetAttribute("WindowGlass") then
+				if (d.Position - pane.Position).Magnitude < 2.5 then
+					local old = d:FindFirstChildOfClass("WeldConstraint")
+					if old then
+						old:Destroy()
+					end
+					d:SetAttribute("WindowGlass", true)
+					weldTo(pane, d)
+				end
+			end
+		end
 	end
 
 	-- Die Blender-Huelle ragt vorne und hinten ueber die Greybox hinaus:
