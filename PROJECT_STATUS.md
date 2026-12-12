@@ -291,3 +291,5 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - 2026-12-12: Schutz gegen Physik-Ausreisser (Wohnmobil wurde weggeschleudert, Motor sofort 0 %). Studio: erzwungenes Schleudern abgefangen; Ursache beim Spieler nicht nachgestellt.
 
 - 2026-12-12: Neues Fahrmodell (starrer Wagen ohne Federn/Gelenke, Tempo/Lenkung direkt, max. 55, Verfolger 42). Studio: Gas, Geradeaus, Bremse, Rueckwaerts getestet; Lenken A/D und Wegfliegen beim Spieler noch nicht geprueft. Raeder drehen sich nicht sichtbar.
+
+- 2026-12-12: Halt-Szene an Bushaltestellen (Kamera in Spielwelt, Fenster faehrt runter), Leute nur noch an Bushaltestellen, Tuerkamera zeigt Person nah, Verfolger langsamer (33) und weiter weg. UNGETESTET.

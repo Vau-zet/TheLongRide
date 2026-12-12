@@ -114,12 +114,12 @@ Config.Tires = {
 -- Verfolger: Autos, die dem Wohnmobil folgen und schiessen. Langsamer als das
 -- Wohnmobil; gefaehrlich wird es nur bei Halt, Panne, Regen, Motorschaden.
 Config.Pursuit = {
-	StartDelay = 30, -- Sekunden nach Rundenstart bis zum ersten Verfolger
+	StartDelay = 60, -- Sekunden nach Rundenstart bis zum ersten Verfolger
 	ExtraEvery = 240, -- alle so viele Sekunden ein weiterer (bis Max)
 	Max = 3,
-	Speed = 42, -- Studs/s (Wohnmobil: 85)
-	SpawnGap = 1200, -- erscheinen so weit hinter dem Wohnmobil
-	MaxGap = 1500, -- weiter zurueck fallen sie nie (holen auf, sobald man haelt)
+	Speed = 33, -- Studs/s (Wohnmobil: 85)
+	SpawnGap = 2200, -- erscheinen so weit hinter dem Wohnmobil
+	MaxGap = 2600, -- weiter zurueck fallen sie nie (holen auf, sobald man haelt)
 	ShootRange = 160,
 	ShootInterval = 2.2,
 	EngineDamage = 2, -- pro Treffer am Wohnmobil (Prozent)

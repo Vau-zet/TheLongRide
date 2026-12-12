@@ -97,10 +97,10 @@ local function makeScreen(part: BasePart?): Screen
 		ratio.Parent = vf
 	end
 	vf.BackgroundColor3 = Color3.fromRGB(10, 14, 11)
-	vf.Ambient = Color3.fromRGB(120, 135, 120)
+	vf.Ambient = Color3.fromRGB(200, 210, 200)
 	vf.LightColor = Color3.fromRGB(180, 200, 180)
 	vf.LightDirection = Vector3.new(-0.3, -1, -0.4)
-	vf.ImageColor3 = Color3.fromRGB(175, 215, 175) -- gruenstichig wie Nachtsicht
+	vf.ImageColor3 = Color3.fromRGB(215, 240, 215) -- gruenstichig wie Nachtsicht
 	vf.Parent = gui
 
 	local cam = Instance.new("Camera")
@@ -126,7 +126,7 @@ local function makeScreen(part: BasePart?): Screen
 		local line = Instance.new("Frame")
 		line.BorderSizePixel = 0
 		line.BackgroundColor3 = Color3.new(0, 0, 0)
-		line.BackgroundTransparency = 0.82
+		line.BackgroundTransparency = 0.9
 		line.Size = UDim2.new(1, 0, 0, 2)
 		line.Position = UDim2.fromScale(0, i / 30)
 		line.ZIndex = 3
@@ -238,7 +238,25 @@ rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function render(s: Screen, lens: BasePart, now: number)
 	local camCf = lens.CFrame
-	s.cam.CFrame = camCf
+	-- Wartet jemand vor der Tuer: nah und von vorne zeigen, damit man vergleichen kann
+	local target: BasePart? = nil
+	local best = 40
+	for _, m in CollectionService:GetTagged("CamSubject") do
+		local r = m:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") and m:IsDescendantOf(Workspace) then
+			local d = (r.Position - camCf.Position).Magnitude
+			if d < best then
+				best, target = d, r
+			end
+		end
+	end
+	if target then
+		s.cam.CFrame = CFrame.lookAt(target.Position + target.CFrame.LookVector * 9 + Vector3.new(0, 1, 0), target.Position)
+		s.cam.FieldOfView = 40
+	else
+		s.cam.CFrame = camCf
+		s.cam.FieldOfView = FOV
+	end
 
 	-- Boden unter der Kamera finden (Wohnmobil und Figuren ignorieren)
 	local rv = lens:FindFirstAncestorOfClass("Model")

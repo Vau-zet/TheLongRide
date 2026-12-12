@@ -258,7 +258,7 @@ function Pursuers.start()
 		local rvPos = rv.chassis.Position
 		-- Uhr laeuft erst, wenn das Wohnmobil weit genug vom Start weg ist
 		if roundStart == 0 then
-			if rvPos.Z < World.ROAD_START_Z - P.SpawnGap then
+			if rvPos.Z < World.ROAD_START_Z - 300 then
 				roundStart = now
 			else
 				continue

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Ui)
+local Cutscene = require(script.Parent.Cutscene)
 
 local Dialog = {}
 
@@ -18,6 +19,7 @@ local decision: RemoteEvent
 local function hide()
 	frame.Visible = false
 	currentId = nil
+	Cutscene.stop()
 end
 
 local function choose(choice: "take" | "decline")
@@ -84,7 +86,18 @@ function Dialog.init()
 			table.insert(lines, '"' .. tostring(l) .. '"')
 		end
 		textLabel.Text = table.concat(lines, "\n\n")
-		frame.Visible = true
+		local person, chassis = payload.person, payload.chassis
+		if person and chassis then
+			frame.Visible = false
+			local id = payload.id
+			Cutscene.play(person, chassis, function()
+				if currentId == id then
+					frame.Visible = true
+				end
+			end)
+		else
+			frame.Visible = true
+		end
 	end)
 end
 

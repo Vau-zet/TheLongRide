@@ -30,9 +30,9 @@ World.HUNTING_STAND_Z = -5300
 -- Haltepunkte am rechten Strassenrand: Bushaltestelle, Panne, Autowrack
 local PASSENGER_SPOTS = {
 	{ z = -500, kind = "BusStop" },
-	{ z = -2600, kind = "Breakdown" },
-	{ z = -4600, kind = "Wreck" },
-	{ z = -6350, kind = "Breakdown" },
+	{ z = -2600, kind = "BusStop" },
+	{ z = -4600, kind = "BusStop" },
+	{ z = -6350, kind = "BusStop" },
 	{ z = -8050, kind = "BusStop" },
 }
 World.RIVERS = { -1450, -3100, -4450, -5750 } -- Fluesse quer unter der Strasse (Bruecken)
@@ -2727,7 +2727,7 @@ local function buildChunk(n: number)
 		Highlands = { "Breakdown" },
 		Moor = { "Breakdown", "Wreck" },
 	}
-	local kinds = KINDS[id] or { "BusStop", "Breakdown" }
+	local kinds = { "BusStop" }
 	local spots = {}
 	if special or rng:NextNumber() < 0.75 then
 		table.insert(spots, { z = if special then top - 1010 else top - 600, kind = kinds[rng:NextInteger(1, #kinds)] })

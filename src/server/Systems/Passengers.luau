@@ -48,6 +48,7 @@ local Passengers = {}
 
 local encounters: { [string]: Encounter } = {}
 local nextId = 0
+local greeted: { [string]: boolean } = {}
 local rng = Random.new()
 local folder: Folder
 
@@ -468,7 +469,35 @@ local function spawnEncounter(spawnCf: CFrame, marker: BasePart?)
 	end
 end
 
+-- Wagen haelt neben jemandem: Halt-Szene mit Gespraech fuer alle im Wagen
+local function checkStop(enc: Encounter)
+	local rv = Vehicle.getRV()
+	if greeted[enc.id] or not rv or not enc.root.Parent then
+		return
+	end
+	if math.abs(Vehicle.getForwardSpeed()) > 1.5 or (rv.chassis.Position - enc.root.Position).Magnitude > 30 then
+		return
+	end
+	local audience = playersInRV()
+	if #audience == 0 then
+		return
+	end
+	greeted[enc.id] = true
+	enc.root.CFrame = CFrame.lookAt(enc.root.Position, Vector3.new(rv.chassis.Position.X, enc.root.Position.Y, rv.chassis.Position.Z))
+	local payload = {
+		id = enc.id,
+		name = enc.name,
+		lines = { pick(enc.ptype.Greetings), pick(enc.ptype.Requests) },
+		person = enc.model,
+		chassis = rv.chassis,
+	}
+	for _, p in audience do
+		Net.fire(p, "PassengerDialog", payload)
+	end
+end
+
 function Passengers.clearAll()
+	table.clear(greeted)
 	for _, enc in encounters do
 		removeEncounter(enc)
 	end
@@ -508,7 +537,9 @@ function Passengers.start()
 		task.wait(0.25)
 		if GameState.getRoundState() == "Playing" then
 			for _, enc in encounters do
-				if enc.state == "Riding" then
+				if enc.state == "Waiting" then
+					checkStop(enc)
+				elseif enc.state == "Riding" then
 					updateRiding(enc)
 				elseif enc.state == "Hostile" then
 					updateHostile(enc)
