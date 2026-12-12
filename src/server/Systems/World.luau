@@ -1668,7 +1668,6 @@ local function buildWorkshop(z0: number, index: number)
 				"Mein Kollege hat die Werkstatt am Brandgebiet. Hatte. Fahrt da nicht rein.",
 			},
 		})
-		passengerSpawn(CFrame.new(22, 3, z0 + 20) * CFrame.Angles(0, math.rad(90), 0))
 	else
 		-- Telefonzelle, die klingelt, und ein Mechaniker, den es nicht gibt
 		if not placeProp("PhoneBooth", folder, CFrame.new(24, 0, z0 - 24)) then
@@ -1741,7 +1740,6 @@ local function buildCamp(z0: number)
 		})
 	end
 	sign(folder, CFrame.new(20, 8, z0 - 22) * CFrame.Angles(0, math.rad(-90), 0), "Zeltplatz Moorblick")
-	passengerSpawn(CFrame.new(20, 3, z0 - 6) * CFrame.Angles(0, math.rad(90), 0))
 end
 
 -- Hochsitz eines Jaegers ------------------------------------------------------------
@@ -1770,7 +1768,6 @@ local function buildHuntingStand(z0: number)
 			Parent = folder,
 		})
 	end
-	passengerSpawn(CFrame.new(19, 3, z0 + 8) * CFrame.Angles(0, math.rad(90), 0))
 end
 
 -- Stromleitung am linken Strassenrand ----------------------------------------------
@@ -1979,7 +1976,6 @@ local function buildRestStop(z0: number, index: number)
 				"Die Werkstatt weiter vorn verkauft Kanister. Falls euch der Sprit ausgeht.",
 			},
 	})
-	passengerSpawn(CFrame.new(58, 3, z0 - 22) * CFrame.Angles(0, math.rad(90), 0))
 end
 
 -- See mit Steg, Bootshaus und Schilf (links der Strasse) -------------------------

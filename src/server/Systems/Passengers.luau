@@ -247,7 +247,11 @@ local function onDecision(player: Player, id: unknown, choice: unknown)
 	if not enc or enc.state ~= "Waiting" or GameState.getRoundState() ~= "Playing" then
 		return
 	end
-	if not table.find(playersNear(enc.root.Position, Config.Passenger.DialogAudienceDistance), player) then
+	local rv = Vehicle.getRV()
+	local inStoppedRV = rv ~= nil
+		and (rv.chassis.Position - enc.root.Position).Magnitude <= 45
+		and table.find(playersInRV(), player) ~= nil
+	if not inStoppedRV and not table.find(playersNear(enc.root.Position, Config.Passenger.DialogAudienceDistance), player) then
 		return -- nur wer wirklich vor Ort ist, darf entscheiden
 	end
 	if choice == "take" then

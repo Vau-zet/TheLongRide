@@ -93,6 +93,8 @@ function Dialog.init()
 			Cutscene.play(person, chassis, function()
 				if currentId == id then
 					frame.Visible = true
+				else
+					Cutscene.stop()
 				end
 			end)
 		else

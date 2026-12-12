@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Cutscene = {}
 
 local active = false
+local run = 0
 local shot: CFrame? = nil
 local fov = 70
 local oldType: Enum.CameraType, oldFov: number
@@ -62,6 +63,13 @@ function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
 		return
 	end
 	active = true
+	run += 1
+	local mine = run
+	task.delay(20, function()
+		if run == mine then
+			Cutscene.stop()
+		end
+	end)
 	local cam = Workspace.CurrentCamera
 	oldType, oldFov = cam.CameraType, cam.FieldOfView
 	local head = root.Position + Vector3.new(0, 1.3, 0)
