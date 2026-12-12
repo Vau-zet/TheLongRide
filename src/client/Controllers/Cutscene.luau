@@ -65,7 +65,7 @@ function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
 		return
 	end
 	active = true
-	Players.LocalPlayer:SetAttribute("InScene", true)
+	Players.LocalPlayer:SetAttribute("InScene", root.Position)
 	run += 1
 	local mine = run
 	task.delay(20, function()
@@ -76,10 +76,13 @@ function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
 	local cam = Workspace.CurrentCamera
 	oldType, oldFov = cam.CameraType, cam.FieldOfView
 	local head = root.Position + Vector3.new(0, 1.3, 0)
+	-- Richtung von der Strasse zur wartenden Person (quer zur Fahrtrichtung)
+	local travel = (chassis.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	local d = (root.Position - chassis.Position) * Vector3.new(1, 0, 1)
-	local dir = if d.Magnitude > 0.1 then d.Unit else Vector3.xAxis
-	local side = dir:Cross(Vector3.yAxis)
-	shot = CFrame.lookAt(head + side * 18 - dir * 6 + Vector3.new(0, 4, 0), head - dir * 6)
+	d -= travel * d:Dot(travel)
+	local dir = if d.Magnitude > 0.1 then d.Unit else travel:Cross(Vector3.yAxis)
+	local eye = head + travel * 11 + dir * 2 + Vector3.new(0, 2, 0)
+	shot = CFrame.lookAt(eye, chassis.Position:Lerp(head, 0.4))
 	RunService:BindToRenderStep("StopScene", Enum.RenderPriority.Camera.Value + 10, function()
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.FieldOfView = fov
@@ -87,9 +90,14 @@ function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
 	end)
 
 	task.spawn(function()
-		-- 1) Wagen haelt, jemand wartet
+		-- 1) Der Wagen rollt heran und haelt neben der wartenden Person
 		fov = 60
-		glide(shot :: CFrame, CFrame.lookAt(head + side * 12 - dir * 7 + Vector3.new(0, 2.5, 0), head - dir * 4), 1.8)
+		local waited = 0
+		repeat
+			waited += RunService.RenderStepped:Wait()
+			shot = CFrame.lookAt(eye, chassis.Position:Lerp(head, 0.4))
+		until not active or waited > 8 or (waited > 1 and chassis.AssemblyLinearVelocity.Magnitude < 1.5)
+		task.wait(0.5)
 		if not active then
 			return
 		end

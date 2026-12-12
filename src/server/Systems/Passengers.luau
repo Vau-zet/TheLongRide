@@ -479,7 +479,11 @@ local function checkStop(enc: Encounter)
 	if greeted[enc.id] or not rv or not enc.root.Parent then
 		return
 	end
-	if math.abs(Vehicle.getForwardSpeed()) > 1.5 or (rv.chassis.Position - enc.root.Position).Magnitude > 30 then
+	-- Szene beginnt schon beim Heranfahren
+	local offset = (enc.root.Position - rv.chassis.Position) * Vector3.new(1, 0, 1)
+	local ahead = offset:Dot(rv.chassis.CFrame.LookVector)
+	local lateral = math.abs(offset:Dot(rv.chassis.CFrame.RightVector))
+	if ahead < -10 or ahead > 75 or lateral > 24 then
 		return
 	end
 	local audience = playersInRV()

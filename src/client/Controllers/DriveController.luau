@@ -416,16 +416,18 @@ local function step(dt: number)
 	end
 
 	-- An der Bushaltestelle sanft von selbst halten, waehrend der Szene stehen bleiben
-	local stopPos = ch:GetAttribute("StopPos") :: Vector3?
-	if stopPos and v > 0 then
+	local scene = player:GetAttribute("InScene") :: Vector3?
+	local stopPos = scene or ch:GetAttribute("StopPos") :: Vector3?
+	if stopPos and (v > 0 or scene) then
 		local ahead = (stopPos - ch.Position):Dot(flat)
 		local lateral = ((stopPos - ch.Position) * Vector3.new(1, 0, 1) - flat * ahead).Magnitude
 		if ahead > -6 and lateral < 24 then
+			-- In der Szene rollt der Wagen allein bis zur Haltestelle
+			if scene then
+				v = math.max(v, 16)
+			end
 			v = math.min(v, math.sqrt(60 * math.max(ahead, 0)))
 		end
-	end
-	if player:GetAttribute("InScene") then
-		v = 0
 	end
 
 	groundParams.FilterDescendantsInstances = { ch.Parent :: Instance, player.Character :: Instance }
