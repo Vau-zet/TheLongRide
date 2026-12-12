@@ -100,6 +100,13 @@ local function onChassis(pos: Vector3): Vector3
 	return pos - Vector3.new(0, CHASSIS_Y, 0)
 end
 
+local function weldTo(part0: BasePart, part1: BasePart)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = part0
+	weld.Part1 = part1
+	weld.Parent = part1
+end
+
 function RVBuilder.build(spawnCFrame: CFrame): RVParts
 	registerGroups()
 
@@ -647,6 +654,23 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		wheel:SetAttribute("Front", front)
 		wheel:SetAttribute("Driven", not front)
 
+		-- Felge: fuellt das Loch im Reifenmodell
+		local rim = Instance.new("Part")
+		rim.Name = "Rim"
+		rim.Shape = Enum.PartType.Cylinder
+		rim.Size = Vector3.new(0.9, R * 1.5, R * 1.5)
+		rim.CFrame = wheel.CFrame
+		rim.Color = Color3.fromRGB(125, 128, 132)
+		rim.Material = Enum.Material.Metal
+		rim.CanCollide = false
+		rim.CanQuery = false
+		rim.CanTouch = false
+		rim.Massless = true
+		rim.Anchored = true
+		rim:SetAttribute("KeepVisible", true)
+		rim.Parent = wheel
+		weldTo(wheel, rim)
+
 		table.insert(wheels, {
 			wheel = wheel,
 			strut = strut,
@@ -730,13 +754,6 @@ end
 -- als sichtbare Huelle an die Greybox geschweisst. Die Greybox bleibt unsichtbar
 -- fuer Kollision und Physik zustaendig. Ausrichtung und Massstab kommen aus den
 -- Marker-Teilen im Modell, deshalb ist die Import-Einstellung in Studio egal.
-
-local function weldTo(part0: BasePart, part1: BasePart)
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = part0
-	weld.Part1 = part1
-	weld.Parent = part1
-end
 
 local function findMarker(model: Model, name: string): BasePart?
 	for _, d in model:GetDescendants() do

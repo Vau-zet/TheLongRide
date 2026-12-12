@@ -283,3 +283,5 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 
 - 2026-12-12: Lenkung nur bei A/D mit Geradeauslauf, Unfall-Trudeln begrenzt, Fahrbahnschichten getrennt, Gras am Start, neue Hotbar. Studio: Spielstart ohne Fehler, Hotbar und Gras geprueft; Lenken, Flackern, Unfall nicht gefahren.
 - Offen: Kamerabild am Armaturenbrett teilweise verdeckt (Vollbild mit C).
+
+- 2026-12-12: Fahren neu (direktes Fahrmodell ohne Seitwaertsziehen, Handbremse driftet), Hotbar mit Symbolen und bei Dialog ausgeblendet, Felgen ergaenzt. Studio: Geradeausfahrt stabil geprueft; A/D, Handbremse, Fahrgefuehl und Aussehen der Felgen nicht geprueft.

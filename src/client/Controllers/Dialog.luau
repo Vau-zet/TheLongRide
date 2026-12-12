@@ -27,6 +27,10 @@ local function choose(choice: "take" | "decline")
 	hide()
 end
 
+function Dialog.isOpen(): boolean
+	return frame ~= nil and frame.Visible
+end
+
 function Dialog.init()
 	local gui = Ui.gui :: ScreenGui
 	decision = Remotes.get("PassengerDecision")

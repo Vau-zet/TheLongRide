@@ -5,13 +5,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Dialog = require(script.Parent.Dialog)
+
 local Hotbar = {}
 
 local SLOTS = {
-	{ key = "F", name = "Essen", attr = "Food" },
-	{ key = "G", name = "Wasser", attr = "Water" },
-	{ key = "", name = "Ersatzreifen", attr = "SpareTires" },
-	{ key = "C", name = "Kamera", attr = "" },
+	{ key = "F", icon = "🍎", attr = "Food" },
+	{ key = "G", icon = "💧", attr = "Water" },
+	{ key = "", icon = "", attr = "SpareTires" },
+	{ key = "C", icon = "📷", attr = "" },
 }
 
 function Hotbar.start()
@@ -23,7 +25,7 @@ function Hotbar.start()
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.Position = UDim2.new(0.5, 0, 1, -12)
-	bar.Size = UDim2.fromOffset(#SLOTS * 92 - 8, 60)
+	bar.Size = UDim2.fromOffset(#SLOTS * 72 - 8, 64)
 	bar.BackgroundTransparency = 1
 	bar.Parent = gui
 	local layout = Instance.new("UIListLayout")
@@ -36,30 +38,63 @@ function Hotbar.start()
 	for i, slot in SLOTS do
 		local l = Instance.new("TextLabel")
 		l.LayoutOrder = i
-		l.Size = UDim2.fromOffset(84, 60)
+		l.Size = UDim2.fromOffset(64, 64)
 		l.BackgroundColor3 = Color3.fromRGB(15, 14, 12)
 		l.BackgroundTransparency = 0.3
 		l.BorderSizePixel = 0
 		l.Font = Enum.Font.SpecialElite
-		l.TextSize = 15
+		l.TextSize = 30
 		l.TextWrapped = true
 		l.TextColor3 = Color3.fromRGB(225, 215, 190)
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0, 6)
 		c.Parent = l
+		l.Text = slot.icon
 		l.Parent = bar
-		labels[i] = l
+
+		-- Ersatzreifen: gezeichneter Ring
+		if slot.icon == "" then
+			local ring = Instance.new("Frame")
+			ring.AnchorPoint = Vector2.new(0.5, 0.5)
+			ring.Position = UDim2.fromScale(0.5, 0.5)
+			ring.Size = UDim2.fromOffset(28, 28)
+			ring.BackgroundColor3 = Color3.fromRGB(120, 122, 126)
+			ring.Parent = l
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(1, 0)
+			round.Parent = ring
+			local tyre = Instance.new("UIStroke")
+			tyre.Thickness = 6
+			tyre.Color = Color3.fromRGB(45, 45, 48)
+			tyre.Parent = ring
+		end
+
+		local function small(text: string, x: number, y: number): TextLabel
+			local t = Instance.new("TextLabel")
+			t.AnchorPoint = Vector2.new(x, y)
+			t.Position = UDim2.new(x, if x == 0 then 5 else -5, y, if y == 0 then 3 else -3)
+			t.Size = UDim2.fromOffset(30, 16)
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.SpecialElite
+			t.TextSize = 14
+			t.TextColor3 = Color3.fromRGB(225, 215, 190)
+			t.TextXAlignment = if x == 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
+			t.Text = text
+			t.Parent = l
+			return t
+		end
+		small(slot.key, 0, 0)
+		labels[i] = small("", 1, 1)
 	end
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	RunService.Heartbeat:Connect(function()
+		gui.Enabled = not Dialog.isOpen()
 		for i, slot in SLOTS do
-			local count = ""
 			if slot.attr ~= "" then
-				count = " x" .. tostring(state:GetAttribute(slot.attr) or 0)
+				-- Essen/Wasser/Reifen gelten fuer die ganze Gruppe
+				labels[i].Text = tostring(state:GetAttribute(slot.attr) or 0)
 			end
-			local key = if slot.key ~= "" then "[" .. slot.key .. "]" else ""
-			labels[i].Text = string.format("%s\n%s%s", key, slot.name, count)
 		end
 	end)
 end
