@@ -563,6 +563,15 @@ local function optimize(container: Instance)
 			if d.CastShadow and (d.Size.Magnitude < 12 or (d:IsA("MeshPart") and string.sub(d.Name, 1, 4) ~= "Bark")) then
 				d.CastShadow = false
 			end
+			-- Unsichtbar fuer den Spieler, spart Physik: keine Beruehrungen,
+			-- Kleinkram ohne Kollision
+			if d.Anchored and not d:IsA("Seat") and not d:IsA("VehicleSeat") and not d:IsA("SpawnLocation") then
+				d.CanTouch = false
+				if d.Size.Magnitude < 2.5 then
+					d.CanCollide = false
+					d.CanQuery = false
+				end
+			end
 		elseif d:IsA("Light") then
 			d.Shadows = false
 		end
@@ -2781,7 +2790,24 @@ local function buildChunk(n: number)
 	end
 	c.grass = applyGrass(c.zones)
 	optimize(folder)
+	-- Pflanzen ueber mehrere Frames einhaengen, sonst ruckelt jeder neue Abschnitt
+	local later: { { any } } = {}
+	local veg = folder:FindFirstChild("Vegetation")
+	if veg then
+		for _, region in veg:GetChildren() do
+			for _, child in region:GetChildren() do
+				table.insert(later, { child, region })
+				child.Parent = nil
+			end
+		end
+	end
 	folder.Parent = root
+	for i, entry in later do
+		entry[1].Parent = entry[2]
+		if i % 40 == 0 then
+			task.wait()
+		end
+	end
 	chunks[n] = c
 	for _, name in WATCHED do
 		local list = (World :: any)[name]
