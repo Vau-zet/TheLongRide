@@ -79,6 +79,11 @@ function Dialog.init()
 			end
 			return
 		end
+		if payload.person and payload.chassis then
+			-- nur die Szene; der Dialog kommt erst, wenn man selbst antwortet
+			Cutscene.play(payload.person, payload.chassis)
+			return
+		end
 		currentId = payload.id
 		nameLabel.Text = tostring(payload.name)
 		local lines = {}
@@ -86,14 +91,7 @@ function Dialog.init()
 			table.insert(lines, '"' .. tostring(l) .. '"')
 		end
 		textLabel.Text = table.concat(lines, "\n\n")
-		if payload.person and payload.chassis then
-			-- nur die Szene; der Dialog kommt erst, wenn man selbst antwortet
-			currentId = nil
-			frame.Visible = false
-			Cutscene.play(payload.person, payload.chassis)
-		else
-			frame.Visible = true
-		end
+		frame.Visible = true
 	end)
 end
 
