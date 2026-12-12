@@ -58,6 +58,8 @@ Mechaniken nach Phasen:
 
 ## 5. Passagiere
 
+> Neu (12.12.2026): 25 Figuren, jede als Mensch und als Anomalie. Merkmale, Gestalten und die Liste aller Figuren stehen in `docs/ANOMALIES.md`.
+
 Typ wird pro Begegnung zufällig gewählt, nur der Server kennt ihn.
 Spieler bekommen nur Sätze, Aussehen und Verhalten als Hinweise.
 

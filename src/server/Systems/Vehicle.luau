@@ -233,6 +233,13 @@ local function onVehicleControl(player: Player, action: any)
 	end
 end
 
+-- Scheinwerfer von aussen schalten (z. B. Anomalie "Irrlicht")
+function Vehicle.setHeadlights(on: boolean)
+	if rv then
+		setHeadlights(rv, on)
+	end
+end
+
 function Vehicle.destroyRV()
 	disconnectAll()
 	if rv then

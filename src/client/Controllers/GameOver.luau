@@ -68,11 +68,20 @@ local function showGameOver(stats: any)
 	if typeof(stats) == "table" then
 		km = (tonumber(stats.distance) or 0) * 0.28 / 1000
 		money = tonumber(stats.money) or 0
-		reason = if typeof(stats.reason) == "string" then stats.reason .. "
-
-" else ""
+		reason = if typeof(stats.reason) == "string" then stats.reason .. "\n\n" else ""
 	end
-	statsLabel.Text = reason .. string.format("Gemeinsam gereist: %.1f km\nGeld am Ende: %d $", km, money)
+	-- Anomalien dieser Runde (Attribute setzt server/Systems/Passengers)
+	local function n(attr: string): number
+		local v = state:GetAttribute(attr)
+		return if typeof(v) == "number" then v else 0
+	end
+	local anomalies = string.format(
+		"\nAnomalien stehen gelassen: %d\nAnomalien mitgenommen: %d (rausgeworfen: %d)",
+		n("AnomaliesAvoided"),
+		n("AnomaliesBoarded"),
+		n("AnomaliesRemoved")
+	)
+	statsLabel.Text = reason .. string.format("Gemeinsam gereist: %.1f km\nGeld am Ende: %d $", km, money) .. anomalies
 	updateReady()
 	overlay.Visible = true
 	overlay.BackgroundTransparency = 1
@@ -95,7 +104,7 @@ function GameOver.init()
 	title.TextXAlignment = Enum.TextXAlignment.Center
 	title.TextColor3 = Color3.fromRGB(170, 30, 25)
 	title.ZIndex = 11
-	statsLabel = Ui.label(overlay, "", UDim2.new(0.5, 0, 0.12, 0), UDim2.new(0.25, 0, 0.4, 0))
+	statsLabel = Ui.label(overlay, "", UDim2.new(0.5, 0, 0.19, 0), UDim2.new(0.25, 0, 0.38, 0))
 	statsLabel.TextXAlignment = Enum.TextXAlignment.Center
 	statsLabel.ZIndex = 11
 	readyButton = Ui.button(overlay, "", UDim2.new(0.34, 0, 0, 54), UDim2.new(0.33, 0, 0.6, 0))

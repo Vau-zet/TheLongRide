@@ -173,3 +173,28 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - Prüfen ob Gras durch Böden von Orten ohne keepClear oder durch Uferböschungen wächst.
 - Terrain.Decoration per Script gesetzt (pcall) – falls ohne Wirkung in Studio unter Workspace.Terrain einschalten.
 - Häuser/Verfolger/Kirche/Boot erst nach upload_assets.py sichtbar.
+
+## T-35 Passagiere + Anomalien neu (12.12.2026, Valentin/Claude, Branch `claude/anomalien`)
+Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte prüfen:
+- Server-Output: Fehler aus `Anomalies/Tells.luau`, `Anomalies/Gestalten.luau`, `Systems/Passengers.luau`?
+- Sehen Mensch und Anomalie derselben Figur wirklich gleich aus (fester Startwert je Figur)?
+- Neue Kleidung/Zubehör (Haare, Brille, Schal, Bart) sitzt richtig am Kopf/Hals?
+- Kopfzucken (`HeadTwitch`, Neck.C0 am Server): sichtbar? Wird es von Animationen überschrieben?
+- `NoShadow`: Unterschied unter Scheinwerfern nachts erkennbar?
+- Atem (`Breath`-Partikel, `smoke_main.dds`) nachts sichtbar, bei `NoBreath` nicht?
+- `Staring`: dreht sich die Figur ruhig zum Wohnmobil oder ruckelt/kippt sie?
+- `Flicker`: flackern Lampen (nur Brightness) und gehen danach wieder auf ihre Helligkeit?
+- Neue Kamera-Merkmale (`BlackEyes`, `BloodTears`, `Faceless`, `Turned`, `Tall`, `Jitter`, `TwitchHead`) auf dem Monitor.
+- Gestalten: Zehrer leert Vorräte, Schläfer greift Ausruhende an, Klette kommt zurück (und verschwindet an der Tankstelle), Irrlicht schaltet Scheinwerfer aus (`Vehicle.setHeadlights` neu), Saboteur, Blutsauger, Flüsterer (Nachricht nur an einen Spieler).
+- Dialog mit 3–5 Zeilen: passt der Text (TextScaled)?
+- Handbuch (Taste H): öffnet/schließt, Maus frei?
+- Game-Over-Bildschirm zeigt Anomalie-Statistik.
+
+## T-36 GameOver.luau: Zeilenumbruch im String (behoben, 12.12.2026)
+- `reason .. "<Zeilenumbruch>"` war ein echter Zeilenumbruch in einem normalen String = Luau-Syntaxfehler.
+  Der ganze GameOver-Controller lud dadurch vermutlich nicht. Jetzt `"\n\n"`. Ungetestet.
+
+| ID | Aufgabe | Priorität | Status | Zuständig |
+| --- | --- | --- | --- | --- |
+| A-13 | Sounds für Anomalien (Kopfknacken, Flüstern, Atem) | mittel | offen | Valentin |
+| A-14 | Anomalien in Studio durchtesten (T-35), Werte in `Config.Anomaly` anpassen | hoch | offen | Valentin |

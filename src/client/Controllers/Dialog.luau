@@ -47,6 +47,12 @@ function Dialog.init()
 	textLabel.TextYAlignment = Enum.TextYAlignment.Top
 	textLabel.Size = UDim2.new(1, -20, 0, 110)
 	textLabel.Position = UDim2.new(0, 10, 0, 42)
+	-- Anomalien reden manchmal mehr (Wiederholungen, falsche Uhrzeit): Text schrumpft mit
+	textLabel.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 20
+	limit.MinTextSize = 11
+	limit.Parent = textLabel
 	textLabel.Parent = frame
 
 	local take = Ui.button(frame, "Mitnehmen", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.03, 0, 1, -54))

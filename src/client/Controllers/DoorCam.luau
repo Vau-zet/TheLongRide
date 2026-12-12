@@ -27,7 +27,8 @@ local WATCH_RANGE = 30 -- so nah muss der Spieler an einem Monitor sein
 local FPS = 20
 local FOV = 72
 
-type Shown = { clone: Model, links: { { part: BasePart, src: BasePart, offset: CFrame } } }
+type Link = { part: BasePart, src: BasePart, offset: CFrame, jitter: number, twitch: boolean }
+type Shown = { clone: Model, links: { Link }, twitchUntil: number, twitchCf: CFrame }
 type Screen = {
 	part: BasePart?,
 	gui: LayerCollector,
@@ -205,13 +206,41 @@ local function makeShown(source: Model): Shown?
 			local offset = d:GetAttribute("Offset")
 			local src = source:FindFirstChild(if typeof(followName) == "string" then followName else d.Name, true)
 			if src and src:IsA("BasePart") then
-				table.insert(links, { part = d, src = src, offset = if typeof(offset) == "CFrame" then offset else CFrame.identity })
+				local jitter = d:GetAttribute("Jitter")
+				table.insert(links, {
+					part = d,
+					src = src,
+					offset = if typeof(offset) == "CFrame" then offset else CFrame.identity,
+					jitter = if typeof(jitter) == "number" then jitter else 0,
+					twitch = d:GetAttribute("TwitchHead") == true,
+				})
 			else
 				d:Destroy()
 			end
 		end
 	end
-	return { clone = clone, links = links }
+	return { clone = clone, links = links, twitchUntil = 0, twitchCf = CFrame.identity }
+end
+
+-- Stoersignal und Kopfzucken nur auf dem Bildschirm (Merkmale "Jitter", "TwitchHead")
+local function placeLinks(shown: Shown, now: number)
+	if now > shown.twitchUntil and math.random() < 0.08 then
+		shown.twitchUntil = now + 0.12 + math.random() * 0.15
+		shown.twitchCf = CFrame.Angles(math.rad(math.random(-35, 35)), math.rad(math.random(-70, 70)), math.rad(math.random(-40, 40)))
+	end
+	local twitching = now < shown.twitchUntil
+	local shake = math.random() < 0.35
+	for _, link in shown.links do
+		local cf = link.src.CFrame * link.offset
+		if link.twitch and twitching then
+			cf = cf * shown.twitchCf
+		end
+		if link.jitter > 0 and shake then
+			local j = link.jitter
+			cf = cf * CFrame.new((math.random() - 0.5) * j, (math.random() - 0.5) * j, (math.random() - 0.5) * j)
+		end
+		link.part.CFrame = cf
+	end
 end
 
 local function subjects(camPos: Vector3): { Model }
@@ -271,9 +300,7 @@ local function render(s: Screen, lens: BasePart, now: number)
 			end
 		end
 		if shown then
-			for _, link in shown.links do
-				link.part.CFrame = link.src.CFrame * link.offset
-			end
+			placeLinks(shown, now)
 		end
 	end
 	for m, shown in s.shown do

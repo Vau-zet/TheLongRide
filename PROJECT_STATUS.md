@@ -267,3 +267,15 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Beduerfnisse toedlich (11.12.2026)
 - Hunger, Durst oder Muedigkeit = 0: Spieler stirbt, Run endet fuer alle (GameState.requestGameOver). Geld ausgenommen.
 - Needs.luau: alter Hungerschaden entfernt. Ungetestet.
+
+## Passagiere und Anomalien neu (12.12.2026, Branch `claude/anomalien`, Valentin/Claude)
+Aufteilung: Nils macht Wohnmobil, Strecke, Bäume und Map. Valentin macht Passagiere und Anomalien.
+- **25 Figuren** (`shared/PassengerTypes.luau`), jede als Mensch **und** als Anomalie, die gleich aussieht und gleich heißt. Festes Aussehen je Figur (Haut, Kleidung, Mütze, Haare, Brille, Schal, Bart, Größe).
+- **Merkmale** (`server/Anomalies/Tells.luau`): 3 sichere Beweise (Türkamera, kein Schatten, kennt eure Namen), 10 weiche Zeichen (u. a. Kopfzucken, leuchtende Augen, kein Atem, starrt, Fliegen, falsche Uhrzeit, Echo, falscher Name, Lampen flackern, kommt wieder), 5 harmlose Eigenarten als falsche Fährte.
+- **Kamera**: 7 neue Kamera-Merkmale (schwarze Augen, Bluttränen, gesichtslos, umgedreht, langer Hals, Störsignal, zuckender Kopf).
+- **Gestalten** (`server/Anomalies/Gestalten.luau`): Doppelgänger, Zehrer, Schläfer, Klette, Irrlicht, Saboteur, Blutsauger, Flüsterer. Stufen Ruhig → Unruhe → Wirkung → Ausbruch.
+- Anomalie-Chance 30 %, nachts 48 % (`Config.Anomaly`). Neuer Perk „Essen“.
+- **Handbuch** (Taste H, `client/Controllers/Handbook.luau`) erklärt die Regeln.
+- Game Over zeigt Anomalie-Statistik; Grund z. B. „Anomalie mitgenommen: Mara war ein Doppelgaenger.“
+- `Vehicle.setHeadlights(on)` neu (für das Irrlicht). Fehler in `GameOver.luau` behoben (T-36).
+- **Nicht in Studio getestet.** Nur Klammern/`end`-Paare per Skript geprüft. Testliste: BUGS_AND_TASKS T-35.
