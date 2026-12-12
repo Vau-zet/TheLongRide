@@ -276,3 +276,5 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - Unsichtbare Sperren an Front und Heck des Wohnmobils. Nicht zu Fuss getestet.
 
 - 2026-12-12, zweite Runde ohne Aenderung am Aussehen: CanTouch aus bei festen Teilen, Kleinteile ohne Kollision/Abfrage, Pflanzen neuer Abschnitte ueber mehrere Frames eingehaengt. Spielstart ohne Skriptfehler (30 s), FPS nicht gemessen, Nachladen beim Fahren nicht getestet.
+
+- 2026-12-12: Durchlaufen behoben (man kam unter dem Boden durch): unsichtbare Schuerze, Wohnmobil-Modell Persistent. Lauftest von 6 Seiten im Studio bestanden. Fahren mit Schuerze nicht getestet. Studio auf starke Grafikkarte gestellt, FPS danach noch nicht gemessen.

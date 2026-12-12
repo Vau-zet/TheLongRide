@@ -105,6 +105,8 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 
 	local model = Instance.new("Model")
 	model.Name = "RV"
+	-- nie wegstreamen: sonst laeuft man beim Client durch fehlende Teile
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	local bodyParts: { BasePart } = {}
 
@@ -865,6 +867,20 @@ function RVBuilder.attachVisual(rv: RVParts): boolean
 		block.Parent = visual
 		weldTo(rv.chassis, block)
 	end
+
+	-- Unter dem Boden ist sonst Platz zum Durchlaufen: unsichtbare Schuerze.
+	-- Bleibt ueber dem Boden und innerhalb der Waende (Tuerstufen frei).
+	local skirt = Instance.new("Part")
+	skirt.Name = "Skirt"
+	skirt.Size = Vector3.new(11.6, 4, 39)
+	skirt.CFrame = rv.chassis.CFrame * CFrame.new(-0.1, -2.1, -1.3)
+	skirt.Transparency = 1
+	skirt.Massless = true
+	skirt.CanQuery = false
+	skirt.CanTouch = false
+	skirt.CollisionGroup = BODY_GROUP
+	skirt.Parent = visual
+	weldTo(rv.chassis, skirt)
 
 	visual.Name = "Visual"
 	visual.Parent = rv.model
