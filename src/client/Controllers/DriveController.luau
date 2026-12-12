@@ -419,7 +419,8 @@ local function step(dt: number)
 	local stopPos = ch:GetAttribute("StopPos") :: Vector3?
 	if stopPos and v > 0 then
 		local ahead = (stopPos - ch.Position):Dot(flat)
-		if ahead > -6 then
+		local lateral = ((stopPos - ch.Position) * Vector3.new(1, 0, 1) - flat * ahead).Magnitude
+		if ahead > -6 and lateral < 24 then
 			v = math.min(v, math.sqrt(60 * math.max(ahead, 0)))
 		end
 	end
