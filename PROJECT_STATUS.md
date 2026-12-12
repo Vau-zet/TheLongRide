@@ -278,3 +278,5 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - 2026-12-12, zweite Runde ohne Aenderung am Aussehen: CanTouch aus bei festen Teilen, Kleinteile ohne Kollision/Abfrage, Pflanzen neuer Abschnitte ueber mehrere Frames eingehaengt. Spielstart ohne Skriptfehler (30 s), FPS nicht gemessen, Nachladen beim Fahren nicht getestet.
 
 - 2026-12-12: Durchlaufen behoben (man kam unter dem Boden durch): unsichtbare Schuerze, Wohnmobil-Modell Persistent. Lauftest von 6 Seiten im Studio bestanden. Fahren mit Schuerze nicht getestet. Studio auf starke Grafikkarte gestellt, FPS danach noch nicht gemessen.
+
+- 2026-12-12: Lenken direkter, Start 15 Uhr, Pflanzen bis an den Strassenrand, Innenlicht/Bloom schwaecher, Scheinwerfer ohne Schatten. Spielstart ohne Fehler; Aussehen und Fahrgefuehl nicht vom Nutzer geprueft. "Auto verschwindet beim Start": nicht nachgestellt, Modell ist jetzt Persistent.

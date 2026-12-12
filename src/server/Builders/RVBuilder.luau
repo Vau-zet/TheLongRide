@@ -451,7 +451,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		spot.Angle = 50
 		spot.Range = 60
 		spot.Brightness = 3
-		spot.Shadows = true
+		spot.Shadows = false
 		spot.Color = Color3.fromRGB(255, 240, 210)
 		spot.Parent = head
 		table.insert(lights, spot)
@@ -488,9 +488,9 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		})
 		local pl = Instance.new("PointLight")
 		pl.Range = 22
-		pl.Brightness = 2.4
+		pl.Brightness = 0.8
 		pl.Color = Color3.fromRGB(255, 215, 170)
-		pl.Shadows = z == 3
+		pl.Shadows = false
 		pl.Parent = panel
 		table.insert(lights, pl)
 		-- breites Licht nach unten, damit Boden und Moebel hell sind
@@ -498,7 +498,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		sl.Face = Enum.NormalId.Bottom
 		sl.Angle = 150
 		sl.Range = 14
-		sl.Brightness = 2.2
+		sl.Brightness = 0.6
 		sl.Color = Color3.fromRGB(255, 220, 180)
 		sl.Shadows = false
 		sl.Parent = panel

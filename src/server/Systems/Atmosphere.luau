@@ -25,9 +25,9 @@ function Atmosphere.init()
 	Lighting.ColorShift_Bottom = Color3.fromRGB(20, 25, 40)
 
 	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
-	bloom.Intensity = 0.6
+	bloom.Intensity = 0.25
 	bloom.Size = 30
-	bloom.Threshold = 1.6
+	bloom.Threshold = 2.2
 	bloom.Parent = Lighting
 
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")

@@ -23,9 +23,9 @@ Config.Vehicle = {
 
 	-- Lenkung
 	MaxSteerAngle = 32, -- Grad im Stand
-	SteerAtSpeed = 0.6, -- bei Hoechstgeschwindigkeit 60 % weniger Lenkeinschlag
-	SteerSpeed = 2.2, -- wie schnell das Lenkrad eingeschlagen wird (Einschlag pro Sekunde)
-	SteerReturnSpeed = 3.5, -- wie schnell es zurueckdreht
+	SteerAtSpeed = 0.4, -- bei Hoechstgeschwindigkeit 40 % weniger Lenkeinschlag
+	SteerSpeed = 3.8, -- wie schnell das Lenkrad eingeschlagen wird (Einschlag pro Sekunde)
+	SteerReturnSpeed = 5, -- wie schnell es zurueckdreht
 	-- Falls Lenken oder Gas falsch herum wirkt: auf -1 setzen (siehe BUGS_AND_TASKS.md)
 	SteerSign = 1,
 	DriveSign = 1,
@@ -161,6 +161,6 @@ Config.Needs = {
 
 -- Atmosphaere
 Config.DayLengthMinutes = 16 -- Dauer eines kompletten Tag-Nacht-Zyklus
-Config.StartClockTime = 18.2
+Config.StartClockTime = 15 -- heller Nachmittag, nach rund 3 Minuten dunkel
 
 return Config

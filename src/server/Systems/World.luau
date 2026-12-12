@@ -491,9 +491,9 @@ local function buildVegetation(region: Regions.Region, parent: Folder)
 		-- dichter an der Strasse, nach aussen lichter
 		local z = rng:NextNumber(zTo, zFrom)
 		-- Waldrand unregelmaessig: mal dicht an der Strasse, mal weite Wiese
-		local verge = (math.noise(z / 140, side * 7.3) + 1) * 30
-		local minX = (if SMALL_KINDS[kind] then 20 else 26) + verge
-		local x = side * (minX + 240 * rng:NextNumber() ^ 1.5)
+		local verge = (math.noise(z / 140, side * 7.3) + 1) * 4
+		local minX = (if SMALL_KINDS[kind] then 18 else 22) + verge
+		local x = side * (minX + 240 * rng:NextNumber() ^ 2)
 		if isClear(x, z) then
 			local scale = rng:NextNumber(0.7, 1.4)
 			if not SMALL_KINDS[kind] and rng:NextNumber() < 0.45 and templates["Bush"] and useTemplates then
