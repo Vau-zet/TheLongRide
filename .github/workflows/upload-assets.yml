@@ -1,4 +1,4 @@
-# Laedt neue/geaenderte Blender-Modelle (assets/**/*.fbx) automatisch zu Roblox hoch
+﻿# Laedt neue/geaenderte Blender-Modelle (assets/**/*.fbx) automatisch zu Roblox hoch
 # und committet die Asset-IDs (src/shared/ModelIds.luau, assets/asset_ids.json) zurueck.
 # Benoetigte Repo-Secrets: ROBLOX_API_KEY und ROBLOX_USER_ID (oder ROBLOX_GROUP_ID).
 name: Upload Roblox-Modelle
@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - "assets/**/*.fbx"
+      - ".github/workflows/upload-assets.yml"
   workflow_dispatch:
 
 permissions:
