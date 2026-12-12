@@ -173,6 +173,8 @@ local function leave(enc: Encounter)
 	end
 	local wasInside = enc.state == "Riding" or enc.state == "Hostile"
 	enc.state = "Leaving"
+	enc.root.Anchored = false
+	enc.model:SetAttribute("AtWindow", nil)
 	enc.talkPrompt.Enabled = false
 	enc.kickPrompt.Enabled = false
 	unseat(enc)
@@ -226,6 +228,8 @@ local function board(enc: Encounter, player: Player)
 		return
 	end
 	enc.state = "Riding"
+	enc.root.Anchored = false
+	enc.model:SetAttribute("AtWindow", nil)
 	enc.talkPrompt.Enabled = false
 	enc.kickPrompt.Enabled = true
 	enc.model:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
@@ -474,6 +478,38 @@ local function spawnEncounter(spawnCf: CFrame, marker: BasePart?)
 end
 
 -- Wagen haelt neben jemandem: Halt-Szene mit Gespraech fuer alle im Wagen
+local function goToWindow(enc: Encounter)
+	local rv = Vehicle.getRV()
+	if not rv then
+		return
+	end
+	local t = 0
+	while t < 6 and (t < 0.8 or math.abs(Vehicle.getForwardSpeed()) > 1.5) do
+		t += task.wait(0.1)
+	end
+	local chassis = rv.chassis
+	local window: BasePart? = nil
+	local bestZ = math.huge
+	for _, p in rv.model:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Window" then
+			local rel = chassis.CFrame:PointToObjectSpace(p.Position)
+			if rel.X > 0 and rel.Z < bestZ then
+				window, bestZ = p, rel.Z
+			end
+		end
+	end
+	if not window or enc.state ~= "Waiting" or not enc.root.Parent then
+		return
+	end
+	local pos = window.Position + chassis.CFrame.RightVector * 1.8 - Vector3.new(0, 1.4, 0)
+	enc.root.Anchored = true
+	enc.model:PivotTo(CFrame.lookAt(pos, Vector3.new(window.Position.X, pos.Y, window.Position.Z)))
+	enc.model:SetAttribute("AtWindow", true)
+	enc.talkPrompt.ActionText = "Antworten"
+	enc.talkPrompt.KeyboardKeyCode = Enum.KeyCode.T
+	Net.fireAll("Notify", "Jemand steht am Fenster. Vergleiche mit der Kamera (C), dann T.")
+end
+
 local function checkStop(enc: Encounter)
 	local rv = Vehicle.getRV()
 	if greeted[enc.id] or not rv or not enc.root.Parent then
@@ -491,14 +527,8 @@ local function checkStop(enc: Encounter)
 		return
 	end
 	greeted[enc.id] = true
-	enc.root.CFrame = CFrame.lookAt(enc.root.Position, Vector3.new(rv.chassis.Position.X, enc.root.Position.Y, rv.chassis.Position.Z))
-	local payload = {
-		id = enc.id,
-		name = enc.name,
-		lines = { pick(enc.ptype.Greetings), pick(enc.ptype.Requests) },
-		person = enc.model,
-		chassis = rv.chassis,
-	}
+	task.spawn(goToWindow, enc)
+	local payload = { id = enc.id, person = enc.model, chassis = rv.chassis }
 	for _, p in audience do
 		Net.fire(p, "PassengerDialog", payload)
 	end

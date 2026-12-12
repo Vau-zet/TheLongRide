@@ -97,10 +97,10 @@ local function makeScreen(part: BasePart?): Screen
 		ratio.Parent = vf
 	end
 	vf.BackgroundColor3 = Color3.fromRGB(10, 14, 11)
-	vf.Ambient = Color3.fromRGB(200, 210, 200)
+	vf.Ambient = Color3.new(1, 1, 1)
 	vf.LightColor = Color3.fromRGB(180, 200, 180)
 	vf.LightDirection = Vector3.new(-0.3, -1, -0.4)
-	vf.ImageColor3 = Color3.fromRGB(215, 240, 215) -- gruenstichig wie Nachtsicht
+	vf.ImageColor3 = Color3.fromRGB(235, 250, 235) -- gruenstichig wie Nachtsicht
 	vf.Parent = gui
 
 	local cam = Instance.new("Camera")
@@ -126,7 +126,7 @@ local function makeScreen(part: BasePart?): Screen
 		local line = Instance.new("Frame")
 		line.BorderSizePixel = 0
 		line.BackgroundColor3 = Color3.new(0, 0, 0)
-		line.BackgroundTransparency = 0.9
+		line.BackgroundTransparency = 0.94
 		line.Size = UDim2.new(1, 0, 0, 2)
 		line.Position = UDim2.fromScale(0, i / 30)
 		line.ZIndex = 3
@@ -243,16 +243,18 @@ local function render(s: Screen, lens: BasePart, now: number)
 	local best = 40
 	for _, m in CollectionService:GetTagged("CamSubject") do
 		local r = m:FindFirstChild("HumanoidRootPart")
-		if r and r:IsA("BasePart") and m:IsDescendantOf(Workspace) then
-			local d = (r.Position - camCf.Position).Magnitude
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		if r and r:IsA("BasePart") and m:IsDescendantOf(Workspace) and not (hum and hum.SeatPart) then
+			-- wer am Fenster steht, hat Vorrang
+			local d = (r.Position - camCf.Position).Magnitude - (if m:GetAttribute("AtWindow") then 100 else 0)
 			if d < best then
 				best, target = d, r
 			end
 		end
 	end
 	if target then
-		s.cam.CFrame = CFrame.lookAt(target.Position + target.CFrame.LookVector * 9 + Vector3.new(0, 1, 0), target.Position)
-		s.cam.FieldOfView = 40
+		s.cam.CFrame = CFrame.lookAt(target.Position + target.CFrame.LookVector * 7 + Vector3.new(0, 0.8, 0), target.Position)
+		s.cam.FieldOfView = 50
 	else
 		s.cam.CFrame = camCf
 		s.cam.FieldOfView = FOV

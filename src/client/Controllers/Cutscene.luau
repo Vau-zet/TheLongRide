@@ -16,23 +16,6 @@ local fov = 70
 local oldType: Enum.CameraType, oldFov: number
 local parts: { Instance } = {}
 
-local function piece(size: Vector3, cf: CFrame, color: Color3, transparency: number): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Size = size
-	p.CFrame = cf
-	p.Color = color
-	p.Transparency = transparency
-	p.Material = Enum.Material.SmoothPlastic
-	p.Parent = Workspace
-	table.insert(parts, p)
-	return p
-end
-
 local function glide(from: CFrame, to: CFrame, seconds: number)
 	local t = 0
 	while active and t < seconds do
@@ -57,18 +40,55 @@ function Cutscene.stop()
 	cam.FieldOfView = oldFov
 end
 
--- onDialog wird gerufen, sobald das Fenster unten ist
-function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
+-- Seitenfenster vorne rechts (Beifahrerseite)
+local function sideWindow(chassis: BasePart): BasePart?
+	local best: BasePart? = nil
+	local bestZ = math.huge
+	for _, p in (chassis.Parent :: Instance):GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Window" then
+			local rel = chassis.CFrame:PointToObjectSpace(p.Position)
+			if rel.X > 0 and rel.Z < bestZ then
+				best, bestZ = p, rel.Z
+			end
+		end
+	end
+	return best
+end
+
+-- Scheibe faehrt nur bei mir herunter und bleibt unten, solange jemand davor steht
+local function lowerWindow(window: BasePart, person: Model)
+	local glass = window:Clone()
+	glass:ClearAllChildren()
+	glass.Anchored = true
+	glass.CanCollide = false
+	glass.Massless = true
+	glass.Transparency = 0.45
+	glass.Parent = Workspace
+	window.LocalTransparencyModifier = 1
+	TweenService:Create(glass, TweenInfo.new(1.1, Enum.EasingStyle.Sine), { CFrame = window.CFrame - Vector3.new(0, window.Size.Y, 0), Transparency = 1 }):Play()
+	task.spawn(function()
+		repeat
+			task.wait(0.5)
+			local root = person:FindFirstChild("HumanoidRootPart") :: BasePart?
+		until not person.Parent or not window.Parent or not root or (root.Position - window.Position).Magnitude > 6
+		glass:Destroy()
+		if window.Parent then
+			window.LocalTransparencyModifier = 0
+		end
+	end)
+end
+
+-- Anfahren, halten, Fenster runter. Danach hat der Spieler wieder die Kontrolle.
+function Cutscene.play(person: Model, chassis: BasePart)
 	local root = person:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if active or not root then
-		onDialog()
 		return
 	end
 	active = true
 	Players.LocalPlayer:SetAttribute("InScene", root.Position)
 	run += 1
 	local mine = run
-	task.delay(20, function()
+	task.delay(12, function()
 		if run == mine then
 			Cutscene.stop()
 		end
@@ -76,7 +96,6 @@ function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
 	local cam = Workspace.CurrentCamera
 	oldType, oldFov = cam.CameraType, cam.FieldOfView
 	local head = root.Position + Vector3.new(0, 1.3, 0)
-	-- Richtung von der Strasse zur wartenden Person (quer zur Fahrtrichtung)
 	local travel = (chassis.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	local d = (root.Position - chassis.Position) * Vector3.new(1, 0, 1)
 	d -= travel * d:Dot(travel)
@@ -90,35 +109,28 @@ function Cutscene.play(person: Model, chassis: BasePart, onDialog: () -> ())
 	end)
 
 	task.spawn(function()
-		-- 1) Der Wagen rollt heran und haelt neben der wartenden Person
 		fov = 60
 		local waited = 0
 		repeat
 			waited += RunService.RenderStepped:Wait()
 			shot = CFrame.lookAt(eye, chassis.Position:Lerp(head, 0.4))
-		until not active or waited > 8 or (waited > 1 and chassis.AssemblyLinearVelocity.Magnitude < 1.5)
-		task.wait(0.5)
-		if not active then
-			return
+		until not active or waited > 4 or (waited > 0.8 and chassis.AssemblyLinearVelocity.Magnitude < 1.5)
+		local window = sideWindow(chassis)
+		-- warten, bis die Person am Fenster steht
+		local t = 0
+		while active and window and t < 3 and (root.Position - window.Position).Magnitude > 6 do
+			t += task.wait()
 		end
-		-- 2) Blick durchs Seitenfenster, Scheibe faehrt runter
-		local view = CFrame.lookAt(head - dir * 9 + Vector3.new(0, 0.3, 0), head)
-		shot = view
-		fov = 55
-		local frameColor = Color3.fromRGB(45, 36, 30)
-		piece(Vector3.new(8, 1.6, 0.2), view * CFrame.new(0, -1.75, -2.4), frameColor, 0)
-		piece(Vector3.new(8, 1.2, 0.2), view * CFrame.new(0, 1.75, -2.4), frameColor, 0)
-		piece(Vector3.new(1.2, 5, 0.2), view * CFrame.new(-2.7, 0, -2.4), frameColor, 0)
-		piece(Vector3.new(1.2, 5, 0.2), view * CFrame.new(2.7, 0, -2.4), frameColor, 0)
-		local glass = piece(Vector3.new(4.4, 2.3, 0.05), view * CFrame.new(0, 0, -2.45), Color3.fromRGB(170, 200, 215), 0.55)
-		task.wait(0.5)
-		if not active then
-			return
+		if active and window then
+			local outward = chassis.CFrame.RightVector
+			local view = CFrame.lookAt(window.Position - outward * 2.8 + Vector3.new(0, 0.3, 0), window.Position + outward)
+			fov = 65
+			shot = view
+			lowerWindow(window, person)
+			glide(view, view * CFrame.new(0, 0, -0.4), 1.5)
 		end
-		TweenService:Create(glass, TweenInfo.new(1.2, Enum.EasingStyle.Sine), { CFrame = view * CFrame.new(0, -2.4, -2.45) }):Play()
-		glide(view, view * CFrame.new(0, 0, -0.5), 1.4)
-		if active then
-			onDialog()
+		if run == mine then
+			Cutscene.stop()
 		end
 	end)
 end
