@@ -1,0 +1,46 @@
+# Laedt neue/geaenderte Blender-Modelle (assets/**/*.fbx) automatisch zu Roblox hoch
+# und committet die Asset-IDs (src/shared/ModelIds.luau, assets/asset_ids.json) zurueck.
+# Benoetigte Repo-Secrets: ROBLOX_API_KEY und ROBLOX_USER_ID (oder ROBLOX_GROUP_ID).
+name: Upload Roblox-Modelle
+
+on:
+  push:
+    paths:
+      - "assets/**/*.fbx"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upload-assets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Modelle hochladen
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_USER_ID: ${{ secrets.ROBLOX_USER_ID }}
+          ROBLOX_GROUP_ID: ${{ secrets.ROBLOX_GROUP_ID }}
+        run: python tools/roblox/upload_assets.py
+
+      - name: Asset-IDs committen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898394+github-actions[bot]@users.noreply.github.com"
+          git add src/shared/ModelIds.luau assets/asset_ids.json
+          if git diff --cached --quiet; then
+            echo "Keine neuen IDs."
+          else
+            git commit -m "Asset-IDs aktualisiert [skip ci]"
+            git push
+          fi

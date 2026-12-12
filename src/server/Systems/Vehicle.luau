@@ -75,6 +75,8 @@ local function setDoor(open: boolean)
 	end
 end
 
+local setupTirePrompt: (RVBuilder.RVParts) -> ()
+
 local function setupDoor(parts: RVBuilder.RVParts)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "Tuer"
@@ -387,7 +389,7 @@ local function onChangeTire(player: Player)
 	Net.fireAll("Notify", string.format("%s hat einen Reifen gewechselt.", player.DisplayName))
 end
 
-local function setupTirePrompt(parts: RVBuilder.RVParts)
+function setupTirePrompt(parts: RVBuilder.RVParts)
 	local holder = Instance.new("Part")
 	holder.Name = "SpareTireHolder"
 	holder.Size = Vector3.new(2, 2, 1)
