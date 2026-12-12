@@ -850,6 +850,22 @@ function RVBuilder.attachVisual(rv: RVParts): boolean
 		warn("[RVBuilder] Unbekannte Teilnamen im RV-Modell (Standardfarbe): " .. table.concat(unknown, ", "))
 	end
 
+	-- Die Blender-Huelle ragt vorne und hinten ueber die Greybox hinaus:
+	-- unsichtbare Sperren, damit man nicht durch Haube und Stossstange laeuft.
+	for _, span in { { -21, -17 }, { 17, 18.4 } } do
+		local block = Instance.new("Part")
+		block.Name = "Bumper"
+		block.Size = Vector3.new(12.4, 6, span[2] - span[1])
+		block.CFrame = floorFrame * CFrame.new(0, 3, (span[1] + span[2]) / 2)
+		block.Transparency = 1
+		block.Massless = true
+		block.CanQuery = false
+		block.CanTouch = false
+		block.CollisionGroup = BODY_GROUP
+		block.Parent = visual
+		weldTo(rv.chassis, block)
+	end
+
 	visual.Name = "Visual"
 	visual.Parent = rv.model
 	return true

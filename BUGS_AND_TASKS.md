@@ -173,3 +173,5 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - Prüfen ob Gras durch Böden von Orten ohne keepClear oder durch Uferböschungen wächst.
 - Terrain.Decoration per Script gesetzt (pcall) – falls ohne Wirkung in Studio unter Workspace.Terrain einschalten.
 - Häuser/Verfolger/Kirche/Boot erst nach upload_assets.py sichtbar.
+
+- Offen (2026-12-12): FPS auf dem Zielrechner pruefen; Durchlaufen am Wohnmobil zu Fuss testen; bei weiterem Ruckeln Weltaufbau auf mehrere Frames verteilen.

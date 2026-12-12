@@ -182,7 +182,7 @@ type Template = { model: Model, bottom: Vector3, kind: string? }
 local templates: { [string]: { Template } } = {}
 
 -- Teile ohne Kollision (Laub, Kleinkram)
-local NO_COLLIDE = { "Leaves", "Ember", "Berry", "Moss", "Grass", "Fern", "Flower" }
+local NO_COLLIDE = { "Leaves", "Ember", "Berry", "Moss", "Grass", "Fern", "Flower", "Wheat", "Corn" }
 
 local function loadTemplates()
 	local assets = ServerStorage:FindFirstChild("Assets")
@@ -482,7 +482,7 @@ local function buildVegetation(region: Regions.Region, parent: Folder)
 	local useTemplates = next(templates) ~= nil
 	local zFrom = math.min(region.startZ, span.top + 150)
 	local zTo = math.max(region.endZ, span.bot - 60)
-	for _ = 1, region.count do
+	for _ = 1, math.floor(region.count * 0.65) do
 		local kind = pickKind(region.trees, rng, useTemplates)
 		if not kind then
 			return
@@ -556,6 +556,19 @@ local FLOWER_COLORS = {
 
 local BLENDER_COVER = { Grass = "Grass", Fern = "Fern", Flower = "Flowers" }
 
+-- Leistung: nur grosse Teile werfen Schatten, Lichter ohne Schatten
+local function optimize(container: Instance)
+	for _, d in container:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.CastShadow and (d.Size.Magnitude < 12 or (d:IsA("MeshPart") and string.sub(d.Name, 1, 4) ~= "Bark")) then
+				d.CastShadow = false
+			end
+		elseif d:IsA("Light") then
+			d.Shadows = false
+		end
+	end
+end
+
 local function buildCover(region: Regions.Region, parent: Folder)
 	local cover = region.cover
 	if not cover then
@@ -568,7 +581,8 @@ local function buildCover(region: Regions.Region, parent: Folder)
 		local tKind = BLENDER_COVER[kind]
 		local tList = tKind and templates[tKind]
 		if spec then
-			for _ = 1, n do
+			-- Deko am Boden kostet am meisten Teile: nur ein Teil davon
+			for _ = 1, math.floor(n * (if tList then 0.35 else 0.6)) do
 				local side = if rng:NextNumber() < 0.5 then -1 else 1
 				local x = side * (17 + 160 * rng:NextNumber() ^ 2)
 				local z = rng:NextNumber(region.endZ, region.startZ)
@@ -2356,9 +2370,9 @@ local function buildFarm(z0: number, side: number, seed: number)
 			local rz = cz - fd.d / 2 + 3 + r * 5
 			part({ Name = "Row_" .. crop.name, Size = Vector3.new(fd.w - 4, crop.h, 1.8), Position = Vector3.new(cx, crop.h / 2 + 0.2, rz), Color = crop.color, Material = if crop.name == "Dead" then Enum.Material.Sand else Enum.Material.Grass, CanCollide = false, Parent = f })
 			if (crop.name == "Corn" or crop.name == "Wheat") and templates[crop.name] and r % 3 == 1 then
-				for k = 0, math.floor((fd.w - 10) / 11) do
+				for k = 0, math.floor((fd.w - 10) / 22) do
 					local list = templates[crop.name]
-					placeTemplate(f, list[rng:NextInteger(1, #list)], Vector3.new(cx - fd.w / 2 + 6 + k * 11 + rng:NextNumber(-1, 1), 0, rz), rng, rng:NextNumber(0.9, 1.2))
+					placeTemplate(f, list[rng:NextInteger(1, #list)], Vector3.new(cx - fd.w / 2 + 6 + k * 22 + rng:NextNumber(-1, 1), 0, rz), rng, rng:NextNumber(0.9, 1.2))
 				end
 			end
 		end
@@ -2581,6 +2595,7 @@ function World.init()
 	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(84, 82, 46))
 	applyGrass(clearZones)
 
+	optimize(root)
 	root.Parent = Workspace
 end
 
@@ -2589,7 +2604,7 @@ end
 -- und verschwinden hinter ihnen. Inhalt je Chunk aus dem Zufall seiner Nummer,
 -- also immer gleich, wenn derselbe Chunk spaeter neu gebaut wird.
 local WATCHED = { "tirePrompts", "repairPrompts", "canisterPrompts", "gasPumpPrompts", "supplyPrompts", "phonePrompts", "npcSpots", "passengerMarkers", "REST_STOPS", "WORKSHOPS" }
-local AHEAD, BEHIND = 3000, 900
+local AHEAD, BEHIND = 1800, 600
 local watchers: { [string]: { { add: (any) -> (), remove: ((any) -> ())? } } } = {}
 type Chunk = { folder: Folder, items: { [string]: { any } }, zones: { { number } }, grass: { { any } } }
 local chunks: { [number]: Chunk } = {}
@@ -2765,6 +2780,7 @@ local function buildChunk(n: number)
 		table.insert(c.zones, clearZones[i])
 	end
 	c.grass = applyGrass(c.zones)
+	optimize(folder)
 	folder.Parent = root
 	chunks[n] = c
 	for _, name in WATCHED do

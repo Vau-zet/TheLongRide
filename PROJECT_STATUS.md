@@ -267,3 +267,10 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 ## Beduerfnisse toedlich (11.12.2026)
 - Hunger, Durst oder Muedigkeit = 0: Spieler stirbt, Run endet fuer alle (GameState.requestGameOver). Geld ausgenommen.
 - Needs.luau: alter Hungerschaden entfernt. Ungetestet.
+
+## Stand 2026-12-12: Leistung und Kollision
+
+- Blender-Modelle laden (Upload per GitHub Action unter dem Spielbesitzer).
+- Startfehler in Vehicle/GameOver behoben.
+- Leistung: Teile 43283 -> 29875, Schattenwerfer 30089 -> 2752, Schattenlichter 31 -> 3, Strecke 1800/600 statt 3000/900 (in Studio gezaehlt, FPS nicht gemessen).
+- Unsichtbare Sperren an Front und Heck des Wohnmobils. Nicht zu Fuss getestet.
