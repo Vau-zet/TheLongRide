@@ -1,6 +1,6 @@
 --!strict
 -- Baut das Wohnmobil (Greybox) aus Teilen: Fahrgestell, Federung, Raeder,
--- begehbarer Innenraum mit Fahrerkabine, Sitzecke, Kueche, Kuehlschrank,
+-- begehbarer Innenraum mit Fahrerkabine, Sitzecke, Kueche mit Unterschrank,
 -- Schraenken, Schlafbereich, Fenstern und Tuer.
 --
 -- Koordinaten (lokal zum Fahrgestell):
@@ -308,17 +308,12 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 	body("TableLeg", Vector3.new(0.4, 3, 0.4), at(-4, 1.5, -6.75), { Color = COLORS.metal })
 
 	-- Kueche rechts hinter der Tuer
-	body("KitchenCounter", Vector3.new(2.6, 3.6, 6), at(W / 2 - WALL - 1.3, 1.8, 2), {
+	body("KitchenCounter", Vector3.new(2.6, 3.6, 8.8), at(W / 2 - WALL - 1.3, 1.8, 3.4), {
 		Color = COLORS.wood,
 		Material = Enum.Material.Wood,
 	})
 	body("Stove", Vector3.new(2, 0.1, 2), at(W / 2 - WALL - 1.3, 3.65, 3.5), { Color = COLORS.dark, CanCollide = false })
 	body("Sink", Vector3.new(1.8, 0.1, 1.8), at(W / 2 - WALL - 1.3, 3.65, 0.6), { Color = COLORS.metal, CanCollide = false })
-	local fridge = body("Fridge", Vector3.new(2.6, 7, 2.6), at(W / 2 - WALL - 1.3, 3.5, 6.6), {
-		Color = Color3.fromRGB(225, 225, 220),
-		Material = Enum.Material.Metal,
-	})
-	fridge.Name = "Fridge"
 
 	-- Schraenke links (Stauraum)
 	body("CabinetLow", Vector3.new(2.4, 3.6, 7), at(-(W / 2 - WALL - 1.2), 1.8, 4.5), {

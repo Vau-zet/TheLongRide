@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameState = require(script.Parent.GameState)
+local Storage = require(script.Parent.Storage)
 local Net = require(script.Parent.Parent.Net)
 local World = require(script.Parent.World)
 
@@ -75,13 +76,22 @@ local function onBuy(player: Player, holder: BasePart)
 		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg.")
 		return
 	end
+	local function full(attr: string): boolean
+		return ((state:GetAttribute(attr) :: number?) or 0) >= N.CarryMax
+			and ((state:GetAttribute("Stored" .. attr) :: number?) or 0) >= Config.Storage.CabinetMax
+	end
+	if full("Food") and full("Water") then
+		Net.fire(player, "Notify", "Inventar und Schraenke sind voll.")
+		return
+	end
 	if not GameState.trySpend(N.SupplyPrice) then
 		Net.fire(player, "Notify", string.format("Vorraete kosten %d $. Zu wenig Geld.", N.SupplyPrice))
 		return
 	end
-	state:SetAttribute("Food", ((state:GetAttribute("Food") :: number?) or 0) + 1)
-	state:SetAttribute("Water", ((state:GetAttribute("Water") :: number?) or 0) + 1)
-	Net.fireAll("Notify", string.format("%s hat Essen und Wasser gekauft (-%d $).", player.DisplayName, N.SupplyPrice))
+	local f = Storage.addSupply("Food")
+	local w = Storage.addSupply("Water")
+	local where = if f == "cabinet" or w == "cabinet" then " Inventar voll, Rest liegt im Schrank." else ""
+	Net.fireAll("Notify", string.format("%s hat Essen und Wasser gekauft (-%d $).%s", player.DisplayName, N.SupplyPrice, where))
 end
 
 local function isResting(p: Player): boolean

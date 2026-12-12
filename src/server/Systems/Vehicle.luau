@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(script.Parent.Parent.Net)
 local RVBuilder = require(script.Parent.Parent.Builders.RVBuilder)
 local GameState = require(script.Parent.GameState)
+local Storage = require(script.Parent.Storage)
 local World = require(script.Parent.World)
 
 local Vehicle = {}
@@ -351,6 +352,7 @@ function Vehicle.spawnRV()
 	setHeadlights(parts, true)
 	setupDoor(parts)
 	setupTirePrompt(parts)
+	Storage.attach(parts.model, parts.chassis, CFrame.new(0, 0.5, 0))
 	table.insert(
 		connections,
 		parts.driverSeat:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -386,7 +388,7 @@ local function onRefuel(player: Player, pump: BasePart)
 	end
 end
 
--- Reservekanister aus der Werkstatt direkt in den Tank
+-- Reservekanister aus der Werkstatt: kommt auf den Dachtraeger, ist der voll, direkt in den Tank
 local function onBuyCanister(player: Player, holder: BasePart)
 	local parts = rv
 	if not parts or GameState.getRoundState() ~= "Playing" then
@@ -396,13 +398,19 @@ local function onBuyCanister(player: Player, holder: BasePart)
 		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg.")
 		return
 	end
-	if Config.FuelMax - GameState.getFuel() < 1 then
-		Net.fire(player, "Notify", "Der Tank ist schon voll.")
+	local toRoof = Storage.canAddFuelCan()
+	if not toRoof and Config.FuelMax - GameState.getFuel() < 1 then
+		Net.fire(player, "Notify", "Tank und Dachtraeger sind voll.")
 		return
 	end
 	local price = Config.Passenger.CanisterPrice
 	if not GameState.trySpend(price) then
 		Net.fire(player, "Notify", string.format("Ein Kanister kostet %d $. Zu wenig Geld.", price))
+		return
+	end
+	if toRoof then
+		Storage.addFuelCan()
+		Net.fireAll("Notify", string.format("%s hat einen Kanister gekauft, er liegt auf dem Dach (-%d $).", player.DisplayName, price))
 		return
 	end
 	local before = GameState.getFuel()
@@ -442,6 +450,10 @@ local function onBuyTire(player: Player, holder: BasePart)
 	end
 	if (parts.chassis.Position - holder.Position).Magnitude > 60 then
 		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg.")
+		return
+	end
+	if not Storage.canAddSpareTire() then
+		Net.fire(player, "Notify", "Auf dem Dachtraeger ist kein Platz mehr fuer Reifen.")
 		return
 	end
 	local price = Config.Tires.SparePrice

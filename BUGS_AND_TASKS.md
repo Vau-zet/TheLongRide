@@ -4,6 +4,16 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 
 ## Offene Risiken (noch nicht getestet, bitte zuerst prüfen)
 
+### T-36 · Neue Bäume in Studio prüfen · mittel · offen · Claude
+
+Neue Fichte/Tanne/Kiefer/Eiche/Birke/Tot-Modelle: nach Upload Dreiecke, Optik im Nebel und FPS im Wald prüfen. Parkplatz-Kante an der Straße prüfen.
+
+### T-35 · Schranktüren und Dachladung · mittel · offen · Claude
+- **Betroffen:** `Storage.luau`, `build_rv.py` (CabDoor_*, RoofTire_*, RoofCan_*)
+- **Prüfen:** Schrank per E öffnen: Türen schwenken zur Gangmitte, nicht in die Wand.
+  R/Q verschieben Essen/Wasser. Reifen/Kanister auf dem Dach passen zum Vorrat.
+  Tür während der Fahrt öffnen: Wohnmobil darf nicht ruckeln.
+
 ### T-01 · Gesamter Code ungetestet · hoch · offen · beide
 - **Beschreibung:** Der Prototyp wurde ohne Roblox Studio geschrieben. Es kann
   Tippfehler, Laufzeitfehler oder falsche Werte geben.

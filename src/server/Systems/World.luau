@@ -1602,8 +1602,8 @@ local function buildWorkshop(z0: number, index: number)
 
 	part({
 		Name = "Lot",
-		Size = Vector3.new(66, 0.4, 56),
-		Position = Vector3.new(14 + 33, 0.2, z0),
+		Size = Vector3.new(66, 0.36, 56),
+		Position = Vector3.new(World.ROAD_WIDTH / 2 + 33.05, 0.18, z0),
 		Color = if abandoned then Color3.fromRGB(60, 58, 54) else Color3.fromRGB(58, 58, 60),
 		Material = if abandoned then Enum.Material.Cobblestone else Enum.Material.Asphalt,
 		Parent = folder,
@@ -1850,8 +1850,8 @@ local function buildRestStop(z0: number, index: number)
 	-- Parkplatz rechts neben der Strasse
 	part({
 		Name = "Lot",
-		Size = Vector3.new(90, 0.4, 120),
-		Position = Vector3.new(14 + 45, 0.2, z0),
+		Size = Vector3.new(90, 0.36, 120),
+		Position = Vector3.new(World.ROAD_WIDTH / 2 + 45.05, 0.18, z0),
 		Color = if shabby then Color3.fromRGB(62, 60, 56) else Color3.fromRGB(55, 55, 58),
 		Material = if shabby then Enum.Material.Cobblestone else Enum.Material.Asphalt,
 		Parent = stop,

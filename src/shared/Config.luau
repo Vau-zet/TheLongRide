@@ -159,6 +159,14 @@ Config.Needs = {
 	StartWater = 3,
 	SupplyPrice = 10, -- 1 Essen + 1 Wasser
 	UseRange = 40, -- Abstand zum Wohnmobil fuer Vorraete
+	CarryMax = 5, -- Inventar: hoechstens so viel Essen bzw. Wasser, Rest in die Schraenke
+}
+
+-- Stauraum im Wohnmobil (src/server/Systems/Storage.luau)
+Config.Storage = {
+	CabinetMax = 12, -- je Essen und Wasser in den Schraenken
+	RoofTires = 4, -- Ersatzreifen auf dem Dachtraeger
+	RoofCans = 3, -- Reservekanister auf dem Dachtraeger
 }
 
 -- Atmosphaere

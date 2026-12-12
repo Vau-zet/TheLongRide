@@ -13,6 +13,7 @@ local SLOTS = {
 	{ key = "F", icon = "🍎", attr = "Food" },
 	{ key = "G", icon = "💧", attr = "Water" },
 	{ key = "", icon = "", attr = "SpareTires" },
+	{ key = "", icon = "⛽", attr = "FuelCans" },
 	{ key = "C", icon = "📷", attr = "" },
 }
 

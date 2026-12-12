@@ -24,6 +24,28 @@ Getestet wurde nur der Start, nicht der Testplan unten:
 - Blender-Modelle sind noch nicht importiert (`Blender-Modell: false`).
 - **Nicht getestet:** Fahren, Einsteigen, Passagiere, Tanken, Türkamera, Mehrspieler.
 
+## Änderung 12.12.2026: Neue Bäume und Parkplatz-Kante (ungetestet in Studio)
+
+- 6 Baumarten neu in `tools/blender/build_trees.py`: Fichte und Tanne (Astetagen mit hängenden Nadelpolstern, dunkler Innenkegel gegen Durchsicht), Kiefer (kahler Stamm, Schirmkrone), Eiche (knorrige Äste, lockere Krone), Birke (Flecken, hängende Zweige), toter Baum (verzweigt, Rindenrisse). Namen gleich, `Regions.luau` unverändert.
+- Parkplatz von Rastplatz und Werkstatt liegt jetzt etwas tiefer als die Straße und beginnt an der Fahrbahnkante: kein Überlappen/Flimmern mehr.
+- `TREES_ONLY=Spruce,Fir` beim Blender-Aufruf baut nur diese Arten (schneller testen).
+
+## Änderung 12.12.2026: Wohnmobil-Feinschliff und Stauraum (ungetestet in Studio)
+
+- Außen: Alkoven so breit wie der Aufbau, Zierstreifen laufen über Motorhaube
+  und Heck weiter, senkrechte Blechfugen und aufgeklebte Rostflecken entfernt.
+- Innen: große Holzflächen jetzt ruhiges Laminat (Plastic statt streifigem
+  Roblox-Holz), Schranktüren bleiben Holz.
+- Kühlschrank entfernt, Küchen-Unterschrank läuft bis zur Trennwand.
+- Schränke (Küche rechts, Unterschrank links) öffnen per E, Türen schwenken auf.
+  Offen: R = Essen + Wasser einlagern, Q = herausnehmen.
+  Inventar fasst je 5 Essen/Wasser (`Config.Needs.CarryMax`), Schränke je 12
+  (`Config.Storage.CabinetMax`). Gekaufte Vorräte gehen bei vollem Inventar in den Schrank.
+- Dachträger: zeigt Ersatzreifen (max. 4) und Reservekanister (max. 3) als Ladung.
+  Gekaufte Kanister landen auf dem Dach, an der Leiter hinten: E halten = einfüllen.
+  Hotbar zeigt Kanister-Anzahl.
+- Neues Server-System `Storage.luau`. Blender-Vorschau geprüft, Spiel in Studio **nicht** getestet.
+
 ## Was es gibt (geschrieben, größtenteils ungetestet)
 
 - Projektstruktur mit je einem Server- und Client-Einstiegspunkt.
@@ -31,7 +53,7 @@ Getestet wurde nur der Start, nicht der Testplan unten:
   Herbstwald, Moor, Brandgebiet, Kiefernhöhen) mit eigenem Boden, eigenen
   Bäumen, Nebel und Farben. Neun Begegnungsorte, Straßensperre.
 - Begehbares Wohnmobil mit Fahrerkabine, Beifahrersitz, Sitzecke, Küche,
-  Kühlschrank, Schränken, Schlafbereich, Fenstern, Tür und Stufen.
+  Schränken (ohne Kühlschrank), Schlafbereich, Fenstern, Tür und Stufen.
 - Fahrsystem: Motor mit Drehmomentkurve, 4-Gang-Automatik, Rückwärtsgang,
   Bremsen, Handbremse (Q), Motorbremse, Ackermann-Lenkung, Stabilisator,
   Scheinwerfer schaltbar (L), Brems- und Rückfahrlicht, Gang/Drehzahl im HUD.
