@@ -930,7 +930,7 @@ local function buildGroundAndRoad()
 			part({
 				Name = "EdgeLine",
 				Size = Vector3.new(0.4, 0.04, len),
-				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 - 1), 0.45, cz),
+				Position = Vector3.new(s * (World.ROAD_WIDTH / 2 - 1), 0.54, cz),
 				Color = Color3.fromRGB(210, 210, 200),
 				Material = Enum.Material.SmoothPlastic,
 				CanCollide = false,
@@ -948,7 +948,7 @@ local function buildGroundAndRoad()
 		part({
 			Name = "LaneMark",
 			Size = Vector3.new(0.5, 0.04, 8),
-			Position = Vector3.new(0, 0.45, z),
+			Position = Vector3.new(0, 0.54, z),
 			Color = Color3.fromRGB(200, 190, 150),
 			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,
@@ -1162,7 +1162,8 @@ local function buildRoadWear()
 		part({
 			Name = name,
 			Size = size,
-			CFrame = cf,
+			-- Schichten mit Abstand, sonst flackert die Fahrbahn
+			CFrame = cf + Vector3.new(0, if name == "TireTrack" then 0.015 elseif name == "AsphaltField" then 0.04 else 0.07, 0),
 			Color = color,
 			Material = mat,
 			CanCollide = false,
@@ -1341,7 +1342,7 @@ local function buildStartArea()
 	local area = Instance.new("Folder")
 	area.Name = "StartArea"
 	area.Parent = root
-	keepClear(20, 70, -90, 60)
+	keepClear(20, 40, -58, 20)
 
 	part({
 		Name = "Gravel",

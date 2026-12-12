@@ -280,3 +280,6 @@ Klar getrennt, damit sich niemand in die Quere kommt:
 - 2026-12-12: Durchlaufen behoben (man kam unter dem Boden durch): unsichtbare Schuerze, Wohnmobil-Modell Persistent. Lauftest von 6 Seiten im Studio bestanden. Fahren mit Schuerze nicht getestet. Studio auf starke Grafikkarte gestellt, FPS danach noch nicht gemessen.
 
 - 2026-12-12: Lenken direkter, Start 15 Uhr, Pflanzen bis an den Strassenrand, Innenlicht/Bloom schwaecher, Scheinwerfer ohne Schatten. Spielstart ohne Fehler; Aussehen und Fahrgefuehl nicht vom Nutzer geprueft. "Auto verschwindet beim Start": nicht nachgestellt, Modell ist jetzt Persistent.
+
+- 2026-12-12: Lenkung nur bei A/D mit Geradeauslauf, Unfall-Trudeln begrenzt, Fahrbahnschichten getrennt, Gras am Start, neue Hotbar. Studio: Spielstart ohne Fehler, Hotbar und Gras geprueft; Lenken, Flackern, Unfall nicht gefahren.
+- Offen: Kamerabild am Armaturenbrett teilweise verdeckt (Vollbild mit C).

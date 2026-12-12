@@ -21,6 +21,7 @@ local Vehicle = {}
 local rv: RVBuilder.RVParts? = nil
 local connections: { RBXScriptConnection } = {}
 local lastPos: Vector3? = nil
+local lastCrash = 0
 local lastSpeed = 0
 local tireRng = Random.new()
 
@@ -208,7 +209,8 @@ local function drive(dt: number)
 
 	-- Unfall: abrupter Geschwindigkeitsverlust beschaedigt den Motor
 	local drop = math.abs(lastSpeed) - math.abs(speed)
-	if drop > Config.Engine.CrashMinSpeedDrop then
+	if drop > Config.Engine.CrashMinSpeedDrop and os.clock() - lastCrash > 2 then
+		lastCrash = os.clock()
 		local before = GameState.getEngine()
 		GameState.setEngine(before - drop * Config.Engine.CrashDamagePerStudPerSec)
 		Net.fireAll("Notify", string.format("Unfall! Motor bei %d %%.", math.floor(GameState.getEngine())))

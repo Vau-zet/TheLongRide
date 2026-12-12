@@ -106,7 +106,7 @@ Config.Tires = {
 	ChangeMaxSpeed = 2, -- Wechseln nur im Stand
 	DriveLossPerFlat = 0.2, -- weniger Antriebskraft pro Platten
 	RollingPerFlat = 2.0, -- mehr Rollwiderstand pro Platten
-	SteerPullPerFlat = 0.08, -- Wagen zieht zur Seite
+	SteerPullPerFlat = 0.03, -- Wagen zieht zur Seite
 }
 
 -- Grundbeduerfnisse (0..100 pro Spieler)

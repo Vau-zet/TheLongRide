@@ -15,6 +15,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 
@@ -272,7 +273,13 @@ local function step(dt: number)
 	local speed = ch.AssemblyLinearVelocity:Dot(ch.CFrame.LookVector)
 	state.speed = speed
 	local inThrottle = s.ThrottleFloat
+	-- Tastatur direkt lesen: nur solange A/D gedrueckt ist wird gelenkt
 	local inSteer = s.SteerFloat
+	if UserInputService.KeyboardEnabled and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+		local right = UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right)
+		local left = UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left)
+		inSteer = (if right then 1 else 0) - (if left then 1 else 0)
+	end
 
 	-- Kletterhilfe: haengt der Wagen mit Gas fest (Stein, Baumstamm, Bordstein),
 	-- wird die Front leicht angehoben und nach vorn geschoben
@@ -443,6 +450,16 @@ local function step(dt: number)
 		if w.steer then
 			w.steer.TargetAngle = (if w.left then leftAngle else rightAngle) * cfg.SteerSign
 		end
+	end
+
+	-- Ohne Lenkeingabe faehrt der Wagen geradeaus; Trudeln nach Unfaellen begrenzen
+	local spin = ch.AssemblyAngularVelocity
+	if spin.Magnitude > 2.5 then
+		spin = spin.Unit * 2.5
+		ch.AssemblyAngularVelocity = spin
+	end
+	if inSteer == 0 and math.abs(speed) > 3 then
+		ch.AssemblyAngularVelocity = Vector3.new(spin.X, spin.Y * math.max(1 - 6 * dt, 0), spin.Z)
 	end
 
 	-- Stabilisator: daempft Wanken und Nicken, solange das Fahrzeug aufrecht steht
