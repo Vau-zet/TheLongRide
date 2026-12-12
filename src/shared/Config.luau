@@ -91,7 +91,7 @@ Config.Passenger = {
 -- Motorschaden (0..100, gemeinsam)
 Config.Engine = {
 	WearPerStud = 0.002, -- normaler Verschleiss
-	CrashMinSpeedDrop = 20, -- Studs/s Geschwindigkeitsverlust in einem Frame = Unfall
+	CrashMinSpeedDrop = 30, -- Studs/s Geschwindigkeitsverlust in einem Frame = Unfall
 	CrashDamagePerStudPerSec = 1.2,
 	RepairPrice = 30,
 	RepairAmount = 60,

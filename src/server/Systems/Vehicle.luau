@@ -220,7 +220,7 @@ local function drive(dt: number)
 	if drop > Config.Engine.CrashMinSpeedDrop and os.clock() - lastCrash > 2 then
 		lastCrash = os.clock()
 		local before = GameState.getEngine()
-		GameState.setEngine(before - drop * Config.Engine.CrashDamagePerStudPerSec)
+		GameState.setEngine(before - (drop - Config.Engine.CrashMinSpeedDrop) * Config.Engine.CrashDamagePerStudPerSec)
 		Net.fireAll("Notify", string.format("Unfall! Motor bei %d %%.", math.floor(GameState.getEngine())))
 		if GameState.getFlatTires() < 4 and tireRng:NextNumber() < Config.Tires.CrashFlatChance then
 			GameState.setFlatTires(GameState.getFlatTires() + 1)

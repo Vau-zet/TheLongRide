@@ -207,8 +207,6 @@ local function unbindControls()
 	ContextActionService:UnbindAction("RVShiftDown")
 end
 
-local safeCFrame: CFrame? = nil
-
 local function attach(s: VehicleSeat)
 	lastFriction = -1
 	local rvModel = s.Parent
@@ -232,7 +230,6 @@ local function detach()
 		unbindControls()
 	end
 	seat = nil
-	safeCFrame = nil
 	chassis = nil
 	antiRoll = nil
 	table.clear(wheels)
@@ -272,24 +269,17 @@ local function assemblies(model: Instance): { BasePart }
 	return out
 end
 
--- Notbremse, falls die Physik ausrastet: zurueck an die letzte sichere Stelle
+-- Notbremse, falls die Physik ausrastet: Wagen anhalten (ohne Teleport)
 local function rescue(ch: BasePart): boolean
-	local model = ch.Parent :: Model
 	local v = ch.AssemblyLinearVelocity.Magnitude
-	local safe = safeCFrame
-	local broken = v ~= v or v > 180 or (safe ~= nil and ch.Position.Y < safe.Position.Y - 60)
-	if broken and safe then
-		model:PivotTo(safe + Vector3.new(0, 2, 0))
-		for _, p in assemblies(model) do
-			p.AssemblyLinearVelocity = Vector3.zero
-			p.AssemblyAngularVelocity = Vector3.zero
-		end
-		return true
+	if v == v and v <= 110 then
+		return false
 	end
-	if v < 120 and ch.CFrame.UpVector.Y > 0.9 then
-		safeCFrame = model:GetPivot()
+	for _, p in assemblies(ch.Parent :: Instance) do
+		p.AssemblyLinearVelocity = Vector3.zero
+		p.AssemblyAngularVelocity = Vector3.zero
 	end
-	return false
+	return true
 end
 
 local function step(dt: number)
@@ -322,6 +312,8 @@ local function step(dt: number)
 		local left = UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left)
 		inSteer = (if right then 1 else 0) - (if left then 1 else 0)
 	end
+
+	inSteer = (s:GetAttribute("TestSteer") :: number?) or inSteer
 
 	-- Gangwahl: im Stand S halten = Rueckwaertsgang, W = vorwaerts
 	if state.manual then
