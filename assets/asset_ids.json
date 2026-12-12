@@ -1,0 +1,527 @@
+{
+ "Bale": {
+  "group": "Props",
+  "id": 120446209114118,
+  "sha1": "a42f83adfa4670597219dc40237d837ae5eddb61"
+ },
+ "Barn": {
+  "group": "Props",
+  "id": 124804120343490,
+  "sha1": "e5dd405951496a54d71a60fd18b1e8e066313b09"
+ },
+ "Beech_A": {
+  "group": "Trees",
+  "id": 88721058255181,
+  "sha1": "4ac1c8f8725bc1af52ddbda4e4e890a992874708"
+ },
+ "Beech_B": {
+  "group": "Trees",
+  "id": 116627191069397,
+  "sha1": "908fad61fee0b565fae0557b65e6eaa111ee5e1d"
+ },
+ "Beech_C": {
+  "group": "Trees",
+  "id": 138876347057989,
+  "sha1": "3638d9707f51936963bee9bb35307fbc99ee93d0"
+ },
+ "Billboard": {
+  "group": "Props",
+  "id": 96257604487065,
+  "sha1": "9000d8b4815738772a05c58ad65837351ae22fb9"
+ },
+ "Birch_A": {
+  "group": "Trees",
+  "id": 137662749969316,
+  "sha1": "529c2ab9bc8128474ed5b32247b2be70c4ccf702"
+ },
+ "Birch_B": {
+  "group": "Trees",
+  "id": 88446131911602,
+  "sha1": "87fa4dd8656914b95e6d83aba68daeffee524bb7"
+ },
+ "Birch_C": {
+  "group": "Trees",
+  "id": 133220300848208,
+  "sha1": "75c3ba84c4e7cc0bb987f201f51c4db7c050c9ec"
+ },
+ "Boat": {
+  "group": "Props",
+  "id": 81835144827107,
+  "sha1": "db7f8c574a50f7e8bf38a83aa062244702c130d1"
+ },
+ "Bones_A": {
+  "group": "Trees",
+  "id": 107380882633986,
+  "sha1": "baf30a09fe832e5cc5e6ea225be239fda7137a98"
+ },
+ "Bones_B": {
+  "group": "Trees",
+  "id": 78980129756752,
+  "sha1": "257d6c2998e7d540115f9f800c6559ecf5387fda"
+ },
+ "Bridge": {
+  "group": "Props",
+  "id": 125600621389188,
+  "sha1": "a1fb3ec1545675796419041949e15ce4d60fce58"
+ },
+ "Bridge_Brick": {
+  "group": "Props",
+  "id": 115344900311276,
+  "sha1": "45682b356e83f3d395431f7d1779dd004214eb06"
+ },
+ "Bridge_Stone": {
+  "group": "Props",
+  "id": 132655540672405,
+  "sha1": "9476ac8907ca0950abc5e811576418a257a812a2"
+ },
+ "Bridge_Truss": {
+  "group": "Props",
+  "id": 105694718763531,
+  "sha1": "1fb63d6a676afa3e89b2f9b6e9dcf8cbdfeeae25"
+ },
+ "Bridge_Wood": {
+  "group": "Props",
+  "id": 107575228403881,
+  "sha1": "5b4d92a83657f89b25c55675bca524483f8ccd5e"
+ },
+ "Burnt_A": {
+  "group": "Trees",
+  "id": 82623668382769,
+  "sha1": "e32004a3cf97fb4ca9a21f7c6584623bbb89d9ce"
+ },
+ "Burnt_B": {
+  "group": "Trees",
+  "id": 128252368871605,
+  "sha1": "5f7cb9f660e5096d41ce0f5f94661d8e76fb4a1c"
+ },
+ "Burnt_C": {
+  "group": "Trees",
+  "id": 105199748994086,
+  "sha1": "af7ba362edbc7e153605b913ea84912c3a916cce"
+ },
+ "BusStop": {
+  "group": "Props",
+  "id": 84566733960404,
+  "sha1": "3e60f0cc5fe4a04495b9894a5afd97723c9d9198"
+ },
+ "Bush_A": {
+  "group": "Trees",
+  "id": 139575796285568,
+  "sha1": "b9a031851673bf5e9fe3cf173ce2151a6f1d79cf"
+ },
+ "Bush_B": {
+  "group": "Trees",
+  "id": 116029629451439,
+  "sha1": "1bee396ad8f073af84d90ae778c6aae67c6fdfa5"
+ },
+ "Bush_C": {
+  "group": "Trees",
+  "id": 115414474459687,
+  "sha1": "eb45099910989b20eeffb0d41a9b6e1302c501cb"
+ },
+ "Camp": {
+  "group": "Props",
+  "id": 120247661668152,
+  "sha1": "58c18701c613a6cd43568f5efde2417f4f0ee493"
+ },
+ "Canister": {
+  "group": "Props",
+  "id": 78130043463677,
+  "sha1": "14ff909571b1ee2d23fd9ed7626479252dab2554"
+ },
+ "Church": {
+  "group": "Props",
+  "id": 77469990289467,
+  "sha1": "b7977d133f8add4eec098ce6535861c07549bfa1"
+ },
+ "Corn_A": {
+  "group": "Trees",
+  "id": 136385300955531,
+  "sha1": "c0d65e965e1d19814b21bf3463af0c967716e17a"
+ },
+ "Corn_B": {
+  "group": "Trees",
+  "id": 124780485568322,
+  "sha1": "80011fb13dc2f516035cdb28cf0d5887684f7e61"
+ },
+ "Corn_C": {
+  "group": "Trees",
+  "id": 128616307603585,
+  "sha1": "ee327134cff1b748a25054ab28f644fdd0e4e065"
+ },
+ "Corn_D": {
+  "group": "Trees",
+  "id": 86735012090681,
+  "sha1": "ea18efa0e17349cd25af2603f61d166f20797025"
+ },
+ "Cypress_A": {
+  "group": "Trees",
+  "id": 76683795519420,
+  "sha1": "b88308e78f09da5b50d015ea06ff5b4a484df13f"
+ },
+ "Cypress_B": {
+  "group": "Trees",
+  "id": 91444439156460,
+  "sha1": "154ef5ba14b53d549e2322846ff9d2a3ec1fb3c1"
+ },
+ "Cypress_C": {
+  "group": "Trees",
+  "id": 82041021113173,
+  "sha1": "6be48507d896fed145a90e9f0635faa0f1409579"
+ },
+ "Dead_A": {
+  "group": "Trees",
+  "id": 103184837051409,
+  "sha1": "a7472c418e216181af4e74f032abc07c34bc8b7e"
+ },
+ "Dead_B": {
+  "group": "Trees",
+  "id": 119260646709790,
+  "sha1": "8a5ed71f6691cd1cc35c54969bab458270e582b2"
+ },
+ "Fence": {
+  "group": "Props",
+  "id": 110440190328375,
+  "sha1": "4186504245b3e0d6340438b33374926e84401948"
+ },
+ "Fern_A": {
+  "group": "Trees",
+  "id": 121168292749037,
+  "sha1": "88556b2b97d7f13e94c3ab0716ca8327c008b05a"
+ },
+ "Fern_B": {
+  "group": "Trees",
+  "id": 73252765549764,
+  "sha1": "cbe0e7be8122e65b288efc8ab758354815ab8c9d"
+ },
+ "Fern_C": {
+  "group": "Trees",
+  "id": 99498409009619,
+  "sha1": "cf8fd57304fc071701afd40a9f15a659ff04003d"
+ },
+ "Fir_A": {
+  "group": "Trees",
+  "id": 133963878221097,
+  "sha1": "8b73e5a5264e1f013591c8ae6a77060458a7bc1d"
+ },
+ "Fir_B": {
+  "group": "Trees",
+  "id": 89075362502802,
+  "sha1": "d08846781ae0048f4a2f84a90d2228f9baf57eb7"
+ },
+ "Fir_C": {
+  "group": "Trees",
+  "id": 83041029770954,
+  "sha1": "90f4578125b860e5727a39a2a747a94e8a4ab09b"
+ },
+ "Flowers_A": {
+  "group": "Trees",
+  "id": 117259397997786,
+  "sha1": "774179e0fe25182e6412154d7fae2bc48f9001b1"
+ },
+ "Flowers_B": {
+  "group": "Trees",
+  "id": 85392045586592,
+  "sha1": "16bbaa4724e95fedf62b363e4fce97e0317a0062"
+ },
+ "Flowers_C": {
+  "group": "Trees",
+  "id": 133777509372325,
+  "sha1": "64ebc88aca5fe37a44d174ff00479205a7b870d6"
+ },
+ "GasPump": {
+  "group": "Props",
+  "id": 81009121630584,
+  "sha1": "954ff96b87fd8ba0567dd98b7586870cbf3069af"
+ },
+ "Gnarled_A": {
+  "group": "Trees",
+  "id": 77274996710256,
+  "sha1": "144a0347dbc44a17fae8600e36db758922c5cd96"
+ },
+ "Gnarled_B": {
+  "group": "Trees",
+  "id": 105074687284443,
+  "sha1": "09bac18886ce8d166a98e7a05b27253b1675ef51"
+ },
+ "Gnarled_C": {
+  "group": "Trees",
+  "id": 74319037514411,
+  "sha1": "9799faf7dbb67813156dfaee6ce481be6063b1e4"
+ },
+ "Gnarled_D": {
+  "group": "Trees",
+  "id": 116377492759254,
+  "sha1": "13a8da5ce118b3930e2ed84c9e456d0b03b7734d"
+ },
+ "Grass_A": {
+  "group": "Trees",
+  "id": 71223586819242,
+  "sha1": "670dfc70933e450a614b31c9ef13c0a55c2d1f93"
+ },
+ "Grass_B": {
+  "group": "Trees",
+  "id": 130870616455703,
+  "sha1": "a8535d20b7517a184e7e1e9013c901cf0da2c4e3"
+ },
+ "Grass_C": {
+  "group": "Trees",
+  "id": 115271620220916,
+  "sha1": "091a733c8203d0c4ad4c1bb681dd935b1cce27c9"
+ },
+ "Grass_D": {
+  "group": "Trees",
+  "id": 131253231317347,
+  "sha1": "92ec9c5dc3b07c744dff8d4712f4b1b86409c14a"
+ },
+ "House_A": {
+  "group": "Props",
+  "id": 98960576341571,
+  "sha1": "fe9c01da9fd88d753d215e91aba00b45a2fb4e70"
+ },
+ "House_B": {
+  "group": "Props",
+  "id": 79331011071146,
+  "sha1": "9f5c3fc58eef8f75a4995101261b4d2115c2e13d"
+ },
+ "House_Ruin": {
+  "group": "Props",
+  "id": 137931279772372,
+  "sha1": "d4ac13034f8a5b9bee700d2f0641693dc9447c26"
+ },
+ "HuntingStand": {
+  "group": "Props",
+  "id": 80162453168138,
+  "sha1": "86307238637d5ed9e6917bcd437cfc6b7e56b2d4"
+ },
+ "Larch_A": {
+  "group": "Trees",
+  "id": 82933115373164,
+  "sha1": "152c6f2978f86f28cfaff0c58375889d36d1f840"
+ },
+ "Larch_B": {
+  "group": "Trees",
+  "id": 105069629117503,
+  "sha1": "e636848af96006a4502649bd52790977de58c60a"
+ },
+ "Log_A": {
+  "group": "Trees",
+  "id": 78471002945196,
+  "sha1": "d4c98d6bf57c7584b011076ea959c981e255a782"
+ },
+ "Log_B": {
+  "group": "Trees",
+  "id": 124001025814620,
+  "sha1": "4f82c4aa569a055d0e7242e074f9548b498ec899"
+ },
+ "Mailbox": {
+  "group": "Props",
+  "id": 109954448287977,
+  "sha1": "bde328a66ba44785f82283282ee5670ad1917a6d"
+ },
+ "Maple_A": {
+  "group": "Trees",
+  "id": 79780404414809,
+  "sha1": "e9c411f3e17d1f162863739166f2aaae26835e69"
+ },
+ "Maple_B": {
+  "group": "Trees",
+  "id": 107838445665654,
+  "sha1": "009551834aebf9935f2aced69e9f060adbfc2b3f"
+ },
+ "Oak_A": {
+  "group": "Trees",
+  "id": 103378977809822,
+  "sha1": "98aa1a5c0c4aa279580d7006744badf7cba1bdc9"
+ },
+ "Oak_B": {
+  "group": "Trees",
+  "id": 90214151437392,
+  "sha1": "9c8170200f6a9ac936984204991683f27434df01"
+ },
+ "PhoneBooth": {
+  "group": "Props",
+  "id": 111606525513764,
+  "sha1": "8565a141866f436769e7f4951c1cef6449373a8e"
+ },
+ "Pine_A": {
+  "group": "Trees",
+  "id": 139775370967092,
+  "sha1": "9498d19e49d3d17948996c9597e8f08066932126"
+ },
+ "Pine_B": {
+  "group": "Trees",
+  "id": 75046608270100,
+  "sha1": "d770c0bf815f466b170dcb950b8866482cc4393e"
+ },
+ "Pine_C": {
+  "group": "Trees",
+  "id": 110609039553693,
+  "sha1": "f7222b79bf45eee918485c5e820fb21c226e2b62"
+ },
+ "Poplar_A": {
+  "group": "Trees",
+  "id": 114829655162329,
+  "sha1": "de0da3a0b84817234ff8579bf5e07f0c42f1fe57"
+ },
+ "Poplar_B": {
+  "group": "Trees",
+  "id": 83342198093907,
+  "sha1": "4765312ea250ce25f0a96c157906bbc411abe042"
+ },
+ "PowerPole": {
+  "group": "Props",
+  "id": 94088593189619,
+  "sha1": "1efc2b6966d8c373050963303a3236267cceac54"
+ },
+ "Pursuer": {
+  "group": "Props",
+  "id": 86696459582827,
+  "sha1": "fbc9c9a048d8f40e92952ce643d248a39d862435"
+ },
+ "RV": {
+  "group": "",
+  "id": 84824370318177,
+  "sha1": "d24e0f2b3ead92c6b6702bc88729800bbab20bac"
+ },
+ "Rock_A": {
+  "group": "Trees",
+  "id": 133800419654465,
+  "sha1": "5d06b71ff00aef7d3e09cae3390b152751e4bd78"
+ },
+ "Rock_B": {
+  "group": "Trees",
+  "id": 86088139135375,
+  "sha1": "787cc88d7def90b178ea58d2e322751e27fb857c"
+ },
+ "Rock_C": {
+  "group": "Trees",
+  "id": 82287379088967,
+  "sha1": "b6f0afed6daee9cffdabb38a5ba58dc948f5b922"
+ },
+ "Sapling_A": {
+  "group": "Trees",
+  "id": 132960517015263,
+  "sha1": "7621266ca41db781c6b4e6acafa06715b28a7f9b"
+ },
+ "Sapling_B": {
+  "group": "Trees",
+  "id": 81175853187954,
+  "sha1": "e5c2a4b72e0c3bdf43391d5dc326ea38afdc0f0a"
+ },
+ "Sapling_C": {
+  "group": "Trees",
+  "id": 94444657096996,
+  "sha1": "4904936fdec1582aaefd3e961ee0755253c80064"
+ },
+ "Scarecrow_A": {
+  "group": "Trees",
+  "id": 88224935705819,
+  "sha1": "badea6fa6e5f48302778cf4cd93b4a1e4cf11cca"
+ },
+ "Scarecrow_B": {
+  "group": "Trees",
+  "id": 100576775422615,
+  "sha1": "3ed6e85ac576f29f2d6e50148d9081d9efc43d30"
+ },
+ "Sedan": {
+  "group": "Props",
+  "id": 132309926938679,
+  "sha1": "f3e52d7d82d54f0ffc512a66366c70bd6c98fbda"
+ },
+ "Silo": {
+  "group": "Props",
+  "id": 112914109799966,
+  "sha1": "11f31528fba03a0e15a377e5ade0447f7d482b54"
+ },
+ "Spruce_A": {
+  "group": "Trees",
+  "id": 96874511333107,
+  "sha1": "7c07b8ea901caef07a2a1345bb4167e88a32a832"
+ },
+ "Spruce_B": {
+  "group": "Trees",
+  "id": 139262265690913,
+  "sha1": "db589ff86dad7c7bbf4d6dd0f92cba84f44dcb5a"
+ },
+ "Spruce_C": {
+  "group": "Trees",
+  "id": 80941436107649,
+  "sha1": "5cf9f7f275d9d6dc1640201832ce8922cab04cc6"
+ },
+ "Stump_A": {
+  "group": "Trees",
+  "id": 109123070298927,
+  "sha1": "46ad88993d8dea51b4d67104c4db503988a98659"
+ },
+ "Stump_B": {
+  "group": "Trees",
+  "id": 138603513327244,
+  "sha1": "5f2caf3a9df2e7d56c500f3394e678d07b715778"
+ },
+ "Swamp_A": {
+  "group": "Trees",
+  "id": 129207970380469,
+  "sha1": "b8260d314a596ffa92e5b902331d339db26eefdc"
+ },
+ "Swamp_B": {
+  "group": "Trees",
+  "id": 82773809529322,
+  "sha1": "0630873cd938080d6889aa20cd966a13094e9847"
+ },
+ "Swamp_C": {
+  "group": "Trees",
+  "id": 108925238062733,
+  "sha1": "0b82795d2620d4a8e82c7301021bc6248b4929a5"
+ },
+ "Tractor": {
+  "group": "Props",
+  "id": 105357739696524,
+  "sha1": "cdfb56f9a23a642310ce374658c66ae7419059c4"
+ },
+ "Trailer": {
+  "group": "Props",
+  "id": 71806933161498,
+  "sha1": "ff0dd7e6f5b9cc01958b8e5bc1aedd04aba5f4e0"
+ },
+ "WaterTower": {
+  "group": "Props",
+  "id": 117844307620203,
+  "sha1": "cf8f92ae495fa8542c3a87670b481ae36f0fd19d"
+ },
+ "Wheat_A": {
+  "group": "Trees",
+  "id": 120696010966645,
+  "sha1": "41285f2eb1e0ecd634ee30dcd1092bcf286bf3a0"
+ },
+ "Wheat_B": {
+  "group": "Trees",
+  "id": 92092213515821,
+  "sha1": "a3abf66b9bc57e57290ac27f604791aa0e0c0d04"
+ },
+ "Wheat_C": {
+  "group": "Trees",
+  "id": 122389301615782,
+  "sha1": "811a48730067ee1ff3303246f0419c8ed2883ce1"
+ },
+ "Willow_A": {
+  "group": "Trees",
+  "id": 106318526588245,
+  "sha1": "09e9ca985846eaebd582a518a0228929c65a7d4b"
+ },
+ "Willow_B": {
+  "group": "Trees",
+  "id": 109884828821330,
+  "sha1": "4c1dfd76a54d356de1c64109444bd6eea9a13363"
+ },
+ "Workshop": {
+  "group": "Props",
+  "id": 106698719294407,
+  "sha1": "10f46ce7e3d3aec490ecbb4d0bd2aed64cbd36f1"
+ },
+ "Wreck": {
+  "group": "Props",
+  "id": 118265457612088,
+  "sha1": "37990fa6ee5a0fe739a70514b663ed9686bc0db3"
+ }
+}
