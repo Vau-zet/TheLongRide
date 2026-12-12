@@ -327,3 +327,4 @@ Aufteilung: Nils macht Wohnmobil, Strecke, Bäume und Map. Valentin macht Passag
 - Game Over zeigt Anomalie-Statistik; Grund z. B. „Anomalie mitgenommen: Mara war ein Doppelgaenger.“
 - `Vehicle.setHeadlights(on)` neu (für das Irrlicht). Fehler in `GameOver.luau` behoben (T-36).
 - **Nicht in Studio getestet.** Nur Klammern/`end`-Paare per Skript geprüft. Testliste: BUGS_AND_TASKS T-35.
+- 13.12.2026: Branch `claude/anomalien` auf Nils' neuesten Stand gebracht (Halt-Szene am Fenster, Stauraum, Hotbar). Anomalien passen dazu: Zehrer nimmt erst aus den Schraenken (StoredFood/StoredWater), Perk "Essen" nutzt `Storage.addSupply`, am Fenster (AtWindow) drehen sich Figuren nicht mehr, zucken aber weiter. "Kein Schatten" wird nur tagsueber gewuerfelt, weil Scheinwerfer und Lampen keine Schatten werfen. Weiter ungetestet.
