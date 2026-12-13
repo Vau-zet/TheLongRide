@@ -20,13 +20,56 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Characters = {}
 
-export type Tell = "NoArm" | "NoHead" | "HeadBackwards" | "Eyes" | "Silhouette" | "Stranger" | "Grin" | "LongArms" | "Floating"
+-- Kamera-Merkmale ("Tells"). Nur das Doppel auf der Tuerkamera sieht so aus.
+--   Eyes        rote, leuchtende Augen
+--   BlackEyes   komplett schwarze Augen, kein Weiss
+--   BloodTears  rote Spuren unter den Augen
+--   Grin        zu breites Grinsen
+--   Faceless    kein Gesicht
+--   NoArm       ein Arm fehlt
+--   NoHead      kein Kopf
+--   HeadBackwards Kopf um 180 Grad verdreht
+--   Turned      ganze Figur steht mit dem Ruecken zur Kamera
+--   Tall        Hals und Arme zu lang, Kopf sitzt viel zu hoch
+--   LongArms    Arme reichen bis zu den Knien
+--   Floating    schwebt ueber dem Boden
+--   Silhouette  schwarzer Schatten mit weissen Augen
+--   Stranger    ein ganz anderer Mensch
+--   Jitter      zittert im Bild wie ein Stoersignal (Client, DoorCam)
+--   TwitchHead  Kopf zuckt auf dem Bildschirm staendig (Client, DoorCam)
+export type Tell =
+	"NoArm"
+	| "NoHead"
+	| "HeadBackwards"
+	| "Eyes"
+	| "BlackEyes"
+	| "BloodTears"
+	| "Silhouette"
+	| "Stranger"
+	| "Grin"
+	| "Faceless"
+	| "LongArms"
+	| "Floating"
+	| "Turned"
+	| "Tall"
+	| "Jitter"
+	| "TwitchHead"
 
 export type LookOptions = {
 	pale: number?, -- Wahrscheinlichkeit fuer auffaellig blasse Haut
 	backpack: number?, -- Wahrscheinlichkeit fuer einen Rucksack
 	hats: { string }?, -- Auswahl aus "Beanie", "Cap", "None"
 	shirts: { Color3 }?, -- feste Auswahl, sonst zufaellig
+	-- Feste Merkmale einer Figur (Passagiere: Mensch und Anomalie sehen gleich aus)
+	skin: number?, -- 1..5 (hell bis dunkel)
+	pants: number?, -- 1..5
+	longSleeves: boolean?,
+	hatColor: Color3?,
+	glasses: boolean?,
+	scarf: Color3?,
+	beard: Color3?,
+	hair: Color3?, -- Haarschopf (nur ohne Muetze sichtbar)
+	height: number?, -- 0.85..1.15
 }
 
 local SKIN = {
@@ -125,7 +168,7 @@ end
 function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	local o: LookOptions = opts or {}
 	local desc = Instance.new("HumanoidDescription")
-	desc.HeightScale = rng:NextNumber(0.92, 1.06)
+	desc.HeightScale = o.height or rng:NextNumber(0.92, 1.06)
 	desc.WidthScale = rng:NextNumber(0.85, 1.05)
 	desc.DepthScale = desc.WidthScale
 	desc.HeadScale = rng:NextNumber(0.95, 1.03)
@@ -133,13 +176,21 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	desc:Destroy()
 	model.Name = "NPC_" .. name
 
-	local skin = if rng:NextNumber() < (o.pale or 0) then PALE else pick(rng, SKIN)
-	local shirt = if o.shirts then pick(rng, o.shirts) else randomShirt(rng)
-	local pants = pick(rng, PANTS)
-	paint(model, skin, shirt, pants, rng:NextNumber() < 0.6)
+	-- Zufallszahlen immer in derselben Reihenfolge ziehen, damit eine Figur mit
+	-- gleichem Startwert (Random.new(seed)) jedes Mal gleich aussieht.
+	local paleRoll = rng:NextNumber()
+	local skinRoll = pick(rng, SKIN)
+	local shirtRoll = if o.shirts then pick(rng, o.shirts) else randomShirt(rng)
+	local pantsRoll = pick(rng, PANTS)
+	local sleeveRoll = rng:NextNumber() < 0.6
+	local skin = if paleRoll < (o.pale or 0) then PALE elseif o.skin then SKIN[math.clamp(o.skin, 1, #SKIN)] else skinRoll
+	local shirt = shirtRoll
+	local pants = if o.pants then PANTS[math.clamp(o.pants, 1, #PANTS)] else pantsRoll
+	local longSleeves = if o.longSleeves ~= nil then o.longSleeves else sleeveRoll
+	paint(model, skin, shirt, pants, longSleeves)
 
 	local hat = pick(rng, o.hats or { "None", "None", "Beanie", "Cap" })
-	local hatColor = randomShirt(rng)
+	local hatColor = o.hatColor or randomShirt(rng)
 	if hat == "Beanie" or hat == "Cap" then
 		addon(model, "Head", "Hat", Vector3.new(0.5, 1.28, 1.28), CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)), {
 			Shape = Enum.PartType.Cylinder,
@@ -158,6 +209,25 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 		})
 	end
 
+	if o.hair and hat == "None" then
+		addon(model, "Head", "Hair", Vector3.new(1.25, 0.45, 1.25), CFrame.new(0, 0.5, 0.05), { Color = o.hair })
+	end
+	if o.glasses then
+		for i, x in { -0.22, 0.22 } do
+			addon(model, "Head", if i == 1 then "GlassesL" else "GlassesR", Vector3.new(0.3, 0.2, 0.05), CFrame.new(x, 0.1, -0.6), {
+				Color = Color3.fromRGB(20, 20, 22),
+				Transparency = 0.3,
+				Material = Enum.Material.Glass,
+			})
+		end
+	end
+	if o.beard then
+		addon(model, "Head", "Beard", Vector3.new(0.9, 0.45, 0.25), CFrame.new(0, -0.42, -0.5), { Color = o.beard })
+	end
+	if o.scarf then
+		addon(model, "UpperTorso", "Scarf", Vector3.new(1.3, 0.35, 1.1), CFrame.new(0, 0.95, -0.05), { Color = o.scarf })
+	end
+
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.DisplayName = name
 	hum.NameDisplayDistance = 30
@@ -167,6 +237,21 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	model:SetAttribute("Pants", pants)
 	return model
 end
+
+-- Hautfarbe nachtraeglich aendern (z. B. Merkmal "blass")
+function Characters.setSkin(model: Model, skin: Color3)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local layer = LAYER[d.Name]
+			if layer == "Skin" or (layer == "Sleeve" and d.Color == model:GetAttribute("Skin")) then
+				d.Color = skin
+			end
+		end
+	end
+	model:SetAttribute("Skin", skin)
+end
+
+Characters.PALE = PALE
 
 -- Kamera-Doppel -----------------------------------------------------------------
 
@@ -226,10 +311,10 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 		local side = if rng:NextNumber() < 0.5 then "Left" else "Right"
 		destroyNamed(double, { side .. "UpperArm", side .. "LowerArm", side .. "Hand" })
 	elseif tell == "NoHead" then
-		destroyNamed(double, { "Head", "Hat", "HatBrim" })
+		destroyNamed(double, { "Head", "Hat", "HatBrim", "Hair", "GlassesL", "GlassesR", "Beard" })
 	elseif tell == "HeadBackwards" then
 		local head = real:FindFirstChild("Head", true) :: BasePart?
-		for _, n in { "Head", "Hat", "HatBrim" } do
+		for _, n in { "Head", "Hat", "HatBrim", "Hair", "GlassesL", "GlassesR", "Beard" } do
 			local p = double:FindFirstChild(n, true) :: BasePart?
 			local src = real:FindFirstChild(n, true) :: BasePart?
 			if p and src and head then
@@ -259,7 +344,7 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 		local shirt = randomShirt(rng)
 		local pants = PANTS[rng:NextInteger(1, #PANTS)]
 		paint(double, skin, shirt, pants, true)
-		for _, n in { "Hat", "HatBrim", "Backpack", "Bedroll" } do
+		for _, n in { "Hat", "HatBrim", "Backpack", "Bedroll", "Hair", "GlassesL", "GlassesR", "Beard", "Scarf" } do
 			destroyNamed(double, { n })
 		end
 	elseif tell == "Grin" then
@@ -286,11 +371,75 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 				follow(d, d.Name, CFrame.new(0, 1.8, 0))
 			end
 		end
+	elseif tell == "BlackEyes" then
+		removeFace(double)
+		for _, x in { -0.2, 0.2 } do
+			headExtra(double, "Eye" .. x, Vector3.new(0.24, 0.2, 0.05), CFrame.new(x, 0.1, -0.6), Color3.new(0, 0, 0), false)
+		end
+		headExtra(double, "Mouth", Vector3.new(0.35, 0.06, 0.05), CFrame.new(0, -0.25, -0.6), Color3.fromRGB(20, 10, 10), false)
+	elseif tell == "BloodTears" then
+		for _, x in { -0.2, 0.2 } do
+			headExtra(double, "Tear" .. x, Vector3.new(0.06, 0.45, 0.05), CFrame.new(x, -0.15, -0.61), Color3.fromRGB(120, 0, 0), false)
+			headExtra(double, "Eye" .. x, Vector3.new(0.16, 0.1, 0.05), CFrame.new(x, 0.1, -0.6), Color3.fromRGB(150, 0, 0), true)
+		end
+	elseif tell == "Faceless" then
+		removeFace(double)
+		destroyNamed(double, { "GlassesL", "GlassesR", "Beard" })
+	elseif tell == "Turned" then
+		-- jedes Teil um die Hueftachse der echten Figur gedreht
+		local root = real:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			for _, d in double:GetDescendants() do
+				if d:IsA("BasePart") then
+					local src = real:FindFirstChild(d.Name, true) :: BasePart?
+					if src then
+						follow(d, "HumanoidRootPart", CFrame.Angles(0, math.pi, 0) * root.CFrame:ToObjectSpace(src.CFrame))
+					end
+				end
+			end
+		end
+	elseif tell == "Tall" then
+		local up = CFrame.new(0, 1.6, 0)
+		for _, d in double:GetDescendants() do
+			if d:IsA("BasePart") then
+				local n = d.Name
+				local onHead = n == "Head" or n == "Hat" or n == "HatBrim" or n == "Hair" or n == "GlassesL" or n == "GlassesR" or n == "Beard"
+				if onHead then
+					follow(d, n, up)
+				elseif string.find(n, "Arm") or string.find(n, "Hand") then
+					follow(d, n, CFrame.new(0, -0.8, 0))
+				end
+			end
+		end
+		-- Hals als duenner Stab
+		local neck = Instance.new("Part")
+		neck.Name = "LongNeck"
+		neck.Size = Vector3.new(0.35, 1.7, 0.35)
+		neck.Anchored = true
+		neck.CanCollide = false
+		neck.Color = real:GetAttribute("Skin") or Color3.new(0.8, 0.7, 0.6)
+		follow(neck, "Head", CFrame.new(0, 0.6, 0))
+		neck.Parent = double
+	elseif tell == "Jitter" or tell == "TwitchHead" then
+		-- Das Zittern rechnet die Tuerkamera (Client) aus diesen Attributen
+		for _, d in double:GetDescendants() do
+			if d:IsA("BasePart") then
+				local n = d.Name
+				local onHead = n == "Head" or n == "Hat" or n == "HatBrim" or n == "Hair" or n == "GlassesL" or n == "GlassesR" or n == "Beard"
+				if tell == "Jitter" then
+					d:SetAttribute("Jitter", 0.35)
+				elseif onHead then
+					d:SetAttribute("TwitchHead", true)
+				end
+			end
+		end
+		double:SetAttribute("Glitch", tell)
 	end
 end
 
--- Legt das Doppel an. tell = nil: genaue Kopie (Mensch).
-function Characters.attachDouble(model: Model, tell: Tell?, rng: Random)
+-- Legt das Doppel an. tell = nil: genaue Kopie (Mensch). Statt eines einzelnen
+-- Merkmals darf auch eine Liste kommen (mehrere Merkmale auf einmal).
+function Characters.attachDouble(model: Model, tell: (Tell | { Tell })?, rng: Random)
 	nextCamId += 1
 	local id = "C" .. nextCamId
 	local double = model:Clone()
@@ -304,8 +453,12 @@ function Characters.attachDouble(model: Model, tell: Tell?, rng: Random)
 			d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		end
 	end
-	if tell then
-		applyTell(double, model, tell, rng)
+	if typeof(tell) == "table" then
+		for _, t in tell :: { Tell } do
+			applyTell(double, model, t, rng)
+		end
+	elseif tell then
+		applyTell(double, model, tell :: Tell, rng)
 	end
 	double.Name = id
 	double.Parent = getFolder()

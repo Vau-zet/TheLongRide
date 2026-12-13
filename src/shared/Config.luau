@@ -88,6 +88,42 @@ Config.Passenger = {
 	CanisterLiters = 20,
 }
 
+-- Anomalien: Wesen, die wie Passagiere aussehen (Merkmale und Gestalten,
+-- siehe docs/ANOMALIES.md, server/Anomalies/*)
+Config.Anomaly = {
+	NightWeightBonus = 1.6, -- nachts ist Chance so viel hoeher
+	SecondSoftChance = 0.45, -- Chance auf ein drittes Merkmal (zwei weiche statt einem)
+	AnomalyAmbiguousChance = 0.25, -- Anomalie bekommt zusaetzlich eine harmlose Eigenart
+	HumanQuirkChance = 0.35, -- Mensch bekommt eine harmlose Eigenart (falsche Faehrte)
+	ReturnChance = 0.75, -- abgelehnter Wiedergaenger steht an einem spaeteren Haltepunkt
+	FlickerRadius = 45,
+	-- Zehrer
+	ZehrerDrain = 1.0, -- zusaetzlicher Hunger/Durst (1 = doppelt so schnell)
+	ZehrerSupplyInterval = 35, -- Sekunden: so oft verschwindet ein Vorrat
+	-- Schlaefer
+	SleeperRestTime = 4, -- Sekunden Ausruhen, bis er zuschlaegt
+	SleeperEnergyDrain = 6, -- zusaetzliche Muedigkeit pro Minute im Wohnmobil
+	-- Klette
+	LeechReturnDelay = 10, -- Sekunden, bis sie nach dem Rauswurf wieder dasitzt
+	LeechSafeRadius = 120, -- so nah an einer Tankstelle kann man sie loswerden
+	LeechMoneyInterval = 30,
+	LeechMoney = 5,
+	-- Irrlicht
+	WispInterval = 30,
+	WispFuel = 8, -- Liter
+	WispDistance = 250, -- Studs, die die Strecke zurueckspringt
+	-- Saboteur
+	SaboteurInterval = 35,
+	SaboteurEngine = 12, -- Prozent Motorschaden je Sabotage
+	-- Blutsauger
+	BloodInterval = 25,
+	BloodDamage = 12,
+	-- Fluesterer
+	WhisperInterval = 30,
+	-- Wie oft eine Anomalie statt des Menschen am Strassenrand steht (je Figur)
+	Chance = 0.3,
+}
+
 -- Motorschaden (0..100, gemeinsam)
 Config.Engine = {
 	WearPerStud = 0.002, -- normaler Verschleiss
