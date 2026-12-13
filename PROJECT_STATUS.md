@@ -9,6 +9,14 @@ Studio, ohne Rojo-Build und ohne Luau-Typprüfung geschrieben. Erste Aufgabe ist
 daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 `BUGS_AND_TASKS.md` eintragen.
 
+## Änderung 13.12.2026: Controller-Steuerung (ungetestet in Studio)
+
+- Fahren: RT Gas, LT Bremse/rückwärts (analog), linker Stick lenken, X Handbremse, Y Licht, RB/LB Gang +/-, Steuerkreuz hoch Getriebe, A aussteigen.
+- Kamera: R3 umschalten, rechter Stick umsehen (Verfolgerkamera), Steuerkreuz runter Türkamera.
+- Vorräte: Steuerkreuz links Essen, rechts Wasser.
+- ProximityPrompts: Stauraum E/R/Q = X/Y/B, Rauswerfen = Y (vorher alle auf X).
+- Fahrer-Hinweis zeigt Controller-Tasten, wenn ein Controller aktiv ist.
+
 ## Erster Studio-Test (11.12.2026, Solo, Claude per Studio-MCP)
 
 Getestet wurde nur der Start, nicht der Testplan unten:

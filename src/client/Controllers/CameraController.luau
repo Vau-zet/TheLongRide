@@ -117,10 +117,23 @@ local function updateChase(dt: number)
 		return
 	end
 	-- Umsehen mit rechter Maustaste, sonst langsam zurueck hinter das Fahrzeug
+	local stick = Vector2.zero
+	for _, input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+		if input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			stick = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end
+	if stick.Magnitude < 0.2 then
+		stick = Vector2.zero
+	end
 	if orbiting then
 		local delta = UserInputService:GetMouseDelta()
 		yaw -= delta.X * 0.005
 		pitch = math.clamp(pitch - delta.Y * 0.004, -0.35, 0.6)
+	elseif stick ~= Vector2.zero then
+		-- Umsehen mit dem rechten Stick
+		yaw -= stick.X * 2.5 * dt
+		pitch = math.clamp(pitch + stick.Y * 1.5 * dt, -0.35, 0.6)
 	else
 		local k = 1 - math.exp(-dt * 1.5)
 		yaw -= yaw * k

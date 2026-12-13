@@ -432,6 +432,7 @@ local function spawnEncounter(spawnCf: CFrame, marker: BasePart?)
 	kick.MaxActivationDistance = 8
 	kick.RequiresLineOfSight = false
 	kick.KeyboardKeyCode = Enum.KeyCode.F
+	kick.GamepadKeyCode = Enum.KeyCode.ButtonY
 	kick.UIOffset = Vector2.new(0, 60)
 	kick.Enabled = false
 	kick.Parent = root

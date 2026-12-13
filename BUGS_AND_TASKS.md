@@ -185,3 +185,7 @@ Neue Fichte/Tanne/Kiefer/Eiche/Birke/Tot-Modelle: nach Upload Dreiecke, Optik im
 - Häuser/Verfolger/Kirche/Boot erst nach upload_assets.py sichtbar.
 
 - Offen (2026-12-12): FPS auf dem Zielrechner pruefen; Durchlaufen am Wohnmobil zu Fuss testen; bei weiterem Ruckeln Weltaufbau auf mehrere Frames verteilen.
+
+## T-35 Controller-Steuerung prüfen (13.12.2026, offen, ungetestet)
+
+- Mit Xbox/PS-Controller fahren, Totzone 0.15, Kamera-Stick, Prompts X/Y/B in Studio testen.
