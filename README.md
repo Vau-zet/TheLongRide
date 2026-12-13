@@ -20,7 +20,7 @@ Wen lasst ihr in euer Wohnmobil, und wem vertraut ihr nicht?
 | L | Scheinwerfer an/aus (im Fahrersitz) |
 | V | Kamera: Ego-Perspektive / Verfolgerkamera (nur am Steuer) |
 | Leertaste | Aussteigen |
-| E | Interagieren (Tür, Ansprechen, Tanken) |
+| E | Interagieren (Tür, Fenster, Lichtschalter, Ansprechen, Tanken) |
 | F (halten) | Passagier rauswerfen |
 
 Das Spiel läuft immer in der Ego-Perspektive.

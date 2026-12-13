@@ -131,7 +131,7 @@ Neue Fichte/Tanne/Kiefer/Eiche/Birke/Tot-Modelle: nach Upload Dreiecke, Optik im
 | A-03 | Blender-Modelle importieren (`docs/ASSETS.md`) | hoch | offen | Entwickler 2 |
 | A-04 | Sounds: Motor, Wald, Passagiere | mittel | offen | Entwickler 2 |
 | A-05 | Phase 3: Inventar und Vorräte | mittel | offen | Claude |
-| A-06 | Licht-Schalter im Wohnmobil (Innenlicht) | niedrig | offen | Claude |
+| A-06 | Licht-Schalter im Wohnmobil (Innenlicht) | niedrig | erledigt (ungetestet, siehe T-35) | Claude |
 | A-07 | Motorgeräusch (Sound-ID nötig, Tonhöhe nach Drehzahl) | mittel | offen | Entwickler 2 |
 | A-08 | Neue Blender-Bäume importieren (23 neue Dateien) | hoch | offen | Entwickler 2 |
 | A-12 | Upload per Open Cloud (`tools/roblox/upload_assets.py`) und `AssetLoader` testen | mittel | offen | Besitzer des Spiels |
@@ -210,3 +210,24 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 | --- | --- | --- | --- | --- |
 | A-13 | Sounds für Anomalien (Kopfknacken, Flüstern, Atem) | mittel | offen | Valentin |
 | A-14 | Anomalien in Studio durchtesten (T-35), Werte in `Config.Anomaly` anpassen | hoch | offen | Valentin |
+
+## T-37 Innenlicht-Schalter und Fenster (12.12.2026, Freebuff)
+- Umgesetzt, Test in Studio offen. Betroffen: `Builders/RVBuilder.luau`,
+  `Systems/Vehicle.luau`.
+- **Risiko Weld-Animation:** Die Scheiben haengen jetzt an einem `Weld`
+  (nicht `WeldConstraint`), weil der Server `Weld.C0` weich verschiebt. Beim
+  Fahren ist der Fahrer Netzwerkbesitzer: pruefen, ob die Scheibe ruckelt oder
+  kurz nachspringt. Falls ja: `WINDOW_SLIDE` in `Vehicle.luau` verkleinern oder
+  das Fenster nur im Stand oeffnen lassen.
+- **Risiko Blender-Glas:** `attachVisual` haengt Blender-Teile namens `Glass` im
+  Umkreis von 2,5 Studs an die Greybox-Scheibe. Wenn das Modell anders benannt
+  oder verschoben ist, fahren Glas und Scheibe getrennt. Im Output pruefen.
+- **Risiko Prompts:** 6 Fenster-Prompts + Lichtschalter + Tuer liegen nah
+  beieinander. Pruefen, ob E das Richtige trifft (Halter sitzt auf der Scheibe,
+  Schalter bei z = -7,7 an der Tuerwand).
+- **Risiko Optik:** Die Scheibe faehrt 3 Studs nach unten in die Wand. Pruefen,
+  ob sie dort sauber verschwindet und nicht durch die Wand schaut.
+- Kein Spiel-Effekt: offene Fenster ändern Regen, Kampf und Tuerkamera nicht.
+  Gewuenscht oder nicht, bitte entscheiden.
+- Geprueft: nur Luau-Syntax (`luau-compile`, alle Dateien). Nicht in Studio,
+  keine Roblox-Typpruefung.

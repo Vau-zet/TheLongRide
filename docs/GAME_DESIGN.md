@@ -49,10 +49,10 @@ Mechaniken nach Phasen:
 | Fahren, Lenken, Federung, Räder | 2 | Umgesetzt (ungetestet): Motor mit Drehmomentkurve, 4-Gang-Automatik, Rückwärtsgang, Bremsen, Handbremse, Motorbremse, Ackermann-Lenkung, Stabilisator |
 | Tür öffnen/schließen | 2 | Umgesetzt (ungetestet) |
 | Benzinverbrauch, Tankanzeige, Tanken | 2/3 | Umgesetzt (ungetestet) |
-| Licht (Scheinwerfer, Innenlicht) | 2 | Scheinwerfer schaltbar (L), Brems- und Rückfahrlicht; Innenlicht immer an |
+| Licht (Scheinwerfer, Innenlicht) | 2 | Scheinwerfer schaltbar (L), Brems- und Rückfahrlicht; Innenlicht schaltbar am Schalter neben der Tür (ungetestet) |
 | Motorzustand, Schäden, optische Schäden | 3 | Offen |
 | Reifenschaden, Reifenwechsel | 3 | Offen |
-| Fenster öffnen | 3 | Offen |
+| Fenster öffnen | 3 | Umgesetzt (ungetestet): jede Seitenscheibe per Prompt öffnen und schließen, ohne Spiel-Effekt |
 | Stauraum für Gegenstände | 3 | Offen |
 | Verbesserungen | später | Offen |
 
