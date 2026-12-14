@@ -172,9 +172,6 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	desc.WidthScale = rng:NextNumber(0.85, 1.05)
 	desc.DepthScale = desc.WidthScale
 	desc.HeadScale = rng:NextNumber(0.95, 1.03)
-	local model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
-	desc:Destroy()
-	model.Name = "NPC_" .. name
 
 	-- Zufallszahlen immer in derselben Reihenfolge ziehen, damit eine Figur mit
 	-- gleichem Startwert (Random.new(seed)) jedes Mal gleich aussieht.
@@ -187,6 +184,24 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	local shirt = shirtRoll
 	local pants = if o.pants then PANTS[math.clamp(o.pants, 1, #PANTS)] else pantsRoll
 	local longSleeves = if o.longSleeves ~= nil then o.longSleeves else sleeveRoll
+
+	-- Farben schon in der Beschreibung setzen. Sonst legt Roblox ein
+	-- "Body Colors"-Objekt mit Standardfarben an, das unsere Farben beim
+	-- Einfuegen in den Workspace wieder ueberschreibt (alle sahen gleich aus).
+	desc.HeadColor = skin
+	desc.TorsoColor = shirt
+	desc.LeftArmColor = if longSleeves then shirt else skin
+	desc.RightArmColor = desc.LeftArmColor
+	desc.LeftLegColor = pants
+	desc.RightLegColor = pants
+	local model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	desc:Destroy()
+	model.Name = "NPC_" .. name
+	for _, d in model:GetDescendants() do
+		if d:IsA("BodyColors") then
+			d:Destroy()
+		end
+	end
 	paint(model, skin, shirt, pants, longSleeves)
 
 	local hat = pick(rng, o.hats or { "None", "None", "Beanie", "Cap" })

@@ -210,3 +210,7 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 | --- | --- | --- | --- | --- |
 | A-13 | Sounds für Anomalien (Kopfknacken, Flüstern, Atem) | mittel | offen | Valentin |
 | A-14 | Anomalien in Studio durchtesten (T-35), Werte in `Config.Anomaly` anpassen | hoch | offen | Valentin |
+
+## T-37 Passagiere sahen alle wie der Roblox-Standard aus (14.12.2026, Valentin gemeldet)
+- Ursache (vermutlich): `CreateHumanoidModelFromDescription` legt ein `Body Colors`-Objekt mit Standardfarben an, das die Farben aus `paint()` beim Einfuegen in den Workspace ueberschreibt.
+- Loesung in `Characters.build`: Farben schon in der HumanoidDescription setzen und das `BodyColors`-Objekt entfernen. Ungetestet.
