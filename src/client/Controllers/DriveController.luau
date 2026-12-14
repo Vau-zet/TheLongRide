@@ -11,6 +11,8 @@
 --
 -- Tasten: W/S Gas und Bremse (im Stand S = rueckwaerts), A/D lenken,
 -- Q Handbremse, L Licht, Leertaste aussteigen.
+-- Controller: RT Gas, LT Bremse/rueckwaerts, linker Stick lenken, X Handbremse,
+-- Y Licht, RB/LB Gang +/-, Steuerkreuz hoch Getriebe, A aussteigen.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -311,6 +313,29 @@ local function step(dt: number)
 		local right = UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right)
 		local left = UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left)
 		inSteer = (if right then 1 else 0) - (if left then 1 else 0)
+	end
+
+	-- Controller analog lesen (Trigger = Pedale, linker Stick = Lenkung)
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		local rt, lt, stickX = 0, 0, 0
+		for _, input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+			if input.KeyCode == Enum.KeyCode.ButtonR2 then
+				rt = input.Position.Z
+			elseif input.KeyCode == Enum.KeyCode.ButtonL2 then
+				lt = input.Position.Z
+			elseif input.KeyCode == Enum.KeyCode.Thumbstick1 then
+				stickX = input.Position.X
+			end
+		end
+		local dead = 0.15
+		local function shape(x: number): number
+			if math.abs(x) < dead then
+				return 0
+			end
+			return math.sign(x) * (math.abs(x) - dead) / (1 - dead)
+		end
+		inThrottle = math.clamp(shape(rt) - shape(lt), -1, 1)
+		inSteer = shape(stickX)
 	end
 
 	inSteer = (s:GetAttribute("TestSteer") :: number?) or inSteer

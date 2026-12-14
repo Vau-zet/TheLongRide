@@ -107,9 +107,9 @@ function Hud.init()
 		if processed then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.F then
+		if input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.DPadLeft then
 			useSupply:FireServer("food")
-		elseif input.KeyCode == Enum.KeyCode.G then
+		elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.DPadRight then
 			useSupply:FireServer("water")
 		end
 	end)
@@ -131,6 +131,13 @@ function Hud.init()
 	hintLabel.TextScaled = false
 	hintLabel.TextSize = 14
 	hintLabel.TextWrapped = true
+	local KEY_HINT = hintLabel.Text
+	local PAD_HINT = "RT Gas  LT Bremse  Stick Lenken  X Handbremse  Y Licht\nSteuerkreuz hoch Getriebe  RB/LB Gang +/-\nR3 Kamera  Steuerkreuz runter Tuerkamera  A Aussteigen"
+	local function updateHint()
+		hintLabel.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then PAD_HINT else KEY_HINT
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateHint)
+	updateHint()
 
 	state.AttributeChanged:Connect(refresh)
 	Players.PlayerAdded:Connect(function(p)

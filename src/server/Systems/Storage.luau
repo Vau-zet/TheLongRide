@@ -137,6 +137,9 @@ local function prompt(parent: Instance, action: string, key: Enum.KeyCode, hold:
 	local p = Instance.new("ProximityPrompt")
 	p.ActionText = action
 	p.KeyboardKeyCode = key
+	-- Controller: jede Taste eigener Knopf, sonst liegen alle auf X
+	local pad = ({ [Enum.KeyCode.E] = Enum.KeyCode.ButtonX, [Enum.KeyCode.R] = Enum.KeyCode.ButtonY, [Enum.KeyCode.Q] = Enum.KeyCode.ButtonB }) :: { [Enum.KeyCode]: Enum.KeyCode }
+	p.GamepadKeyCode = pad[key] or Enum.KeyCode.ButtonX
 	p.HoldDuration = hold or 0
 	p.MaxActivationDistance = 7
 	p.RequiresLineOfSight = false
