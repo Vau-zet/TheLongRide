@@ -231,3 +231,7 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
   Gewuenscht oder nicht, bitte entscheiden.
 - Geprueft: nur Luau-Syntax (`luau-compile`, alle Dateien). Nicht in Studio,
   keine Roblox-Typpruefung.
+
+## T-37 Passagiere sahen alle wie der Roblox-Standard aus (14.12.2026, Valentin gemeldet)
+- Ursache (vermutlich): `CreateHumanoidModelFromDescription` legt ein `Body Colors`-Objekt mit Standardfarben an, das die Farben aus `paint()` beim Einfuegen in den Workspace ueberschreibt.
+- Loesung in `Characters.build`: Farben schon in der HumanoidDescription setzen und das `BodyColors`-Objekt entfernen. Ungetestet.
