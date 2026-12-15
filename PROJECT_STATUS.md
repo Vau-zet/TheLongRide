@@ -1,6 +1,6 @@
 # Projektstatus
 
-Letzte Aktualisierung: 11.12.2026
+Letzte Aktualisierung: 15.12.2026
 
 ## Wichtig vorab
 
@@ -8,6 +8,10 @@ Letzte Aktualisierung: 11.12.2026
 Studio, ohne Rojo-Build und ohne Luau-Typprüfung geschrieben. Erste Aufgabe ist
 daher ein Test in Studio (siehe Testplan unten). Fehler bitte in
 `BUGS_AND_TASKS.md` eintragen.
+
+## Änderung 15.12.2026: Wohnmobil-Innenraum neu (ungetestet in Studio)
+
+`tools/blender/rv_interior.py` baut den Innenraum mit mehr Details und ohne Z-Fighting-Ebenen neu (siehe T-39 in `BUGS_AND_TASKS.md`). `RV.fbx` neu gebaut, in Studio nicht geprueft.
 
 ## Änderung 13.12.2026: Controller-Steuerung (ungetestet in Studio)
 
