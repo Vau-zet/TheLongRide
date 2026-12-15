@@ -17,6 +17,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Avatars = require(script.Parent.Avatars)
 
@@ -72,7 +73,8 @@ export type LookOptions = {
 	beard: Color3?,
 	hair: Color3?, -- Haarschopf (nur ohne Muetze sichtbar)
 	height: number?, -- 0.85..1.15
-	avatar: string?, -- Passagier-Id: echte Katalog-Teile aus Avatars.luau
+	avatar: string?, -- Passagier-Id: KI-Figur aus ServerStorage.PassengerAvatars
+	catalog: boolean?, -- ohne KI-Figur: Katalog-Teile aus Avatars.luau (sonst Klotzfigur)
 }
 
 local SKIN = {
@@ -223,6 +225,40 @@ local function markAccessories(model: Model)
 	end
 end
 
+-- KI-Figuren (in Studio mit dem Roblox-KI-Tool erzeugt) liegen im Ort unter
+-- ServerStorage.PassengerAvatars: "<Id>" ist der Mensch, "<Id>_Anomalie" die
+-- wahre Gestalt fuer die Tuerkamera. Rojo verwaltet ServerStorage nicht, die
+-- Modelle sind also im Ort gespeichert, nicht auf GitHub.
+local AI_SCALE = 0.88 -- KI-Figuren sind ca. 6 Studs gross, Roblox-Figuren ca. 5
+
+local function aiTemplate(id: string): Model?
+	local folder = ServerStorage:FindFirstChild("PassengerAvatars")
+	local m = folder and folder:FindFirstChild(id)
+	return if m and m:IsA("Model") then m else nil
+end
+
+local function prepareAi(template: Model, height: number?): Model
+	local m = template:Clone()
+	pcall(function()
+		m:ScaleTo(AI_SCALE * (height or 1))
+	end)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			if d.Name ~= "HumanoidRootPart" then
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+	end
+	return m
+end
+
+function Characters.hasAiForm(id: string): boolean
+	return aiTemplate(id .. "_Anomalie") ~= nil
+end
+
 -- Katalog-Figur bauen. nil, wenn ein Teil nicht geladen werden kann.
 local function buildAvatar(id: string, skin: Color3): Model?
 	local desc = Avatars.description(id, skin)
@@ -264,10 +300,18 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	local pants = if o.pants then PANTS[math.clamp(o.pants, 1, #PANTS)] else pantsRoll
 	local longSleeves = if o.longSleeves ~= nil then o.longSleeves else sleeveRoll
 
-	-- Echte Katalog-Figur (Passagiere). Muetze, Haare, Brille usw. sind dann
-	-- Zubehoer aus dem Katalog, die Klotz-Teile weiter unten entfallen.
+	-- Passagiere: KI-Figur aus dem Ort (oder, wenn eingeschaltet, Katalog-Teile).
+	-- Die Klotz-Teile weiter unten sind nur noch der Ersatz.
 	if o.avatar then
-		local avatarModel = buildAvatar(o.avatar, skin)
+		local ai = aiTemplate(o.avatar)
+		local avatarModel = if ai then prepareAi(ai, o.height) else nil
+		if avatarModel then
+			markAccessories(avatarModel)
+			avatarModel:SetAttribute("Avatar", o.avatar)
+			avatarModel:SetAttribute("AiHeight", o.height)
+		elseif o.catalog then
+			avatarModel = buildAvatar(o.avatar, skin)
+		end
 		if avatarModel then
 			desc:Destroy()
 			avatarModel.Name = "NPC_" .. name
@@ -628,10 +672,20 @@ end
 
 -- Legt das Doppel an. tell = nil: genaue Kopie (Mensch). Statt eines einzelnen
 -- Merkmals darf auch eine Liste kommen (mehrere Merkmale auf einmal).
-function Characters.attachDouble(model: Model, tell: (Tell | { Tell })?, rng: Random)
+-- aiForm: Id einer KI-Anomalie ("<Id>_Anomalie"). Dann zeigt die Kamera diese
+-- wahre Gestalt, die sich genau wie die echte Figur bewegt.
+function Characters.attachDouble(model: Model, tell: (Tell | { Tell })?, rng: Random, aiForm: string?)
 	nextCamId += 1
 	local id = "C" .. nextCamId
-	local double = model:Clone()
+	local formTemplate = if aiForm then aiTemplate(aiForm) else nil
+	local double: Model
+	if formTemplate then
+		local h = model:GetAttribute("AiHeight")
+		double = prepareAi(formTemplate, if typeof(h) == "number" then h else nil)
+		double:SetAttribute("Skin", model:GetAttribute("Skin"))
+	else
+		double = model:Clone()
+	end
 	for _, d in double:GetDescendants() do
 		if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("ProximityPrompt") or d:IsA("Constraint") or d:IsA("JointInstance") then
 			d:Destroy()
