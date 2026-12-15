@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Characters = require(script.Parent.Parent.Builders.Characters)
+local NpcAnimate = require(script.Parent.Parent.Builders.NpcAnimate)
 local Net = require(script.Parent.Parent.Net)
 local GameState = require(script.Parent.GameState)
 local World = require(script.Parent.World)
@@ -59,6 +60,7 @@ local function spawnNpc(spot: World.NpcSpot)
 	end)
 
 	model.Parent = folder
+	NpcAnimate.attach(model, "Normal")
 	table.insert(active, { spot = spot, model = model, root = root })
 end
 

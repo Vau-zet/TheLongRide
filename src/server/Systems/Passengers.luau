@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Characters = require(script.Parent.Parent.Builders.Characters)
+local NpcAnimate = require(script.Parent.Parent.Builders.NpcAnimate)
 local Gestalten = require(script.Parent.Parent.Anomalies.Gestalten)
 local Tells = require(script.Parent.Parent.Anomalies.Tells)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -778,6 +779,8 @@ local function spawnEncounter(spawnCf: CFrame, marker: BasePart?, forced: Forced
 
 	model:PivotTo(spawnCf)
 	model.Parent = folder
+	-- Gehen, Stehen, Sitzen. Anomalien bewegen sich leicht falsch (siehe NpcAnimate).
+	NpcAnimate.attach(model, if isAnomaly then "Anomaly" else "Normal")
 	if root:CanSetNetworkOwnership() then
 		root:SetNetworkOwner(nil)
 	end
