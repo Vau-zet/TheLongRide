@@ -34,6 +34,7 @@ COLORS = {
     "Light_Amber": (230, 140, 30),
     "Light_Ceiling": (255, 220, 170),
     "Rubber": (25, 25, 25),
+    "Brass": (190, 150, 70),
     "Rust": (95, 55, 35),
     "Wood": (168, 128, 88),
     "Wood_Dark": (100, 68, 46),
@@ -452,7 +453,7 @@ def export_fbx(path, objects):
 
 
 def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), samples=24, sun_angle=(50, 0, 30),
-                   clip_start=0.1, ground_z=None, ground_color=(70, 78, 55)):
+                   clip_start=0.1, ground_z=None, ground_color=(70, 78, 55), point_lights=(), sun_energy=3.2):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
@@ -502,12 +503,23 @@ def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), sa
         objects = list(objects) + [ground]
 
     sun_data = bpy.data.lights.new("Sun", "SUN")
-    sun_data.energy = 3.2
+    sun_data.energy = sun_energy
     sun_data.color = (1.0, 0.93, 0.82)
     sun_data.angle = math.radians(3)
     sun = bpy.data.objects.new("Sun", sun_data)
     sun.rotation_euler = tuple(math.radians(a) for a in sun_angle)
     scene.collection.objects.link(sun)
+
+    lamps = []
+    for loc, watt in point_lights:  # loc im Blender-Raum
+        ld = bpy.data.lights.new("PL", "POINT")
+        ld.energy = watt
+        ld.color = (1.0, 0.86, 0.66)
+        ld.shadow_soft_size = 0.8
+        lo = bpy.data.objects.new("PL", ld)
+        lo.location = Vector(loc)
+        scene.collection.objects.link(lo)
+        lamps.append(lo)
 
     hidden = []
     for o in scene.collection.objects:
@@ -520,5 +532,7 @@ def render_preview(path, objects, cam_loc, look_at, lens=35, size=(960, 600), sa
         o.hide_render = False
     bpy.data.objects.remove(cam)
     bpy.data.objects.remove(sun)
+    for lo in lamps:
+        bpy.data.objects.remove(lo)
     if ground is not None:
         bpy.data.objects.remove(ground)

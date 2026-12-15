@@ -4,6 +4,23 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 
 ## Offene Risiken (noch nicht getestet, bitte zuerst prüfen)
 
+### T-39 · Wohnmobil-Innenraum neu gebaut (15.12.2026) · hoch · offen (in Studio ungetestet) · Claude
+
+`tools/blender/rv_interior.py` (neu, wird von `build_rv.py` aufgerufen) ersetzt `interior()` und `interior_extra()`.
+- **Gegen Flackern:** keine fast-gleichen Ebenen mehr. Bodenbrett-Rillen, Teppichlagen, Wandpaneele, Bilder,
+  Schilder, Zeiger und Fliesen haben echte Dicke (>= 0.04) und stecken im Untergrund. Teppiche liegen
+  >= 0.04 uebereinander. Die alten 0.01-0.04 dicken Lagen sind weg.
+- **Neu/besser:** Dielenboden mit Fugen, Teppiche mit Fransen, Wandpaneele mit Leisten, Fensterrahmen + Fensterbaenke,
+  Vorhaenge mit Stange und Ringen, Deckenbalken, Armaturenbrett mit Instrumenten/Lenkrad/Spiegel/Sonnenblenden,
+  Sitze mit Kopfstuetze, Armlehnen, Gurt; Sitzecke (Sitzbank-Position korrigiert: Baenke ragten in die Fahrersitze),
+  Tisch mit Einlage, Kueche mit Spuelbecken, Wasserhahn, Herd mit Rosten, Fliesen, Dunstabzug, Kuehlschrank,
+  Schraenke mit Fuellungstueren, Bett mit Bettkasten, Kopfteil, Wandlampen, Nachttisch, Feuerloescher, Rauchmelder.
+- **Namen unveraendert:** `CabDoor_<R|L><n>`, `CabHandle_<R|L><n>`, `Light_Amber*`, `Light_Ceiling`, `Glass`.
+  Neues Material `Brass` (in `rbxlib.py` und `AssetLook.luau`).
+- **Geprueft:** Blender-Build laeuft, 87.6k Dreiecke gesamt, jede Gruppe < 20000 (Wood ca. 10k). Vorschaubilder in `assets/previews/rv_interior_*.png`.
+- **NICHT geprueft:** Flackern in Studio (Blender-Vorschau zeigt kein Z-Fighting), FPS, ob Schranktueren/Fenster/Licht-Schalter weiter
+  funktionieren, ob die Kueche (z -1..7.8) noch zu den Spielerwegen passt. Nach Upload bitte in Studio durchlaufen.
+
 ### T-36 · Neue Bäume in Studio prüfen · mittel · offen · Claude
 
 Neue Fichte/Tanne/Kiefer/Eiche/Birke/Tot-Modelle: nach Upload Dreiecke, Optik im Nebel und FPS im Wald prüfen. Parkplatz-Kante an der Straße prüfen.
