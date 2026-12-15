@@ -199,12 +199,28 @@ local function makeShown(source: Model): Shown?
 		end
 	end
 	local links = {}
+	-- Katalog-Zubehoer heisst immer "Handle": dort sucht die Kamera ueber das Attribut Key
+	local byKey: { [string]: BasePart } = {}
+	for _, d in source:GetDescendants() do
+		local key = d:GetAttribute("Key")
+		if d:IsA("BasePart") and typeof(key) == "string" then
+			byKey[key] = d
+		end
+	end
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
 			local followName = d:GetAttribute("Follow")
 			local offset = d:GetAttribute("Offset")
-			local src = source:FindFirstChild(if typeof(followName) == "string" then followName else d.Name, true)
+			local key = d:GetAttribute("Key")
+			local src: Instance? = nil
+			if typeof(followName) == "string" then
+				src = source:FindFirstChild(followName, true)
+			elseif typeof(key) == "string" then
+				src = byKey[key]
+			else
+				src = source:FindFirstChild(d.Name, true)
+			end
 			if src and src:IsA("BasePart") then
 				local jitter = d:GetAttribute("Jitter")
 				table.insert(links, {

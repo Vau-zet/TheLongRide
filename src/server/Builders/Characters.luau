@@ -18,6 +18,8 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Avatars = require(script.Parent.Avatars)
+
 local Characters = {}
 
 -- Kamera-Merkmale ("Tells"). Nur das Doppel auf der Tuerkamera sieht so aus.
@@ -70,6 +72,7 @@ export type LookOptions = {
 	beard: Color3?,
 	hair: Color3?, -- Haarschopf (nur ohne Muetze sichtbar)
 	height: number?, -- 0.85..1.15
+	avatar: string?, -- Passagier-Id: echte Katalog-Teile aus Avatars.luau
 }
 
 local SKIN = {
@@ -164,6 +167,82 @@ local function addon(model: Model, attachTo: string, name: string, size: Vector3
 	return p
 end
 
+-- Teile am Kopf (Muetze, Haare, Brille, Bart), selbst gebaut oder Katalog-Zubehoer
+local HEAD_PARTS: { [string]: boolean } = {
+	Head = true,
+	Hat = true,
+	HatBrim = true,
+	Hair = true,
+	GlassesL = true,
+	GlassesR = true,
+	Beard = true,
+}
+local HEAD_ATTACHMENTS: { [string]: boolean } = {
+	HatAttachment = true,
+	HairAttachment = true,
+	FaceFrontAttachment = true,
+	FaceCenterAttachment = true,
+}
+local FACE_ATTACHMENTS: { [string]: boolean } = {
+	FaceFrontAttachment = true,
+	FaceCenterAttachment = true,
+}
+
+local function isHeadPart(d: Instance): boolean
+	return HEAD_PARTS[d.Name] == true or d:GetAttribute("OnHead") == true
+end
+
+-- Zubehoer heisst immer "Handle". Damit Tuerkamera und Merkmale jedes Teil
+-- wiederfinden, bekommt es einen eigenen Schluessel (Attribut Key).
+local function markAccessories(model: Model)
+	local i = 0
+	for _, acc in model:GetDescendants() do
+		if not acc:IsA("Accessory") then
+			continue
+		end
+		local handle = acc:FindFirstChild("Handle")
+		if not (handle and handle:IsA("BasePart")) then
+			continue
+		end
+		i += 1
+		handle:SetAttribute("Key", "Acc" .. i)
+		handle.CanCollide = false
+		handle.CanQuery = false
+		handle.CanTouch = false
+		handle.Massless = true
+		for _, a in handle:GetChildren() do
+			if a:IsA("Attachment") then
+				if HEAD_ATTACHMENTS[a.Name] then
+					handle:SetAttribute("OnHead", true)
+				end
+				if FACE_ATTACHMENTS[a.Name] then
+					handle:SetAttribute("OnFace", true)
+				end
+			end
+		end
+	end
+end
+
+-- Katalog-Figur bauen. nil, wenn ein Teil nicht geladen werden kann.
+local function buildAvatar(id: string, skin: Color3): Model?
+	local desc = Avatars.description(id, skin)
+	if not desc then
+		return nil
+	end
+	local ok, result = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc :: HumanoidDescription, Enum.HumanoidRigType.R15)
+	end)
+	desc:Destroy()
+	if not ok or typeof(result) ~= "Instance" or not result:IsA("Model") then
+		warn("[Characters] Avatar " .. id .. " nicht geladen, nehme Ersatzfigur: " .. tostring(result))
+		return nil
+	end
+	local m = result :: Model
+	markAccessories(m)
+	m:SetAttribute("Avatar", id)
+	return m
+end
+
 -- Neue Figur. Der Name erscheint ueber dem Kopf.
 function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	local o: LookOptions = opts or {}
@@ -184,6 +263,29 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	local shirt = shirtRoll
 	local pants = if o.pants then PANTS[math.clamp(o.pants, 1, #PANTS)] else pantsRoll
 	local longSleeves = if o.longSleeves ~= nil then o.longSleeves else sleeveRoll
+
+	-- Echte Katalog-Figur (Passagiere). Muetze, Haare, Brille usw. sind dann
+	-- Zubehoer aus dem Katalog, die Klotz-Teile weiter unten entfallen.
+	if o.avatar then
+		local avatarModel = buildAvatar(o.avatar, skin)
+		if avatarModel then
+			desc:Destroy()
+			avatarModel.Name = "NPC_" .. name
+			for _, d in avatarModel:GetDescendants() do
+				if d:IsA("BodyColors") then
+					d:Destroy()
+				end
+			end
+			local ahum = avatarModel:FindFirstChildOfClass("Humanoid") :: Humanoid
+			ahum.DisplayName = name
+			ahum.NameDisplayDistance = 30
+			ahum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+			avatarModel:SetAttribute("Skin", skin)
+			avatarModel:SetAttribute("Shirt", shirt)
+			avatarModel:SetAttribute("Pants", pants)
+			return avatarModel
+		end
+	end
 
 	-- Farben schon in der Beschreibung setzen. Sonst legt Roblox ein
 	-- "Body Colors"-Objekt mit Standardfarben an, das unsere Farben beim
@@ -284,15 +386,58 @@ local function getFolder(): Folder
 end
 
 local function follow(part: BasePart, target: string, offset: CFrame)
-	part:SetAttribute("Follow", target)
+	-- Zubehoer folgt ueber seinen Schluessel (Key), nicht ueber den Namen "Handle"
+	if not (target == part.Name and part:GetAttribute("Key") ~= nil) then
+		part:SetAttribute("Follow", target)
+	end
 	part:SetAttribute("Offset", offset)
+end
+
+-- Gegenstueck eines Doppel-Teils in der echten Figur
+local function findSource(real: Model, d: Instance): BasePart?
+	local key = d:GetAttribute("Key")
+	if key ~= nil then
+		for _, x in real:GetDescendants() do
+			if x:IsA("BasePart") and x:GetAttribute("Key") == key then
+				return x
+			end
+		end
+		return nil
+	end
+	local src = real:FindFirstChild(d.Name, true)
+	return if src and src:IsA("BasePart") then src else nil
+end
+
+-- Oberflaeche entfernen (Gesicht, Stoffmuster), damit Farbe sichtbar wird
+local function stripLook(part: BasePart)
+	if part:IsA("MeshPart") then
+		part.TextureID = ""
+	end
+	for _, c in part:GetChildren() do
+		if c:IsA("SurfaceAppearance") or c:IsA("Decal") then
+			c:Destroy()
+		end
+	end
+end
+
+-- Groesse des Kopfes: Katalog-Koepfe sind kleiner als der alte Klotzkopf
+local function faceScale(double: Model): (number, number)
+	local head = double:FindFirstChild("Head", true)
+	if head and head:IsA("BasePart") then
+		return head.Size.Y / 1.2, head.Size.Z * 0.5 + 0.02
+	end
+	return 1, 0.6
 end
 
 -- Kleines Zusatzteil im Doppel, das dem Kopf folgt (Augen, Mund)
 local function headExtra(double: Model, name: string, size: Vector3, offset: CFrame, color: Color3, neon: boolean)
+	-- Offsets sind fuer den alten Klotzkopf (Gesicht bei z = -0.6) geschrieben
+	local s, z = faceScale(double)
+	local pos = offset.Position
+	offset = CFrame.new(pos.X * s, pos.Y * s, if pos.Z < 0 then pos.Z / 0.6 * z else pos.Z * s)
 	local p = Instance.new("Part")
 	p.Name = name
-	p.Size = size
+	p.Size = size * s
 	p.Color = color
 	p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	p.Anchored = true
@@ -303,11 +448,21 @@ end
 
 local function removeFace(double: Model)
 	local head = double:FindFirstChild("Head", true)
-	if head then
-		for _, d in head:GetChildren() do
-			if d:IsA("Decal") then
-				d:Destroy()
-			end
+	if head and head:IsA("BasePart") then
+		stripLook(head)
+	end
+	-- Brille und Bart sitzen sonst noch vor dem leeren Gesicht
+	for _, d in double:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("OnFace") == true then
+			d:Destroy()
+		end
+	end
+end
+
+local function destroyHeadParts(double: Model)
+	for _, d in double:GetDescendants() do
+		if d:IsA("BasePart") and isHeadPart(d) and d.Parent then
+			d:Destroy()
 		end
 	end
 end
@@ -326,15 +481,17 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 		local side = if rng:NextNumber() < 0.5 then "Left" else "Right"
 		destroyNamed(double, { side .. "UpperArm", side .. "LowerArm", side .. "Hand" })
 	elseif tell == "NoHead" then
-		destroyNamed(double, { "Head", "Hat", "HatBrim", "Hair", "GlassesL", "GlassesR", "Beard" })
+		destroyHeadParts(double)
 	elseif tell == "HeadBackwards" then
 		local head = real:FindFirstChild("Head", true) :: BasePart?
-		for _, n in { "Head", "Hat", "HatBrim", "Hair", "GlassesL", "GlassesR", "Beard" } do
-			local p = double:FindFirstChild(n, true) :: BasePart?
-			local src = real:FindFirstChild(n, true) :: BasePart?
-			if p and src and head then
-				-- um die Kopfmitte gedreht, Muetze dreht mit
-				follow(p, "Head", CFrame.Angles(0, math.pi, 0) * head.CFrame:ToObjectSpace(src.CFrame))
+		for _, p in double:GetDescendants() do
+			if p:IsA("BasePart") and isHeadPart(p) then
+				local src = findSource(real, p)
+				if src and head then
+					-- um die Kopfmitte gedreht, Muetze dreht mit
+					p:SetAttribute("Key", nil)
+					follow(p, "Head", CFrame.Angles(0, math.pi, 0) * head.CFrame:ToObjectSpace(src.CFrame))
+				end
 			end
 		end
 	elseif tell == "Eyes" then
@@ -345,6 +502,7 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 	elseif tell == "Silhouette" then
 		for _, d in double:GetDescendants() do
 			if d:IsA("BasePart") then
+				stripLook(d)
 				d.Color = Color3.new(0, 0, 0)
 				d.Material = Enum.Material.SmoothPlastic
 			end
@@ -358,6 +516,16 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 		local skin = SKIN[rng:NextInteger(1, #SKIN)]
 		local shirt = randomShirt(rng)
 		local pants = PANTS[rng:NextInteger(1, #PANTS)]
+		-- Katalog-Kleidung weg, Koerper neu einfaerben
+		for _, d in double:GetDescendants() do
+			if d:IsA("BasePart") then
+				if d:GetAttribute("Key") ~= nil then
+					d:Destroy()
+				elseif LAYER[d.Name] then
+					stripLook(d)
+				end
+			end
+		end
 		paint(double, skin, shirt, pants, true)
 		for _, n in { "Hat", "HatBrim", "Backpack", "Bedroll", "Hair", "GlassesL", "GlassesR", "Beard", "Scarf" } do
 			destroyNamed(double, { n })
@@ -400,14 +568,20 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 	elseif tell == "Faceless" then
 		removeFace(double)
 		destroyNamed(double, { "GlassesL", "GlassesR", "Beard" })
+		local fhead = double:FindFirstChild("Head", true)
+		local skinAttr = real:GetAttribute("Skin")
+		if fhead and fhead:IsA("BasePart") and typeof(skinAttr) == "Color3" then
+			fhead.Color = skinAttr
+		end
 	elseif tell == "Turned" then
 		-- jedes Teil um die Hueftachse der echten Figur gedreht
 		local root = real:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			for _, d in double:GetDescendants() do
 				if d:IsA("BasePart") then
-					local src = real:FindFirstChild(d.Name, true) :: BasePart?
+					local src = findSource(real, d)
 					if src then
+						d:SetAttribute("Key", nil)
 						follow(d, "HumanoidRootPart", CFrame.Angles(0, math.pi, 0) * root.CFrame:ToObjectSpace(src.CFrame))
 					end
 				end
@@ -418,7 +592,7 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 		for _, d in double:GetDescendants() do
 			if d:IsA("BasePart") then
 				local n = d.Name
-				local onHead = n == "Head" or n == "Hat" or n == "HatBrim" or n == "Hair" or n == "GlassesL" or n == "GlassesR" or n == "Beard"
+				local onHead = isHeadPart(d)
 				if onHead then
 					follow(d, n, up)
 				elseif string.find(n, "Arm") or string.find(n, "Hand") then
@@ -440,7 +614,7 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 		for _, d in double:GetDescendants() do
 			if d:IsA("BasePart") then
 				local n = d.Name
-				local onHead = n == "Head" or n == "Hat" or n == "HatBrim" or n == "Hair" or n == "GlassesL" or n == "GlassesR" or n == "Beard"
+				local onHead = isHeadPart(d)
 				if tell == "Jitter" then
 					d:SetAttribute("Jitter", 0.35)
 				elseif onHead then
