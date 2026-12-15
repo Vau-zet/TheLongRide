@@ -39,13 +39,14 @@ def rz(deg):
 
 
 # Gelenke (Roblox-Raum, Ruhepose). x ist die Seite (+x = rechts, -z = vorne)
-HEAD_J = (0.0, 5.0, -2.75)
-TAIL_J = (0.0, 4.0, 2.7)
-SHOULDER_Y, SHOULDER_Z = 3.15, -1.25
-HIP_Y, HIP_Z = 3.4, 1.55
-LEG_X = 0.5
-FRONT_KNEE = (1.78, -1.2)  # (y, z)
-HIND_HOCK = (1.9, 2.1)
+LIFT = 0.35  # Koerper hoeher auf laengeren, schlankeren Beinen (Vorlage: Europaeisches Reh)
+HEAD_J = (0.0, 5.05 + LIFT, -2.95)
+TAIL_J = (0.0, 4.0 + LIFT, 2.7)
+SHOULDER_Y, SHOULDER_Z = 3.15 + LIFT, -1.25
+HIP_Y, HIP_Z = 3.4 + LIFT, 1.55
+LEG_X = 0.45
+FRONT_KNEE = (1.9, -1.2)  # (y, z)
+HIND_HOCK = (2.0, 2.1)
 FRONT_FOOT_Z = -1.28
 HIND_FOOT_Z = 1.78
 
@@ -65,77 +66,63 @@ def leg_joints():
 
 
 def deer(b):
-    # ---------------- Rumpf ----------------
+    L = LIFT
+    # ---------------- Rumpf: schlanker Keil, Hinterteil hoeher, Bauch hochgezogen ----------------
     G = "Fur_Deer_Body"
-    # Brustkorb, Mitte, Keule: ueberlappende Ellipsoide ergeben einen weichen Rumpf
-    b.sphere(G, (0, 3.5, -1.0), 1.0, scale=(0.78, 0.98, 1.45), seg=18, rings=12)
-    b.sphere(G, (0, 3.5, 0.35), 1.0, scale=(0.74, 0.88, 1.5), seg=18, rings=12)
-    b.sphere(G, (0, 3.68, 1.55), 1.0, scale=(0.82, 0.98, 1.2), seg=18, rings=12)
+    b.sphere(G, (0, 3.55 + L, -1.0), 1.0, scale=(0.66, 0.86, 1.4), seg=18, rings=12)  # Brustkorb
+    b.sphere(G, (0, 3.6 + L, 0.4), 1.0, scale=(0.62, 0.74, 1.45), seg=18, rings=12)  # Flanke (Taille)
+    b.sphere(G, (0, 3.8 + L, 1.55), 1.0, scale=(0.72, 0.92, 1.15), seg=18, rings=12)  # Keule
     for sx in (-1, 1):
-        # Schulterblatt und Oberschenkelmuskel
-        b.sphere(G, (sx * 0.52, 3.2, -1.2), 1.0, scale=(0.34, 0.85, 0.7), seg=12, rings=8)
-        b.sphere(G, (sx * 0.58, 3.2, 1.7), 1.0, scale=(0.36, 0.95, 0.8), seg=12, rings=8)
-    # Hals (duenn, leicht gebogen) bis zum Genick
-    b.tube(G, [(0, 3.9, -1.75), (0, 4.4, -2.1), (0, 4.78, -2.45), HEAD_J], 0.6, seg=14, taper_to=0.3)
-    # Widerrist-Hoecker und Keulenlinie
-    b.sphere(G, (0, 4.28, -1.3), 1.0, scale=(0.4, 0.34, 0.8), seg=12, rings=8)
-    # dunkler Ruecken-Sattel und dunkle Halsoberseite
-    b.sphere("Fur_Dark_Back", (0, 4.12, 0.4), 1.0, scale=(0.55, 0.3, 2.0), seg=14, rings=8)
-    b.tube("Fur_Dark_Back", [(0, 4.3, -1.8), (0, 4.75, -2.2), (0, 5.12, -2.62)], 0.2, seg=8, taper_to=0.14)
-    # heller Bauch, Brustlatz, Kehle
-    b.sphere("Fur_Light_Belly", (0, 2.95, 0.1), 1.0, scale=(0.5, 0.3, 2.2), seg=14, rings=8)
-    b.sphere("Fur_Light_Chest", (0, 3.5, -2.0), 1.0, scale=(0.34, 0.5, 0.35), seg=10, rings=6)
-    # weisser Spiegel (Reh-typisch, herzfoermig)
+        b.sphere(G, (sx * 0.46, 3.3 + L, -1.2), 1.0, scale=(0.3, 0.8, 0.65), seg=12, rings=8)  # Schulter
+        b.sphere(G, (sx * 0.52, 3.3 + L, 1.7), 1.0, scale=(0.32, 0.95, 0.8), seg=12, rings=8)  # Oberschenkel
+    # Hals: kraeftig am Ansatz, schraeg nach vorne-oben, Kopf eher waagerecht getragen
+    b.tube(G, [(0, 3.95 + L, -1.7), (0, 4.3 + L, -2.1), (0, 4.62 + L, -2.5), HEAD_J], 0.62, seg=14, taper_to=0.34)
+    b.sphere(G, (0, 4.3 + L, -1.35), 1.0, scale=(0.36, 0.3, 0.75), seg=12, rings=8)  # Widerrist
+    # dunkler Rueckensattel / dunkle Halsoberseite
+    b.sphere("Fur_Dark_Back", (0, 4.05 + L, 0.4), 1.0, scale=(0.5, 0.28, 2.0), seg=14, rings=8)
+    b.tube("Fur_Dark_Back", [(0, 4.28 + L, -1.8), (0, 4.62 + L, -2.2), (0, 4.95 + L, -2.7)], 0.2, seg=8, taper_to=0.14)
+    # heller Bauch, Brustlatz
+    b.sphere("Fur_Light_Belly", (0, 2.95 + L, 0.1), 1.0, scale=(0.46, 0.28, 2.2), seg=14, rings=8)
+    b.sphere("Fur_Light_Chest", (0, 3.55 + L, -2.0), 1.0, scale=(0.3, 0.45, 0.33), seg=10, rings=6)
+    # weisser Spiegel, auch seitlich sichtbar
     for sx in (-1, 1):
-        b.sphere("Fur_Light_Rump", (sx * 0.2, 3.75, 2.62), 1.0, scale=(0.3, 0.46, 0.2), seg=10, rings=6,
+        b.sphere("Fur_Light_Rump", (sx * 0.22, 3.85 + L, 2.6), 1.0, scale=(0.3, 0.5, 0.22), seg=10, rings=6,
                  rot=rz(sx * 12))
-    # Fellbuescheln (kleine Kegel) an Brust und Flanke
-    rng = __import__("random").Random(7)
-    for _ in range(0):
-        zz = rng.uniform(-2.0, 2.4)
-        sx = rng.choice((-1, 1))
-        yy = rng.uniform(2.9, 3.9)
-        xx = sx * (0.72 - 0.12 * abs(zz) / 2.4 + rng.uniform(-0.02, 0.05))
-        b.cyl(G, (xx, yy, zz), 0.07, 0.34, axis="z", seg=5, radius2=0.01, rot=rz(sx * 80))
+        b.sphere("Fur_Light_Rump", (sx * 0.5, 3.75 + L, 2.35), 1.0, scale=(0.12, 0.38, 0.3), seg=8, rings=6)
 
-    # ---------------- Kopf ----------------
+    # ---------------- Kopf: graues Gesicht, helles Kinn, schwarze Nase ----------------
+    hx, hy, hz = 0.0, 0.0 + L, -0.2  # Kopf sitzt weiter vorne/oben am Hals
     H = "Fur_Deer_Head"
-    # Schaedel, Stirn, Wangen
-    b.sphere(H, (0, 5.3, -3.15), 1.0, scale=(0.36, 0.4, 0.6), seg=16, rings=10, rot=rx(20))
-    b.sphere(H, (0, 5.12, -3.5), 1.0, scale=(0.3, 0.3, 0.55), seg=14, rings=8, rot=rx(20))
-    # Nasenruecken / Schnauze: spitz zulaufend
-    b.tube(H, [(0, 5.15, -3.45), (0, 5.0, -3.95), (0, 4.92, -4.28)], 0.26, seg=12, taper_to=0.17)
-    # Unterkiefer
-    b.tube("Fur_Light_HeadJaw", [(0, 4.95, -3.3), (0, 4.82, -3.9), (0, 4.84, -4.25)], 0.17, seg=10, taper_to=0.13)
-    # helles Maul-Band und Nasenspiegel (dunkel)
-    b.sphere("Fur_Light_HeadMuzzle", (0, 4.88, -4.2), 1.0, scale=(0.2, 0.17, 0.2), seg=10, rings=6)
-    b.sphere("Eye_Dark_HeadNose", (0, 4.98, -4.45), 1.0, scale=(0.14, 0.1, 0.1), seg=10, rings=6)
-    # Augen mit Glanzpunkt (dunkel) und dunkle Streifen zur Nase
+    b.sphere(H, (hx, 5.3 + hy, -3.15 + hz), 1.0, scale=(0.34, 0.38, 0.58), seg=16, rings=10, rot=rx(25))
+    b.sphere(H, (hx, 5.1 + hy, -3.5 + hz), 1.0, scale=(0.28, 0.28, 0.55), seg=14, rings=8, rot=rx(25))
+    b.tube("Fur_Dark_HeadFace", [(0, 5.2 + hy, -3.5 + hz), (0, 5.02 + hy, -3.95 + hz), (0, 4.93 + hy, -4.28 + hz)],
+           0.24, seg=12, taper_to=0.16)
+    b.tube("Fur_Light_HeadJaw", [(0, 4.97 + hy, -3.3 + hz), (0, 4.84 + hy, -3.9 + hz), (0, 4.86 + hy, -4.25 + hz)],
+           0.17, seg=10, taper_to=0.13)
+    b.sphere("Fur_Light_HeadMuzzle", (0, 4.9 + hy, -4.2 + hz), 1.0, scale=(0.2, 0.17, 0.2), seg=10, rings=6)
+    b.sphere("Eye_Dark_HeadNose", (0, 5.0 + hy, -4.38 + hz), 1.0, scale=(0.15, 0.11, 0.1), seg=10, rings=6)
     for sx in (-1, 1):
-        b.sphere("Eye_Dark_HeadEyes", (sx * 0.31, 5.4, -3.4), 0.1, seg=10, rings=8)
-        b.sphere("Fur_Light_HeadBrow", (sx * 0.27, 5.52, -3.36), 1.0, scale=(0.1, 0.04, 0.12), seg=8, rings=5)
-        b.sphere("Fur_Dark_HeadCheek", (sx * 0.28, 5.22, -3.7), 1.0, scale=(0.03, 0.11, 0.38), seg=8, rings=5)
-    # Ohren: gross, oval, innen hell
-    for sx in (-1, 1):
-        ear = rz(sx * -32) @ rx(-12)
-        b.sphere("Fur_Deer_HeadEars", (sx * 0.5, 5.78, -2.95), 1.0, scale=(0.05, 0.5, 0.24), seg=12, rings=8, rot=ear)
-        b.sphere("Fur_Light_HeadEarIn", (sx * 0.47, 5.78, -2.97), 1.0, scale=(0.03, 0.4, 0.17), seg=12, rings=8,
-                 rot=ear)
-    # Geweih: kurzer Sechser-Bock (Gabel + Vorderspross + Hinterspross)
-    for sx in (-1, 1):
-        base = (sx * 0.17, 5.62, -3.02)
-        p1 = (sx * 0.26, 6.05, -3.1)
-        p2 = (sx * 0.3, 6.5, -3.16)
-        b.tube("Antler_HeadHorns", [base, p1, p2], 0.075, seg=7, taper_to=0.04)
-        b.tube("Antler_HeadHorns", [p1, (sx * 0.35, 6.22, -3.3), (sx * 0.4, 6.5, -3.42)], 0.05, seg=6, taper_to=0.018)
-        b.tube("Antler_HeadHorns", [p2, (sx * 0.34, 6.78, -3.15), (sx * 0.36, 7.0, -3.2)], 0.04, seg=6, taper_to=0.015)
-        b.sphere("Antler_HeadHorns", (sx * 0.17, 5.65, -3.02), 0.13, scale=(1.3, 0.6, 1.3), seg=10, rings=6)  # Rose
+        b.sphere("Eye_Dark_HeadEyes", (sx * 0.29, 5.38 + hy, -3.42 + hz), 0.1, seg=10, rings=8)
+        b.sphere("Fur_Light_HeadBrow", (sx * 0.26, 5.5 + hy, -3.38 + hz), 1.0, scale=(0.1, 0.04, 0.12), seg=8, rings=5)
+        ear = rz(sx * -38) @ rx(-10)
+        b.sphere("Fur_Deer_HeadEars", (sx * 0.5, 5.75 + hy, -2.98 + hz), 1.0, scale=(0.05, 0.52, 0.26), seg=12,
+                 rings=8, rot=ear)
+        b.sphere("Fur_Light_HeadEarIn", (sx * 0.47, 5.75 + hy, -3.0 + hz), 1.0, scale=(0.03, 0.42, 0.18), seg=12,
+                 rings=8, rot=ear)
+        # Geweih: hohe, schlanke Stangen, leicht V-foermig, kleine Enden (Vorlage: Rehbock)
+        base = (sx * 0.15, 5.62 + hy, -3.05 + hz)
+        m1 = (sx * 0.22, 6.2 + hy, -3.1 + hz)
+        m2 = (sx * 0.34, 6.8 + hy, -3.2 + hz)
+        m3 = (sx * 0.42, 7.25 + hy, -3.3 + hz)
+        b.tube("Antler_HeadHorns", [base, m1, m2, m3], 0.07, seg=7, taper_to=0.025)
+        b.tube("Antler_HeadHorns", [m1, (sx * 0.2, 6.4 + hy, -3.35 + hz), (sx * 0.15, 6.7 + hy, -3.5 + hz)], 0.045,
+               seg=6, taper_to=0.015)
+        b.sphere("Antler_HeadHorns", (sx * 0.15, 5.66 + hy, -3.05 + hz), 0.12, scale=(1.3, 0.6, 1.3), seg=10, rings=6)
 
     # ---------------- Schwanz ----------------
-    b.sphere("Fur_Deer_Tail", (0, 3.95, 2.78), 1.0, scale=(0.1, 0.18, 0.1), seg=8, rings=6, rot=rx(-20))
-    b.sphere("Fur_Light_TailTip", (0, 3.72, 2.84), 1.0, scale=(0.08, 0.12, 0.07), seg=8, rings=6)
+    b.sphere("Fur_Deer_Tail", (0, 3.95 + L, 2.78), 1.0, scale=(0.1, 0.18, 0.1), seg=8, rings=6, rot=rx(-20))
 
-    # ---------------- Beine ----------------
+    # ---------------- Beine: lang, schlank, heller als der Rumpf ----------------
     for fb in ("F", "B"):
         for lr, sx in (("L", -1), ("R", 1)):
             x = sx * LEG_X
@@ -144,22 +131,21 @@ def deer(b):
                 hip = (x, SHOULDER_Y, SHOULDER_Z)
                 knee = (x, FRONT_KNEE[0], FRONT_KNEE[1])
                 foot = (x, 0.46, FRONT_FOOT_Z)
-                b.tube("Fur_Deer_" + tag + "Up", [hip, (x, 2.5, -1.22), knee], 0.3, seg=10, taper_to=0.17)
-                b.sphere("Fur_Deer_" + tag + "Up", knee, 0.17, seg=10, rings=6)
-                b.tube("Fur_Deer_" + tag + "Low", [knee, (x, 1.1, -1.25), foot], 0.13, seg=8, taper_to=0.09)
+                b.tube("Fur_Deer_" + tag + "Up", [hip, (x, 2.7, -1.22), knee], 0.26, seg=10, taper_to=0.15)
+                b.sphere("Fur_Deer_" + tag + "Up", knee, 0.15, seg=10, rings=6)
+                b.tube("Fur_Leg_" + tag + "Low", [knee, (x, 1.2, -1.25), foot], 0.115, seg=8, taper_to=0.08)
             else:
                 hip = (x, HIP_Y, HIP_Z)
                 knee = (x, HIND_HOCK[0], HIND_HOCK[1])
                 foot = (x, 0.46, HIND_FOOT_Z)
-                b.tube("Fur_Deer_" + tag + "Up", [hip, (x, 2.6, 1.95), knee], 0.4, seg=10, taper_to=0.17)
-                b.sphere("Fur_Deer_" + tag + "Up", knee, 0.17, seg=10, rings=6)
-                b.tube("Fur_Deer_" + tag + "Low", [knee, (x, 1.2, 1.9), foot], 0.13, seg=8, taper_to=0.09)
-            # Fessel, Huf (zwei Zehen) und Afterklauen
+                b.tube("Fur_Deer_" + tag + "Up", [hip, (x, 2.8, 1.95), knee], 0.36, seg=10, taper_to=0.15)
+                b.sphere("Fur_Deer_" + tag + "Up", knee, 0.15, seg=10, rings=6)
+                b.tube("Fur_Leg_" + tag + "Low", [knee, (x, 1.25, 1.9), foot], 0.115, seg=8, taper_to=0.08)
             fx, fz = foot[0], foot[2]
-            b.sphere("Fur_Deer_" + tag + "Low", (fx, 0.46, fz), 0.11, seg=8, rings=6)
-            for dx in (-0.065, 0.065):
-                b.box("Hoof_" + tag + "Low", (fx + dx, 0.17, fz - 0.04), (0.1, 0.34, 0.3), bevel=0.035, seg=2)
-            b.sphere("Hoof_" + tag + "Low", (fx, 0.55, fz + 0.1), 0.05, seg=6, rings=4)
+            b.sphere("Fur_Leg_" + tag + "Low", (fx, 0.46, fz), 0.1, seg=8, rings=6)
+            for dx in (-0.06, 0.06):
+                b.box("Hoof_" + tag + "Low", (fx + dx, 0.17, fz - 0.04), (0.09, 0.34, 0.3), bevel=0.03, seg=2)
+            b.sphere("Hoof_" + tag + "Low", (fx, 0.55, fz + 0.1), 0.045, seg=6, rings=4)
 
 
 def rig_data(objs):
