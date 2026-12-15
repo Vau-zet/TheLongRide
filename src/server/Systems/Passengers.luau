@@ -230,7 +230,7 @@ local function makeModel(ptype: PassengerTypes.PassengerType, isAnomaly: boolean
 		beard = look.beard,
 		backpack = if look.backpack then 1 else 0,
 		height = look.height,
-		avatar = ptype.Id,
+		avatar = nil, -- Katalog-Figuren vorerst aus (Valentin: zu kindlich). Spaeter: KI-Figuren
 	})
 	model.Name = "Passenger_" .. ptype.Id
 
