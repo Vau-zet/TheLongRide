@@ -123,7 +123,7 @@ def deer_skins():
         ((0.55, 3.8 + L, 1.8), (0.42, 0.82)),  # 11 Keule R
     ]
     ed = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (3, 8), (3, 9), (6, 10), (6, 11)]
-    out.append(skin_obj("Fur_Deer_Body", sp, ed, 3, 1.55))
+    out.append(skin_obj("Fur_Deer_Body", sp, ed, 2, 1.55))
     # Kopf: keilfoermig, schmale Schnauze, Unterkiefer
     hd = [
         ((0, 5.6, -3.1), (0.34, 0.38)),
@@ -328,6 +328,70 @@ def patch(src, name, cond, lift=0.045):
     return [_new_obj(name, bm)]
 
 
+def blades(src, tag, count, seed, flow, length=(0.1, 0.17), width=(0.028, 0.045), mix=None, zone=None):
+    """Kurzes Sommerfell: jede Haarflaeche ist EIN Dreieck, flach auf der Haut in Fellrichtung gelegt
+    (nur 1 Dreieck je Buescheln). Die Farben werden zufaellig gemischt (Rotbraun/Hellbraun/Dunkel), das ergibt
+    die typische gesprenkelte Rehdecke. mix(p, n, rng) -> Materialvorsilbe."""
+    import bmesh
+    import random
+    from mathutils import Vector
+
+    rng = random.Random(seed)
+    me = src.data
+    me.calc_loop_triangles()
+    tris = list(me.loop_triangles)
+    areas = [t.area for t in tris]
+    groups = {}
+    for t in rng.choices(tris, weights=areas, k=count):
+        a, b_, c = [me.vertices[i].co for i in t.vertices]
+        u, v = rng.random(), rng.random()
+        if u + v > 1:
+            u, v = 1 - u, 1 - v
+        p = a + (b_ - a) * u + (c - a) * v
+        n = Vector(t.normal).normalized()
+        if zone and not zone(p, n):
+            continue
+        d = Vector(flow) + Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25)))
+        d = d - n * d.dot(n)
+        if d.length < 1e-4:
+            continue
+        d.normalize()
+        side = d.cross(n)
+        if side.length < 1e-4:
+            continue
+        side.normalize()
+        w = rng.uniform(*width)
+        L = rng.uniform(*length)
+        base = p + n * 0.005
+        g = mix(p, n, rng) + "_" + tag
+        bm = groups.setdefault(g, bmesh.new())
+        v0 = bm.verts.new(base + side * w)
+        v1 = bm.verts.new(base - side * w)
+        v2 = bm.verts.new(base + d * L + n * 0.015)
+        try:
+            bm.faces.new((v0, v1, v2) if (v1.co - v0.co).cross(v2.co - v0.co).dot(n) > 0 else (v0, v2, v1))
+        except ValueError:
+            pass
+    out = []
+    for name, bm in groups.items():
+        if len(bm.faces):
+            out.append(_new_obj(name, bm))
+        else:
+            bm.free()
+    return out
+
+
+def _mix(dark, light):
+    def f(p, n, rng):
+        r = rng.random()
+        if n.z > 0.75:
+            return "Fur_Dark" if r < dark + 0.2 else ("Fur_Leg" if r < 0.75 else "Fur_Deer")
+        if n.z < -0.6:
+            return "Fur_Light" if r < light else "Fur_Leg"
+        return "Fur_Dark" if r < dark else ("Fur_Leg" if r < dark + 0.32 else "Fur_Deer")
+    return f
+
+
 def finish_deer(objs):
     """Haut aus Skelett-Huellen plus sauber aufliegende Farbfelder (kein Buescheldfell mehr)."""
     objs = objs + deer_skins()
@@ -338,7 +402,15 @@ def finish_deer(objs):
     extra += patch(head, "Fur_Dark_HeadFace", lambda c, n: c.y < -3.45 and n.z > 0.25 and abs(c.x) < 0.2, 0.02)
     extra += patch(head, "Fur_Light_HeadJawLine", lambda c, n: c.y < -3.35 and n.z < -0.45 and abs(c.x) < 0.2, 0.02)
     extra += patch(head, "Fur_Dark_HeadEyeRing", lambda c, n: abs(c.x) > 0.2 and abs(c.x) < 0.34 and 3.3 < c.y * -1 < 3.8 and 5.5 < c.z < 5.8 and abs(n.x) > 0.5, 0.02)
-    return objs + extra
+    fur = blades(body, "BodyFur", 9000, 5, (0, 1, -0.35), mix=_mix(0.12, 0.8))
+    fur += blades(head, "HeadFur", 1800, 9, (0, 1, -0.1), length=(0.05, 0.08), width=(0.03, 0.045),
+                  zone=lambda p, n: p.y > -3.75, mix=_mix(0.1, 0.5))
+    for fb in ("F", "B"):
+        for lr in ("L", "R"):
+            o = by["Fur_Deer_Leg%s%sUp" % (fb, lr)]
+            fur += blades(o, "Leg%s%sUpFur" % (fb, lr), 700, 20 + ord(fb) + ord(lr), (0, 0.15, -1),
+                          length=(0.06, 0.1), mix=_mix(0.05, 0.5))
+    return objs + extra + fur
 
 
 def rig_data(objs):
