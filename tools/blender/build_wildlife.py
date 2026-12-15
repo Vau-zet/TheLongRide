@@ -151,16 +151,21 @@ def deer_skins():
                 hip = (x, SHOULDER_Y + 0.35, SHOULDER_Z)
                 knee = (x, FRONT_KNEE[0], FRONT_KNEE[1])
                 foot = (x, 0.5, FRONT_FOOT_Z)
-                up = [(hip, (0.3, 0.3)), ((x, 2.75, -1.22), (0.17, 0.2)), (knee, (0.13, 0.13))]
-                lo = [(knee, (0.13, 0.13)), ((x, 1.2, -1.25), (0.08, 0.1)), (foot, (0.09, 0.09))]
+                # Oberarm (breit) -> Unterarm (schlank) -> Vorderfusswurzelgelenk
+                up = [(hip, (0.3, 0.3)), ((x, 2.95, -1.18), (0.2, 0.24)), ((x, 2.35, -1.22), (0.13, 0.16)), (knee, (0.12, 0.12))]
+                # Roehrbein: duenn, am Gelenk verdickt, Fesselgelenk, Kronrand
+                lo = [(knee, (0.12, 0.12)), ((x, 1.55, -1.24), (0.07, 0.085)), ((x, 0.85, -1.27), (0.065, 0.08)),
+                      ((x, 0.55, -1.28), (0.085, 0.09)), (foot, (0.08, 0.08))]
             else:
                 hip = (x, HIP_Y + 0.4, HIP_Z)
                 knee = (x, HIND_HOCK[0], HIND_HOCK[1])
                 foot = (x, 0.5, HIND_FOOT_Z)
-                up = [(hip, (0.4, 0.42)), ((x, 2.85, 1.95), (0.2, 0.26)), (knee, (0.13, 0.14))]
-                lo = [(knee, (0.13, 0.14)), ((x, 1.3, 1.95), (0.08, 0.1)), (foot, (0.09, 0.09))]
-            out.append(skin_obj("Fur_Deer_" + tag + "Up", up, [(0, 1), (1, 2)], 2, 1.25))
-            out.append(skin_obj("Fur_Leg_" + tag + "Low", lo, [(0, 1), (1, 2)], 2, 1.25))
+                # Oberschenkel nach vorn unten zum Kniegelenk, Unterschenkel nach hinten unten zum Sprunggelenk
+                up = [(hip, (0.4, 0.42)), ((x, 3.1, 1.35), (0.27, 0.3)), ((x, 2.55, 1.85), (0.15, 0.2)), (knee, (0.12, 0.14))]
+                lo = [(knee, (0.12, 0.14)), ((x, 1.6, 2.02), (0.07, 0.1)), ((x, 0.9, 1.92), (0.065, 0.085)),
+                      ((x, 0.58, 1.84), (0.085, 0.09)), (foot, (0.08, 0.08))]
+            out.append(skin_obj("Fur_Deer_" + tag + "Up", up, [(0, 1), (1, 2), (2, 3)], 2, 1.0))
+            out.append(skin_obj("Fur_Leg_" + tag + "Low", lo, [(0, 1), (1, 2), (2, 3), (3, 4)], 2, 1.0))
     return out
 
 
@@ -176,18 +181,18 @@ def deer(b):
     b.sphere("Eye_Dark_HeadNose", H(0, 5.17, -4.66), 1.0, scale=(0.12, 0.09, 0.07), seg=12, rings=8)
     b.sphere("Fur_Dark_HeadFace", H(0, 5.37, -4.1), 1.0, scale=(0.12, 0.05, 0.3), seg=10, rings=6, rot=rx(14))
     for sx in (-1, 1):
-        b.sphere("Eye_Dark_HeadEyes", H(sx * 0.31, 5.62, -3.7), 0.11, scale=(0.8, 1.0, 1.0), seg=12, rings=8)
+        b.sphere("Eye_Dark_HeadEyes", H(sx * 0.31, 5.62, -3.7), 0.085, scale=(0.7, 1.0, 1.0), seg=12, rings=8)
         b.sphere("Fur_Light_HeadBrow", H(sx * 0.31, 5.78, -3.66), 1.0, scale=(0.09, 0.03, 0.1), seg=8, rings=5)
         b.sphere("Fur_Dark_HeadCheek", H(sx * 0.3, 5.42, -3.85), 1.0, scale=(0.03, 0.07, 0.2), seg=8, rings=5)
-        ear = rz(sx * -35) @ rx(-10)
-        b.sphere("Fur_Deer_HeadEars", (sx * 0.48, 6.0, -3.15), 1.0, scale=(0.05, 0.52, 0.26), seg=16, rings=10, rot=ear)
-        b.sphere("Fur_Light_HeadEarIn", (sx * 0.45, 6.0, -3.17), 1.0, scale=(0.03, 0.42, 0.19), seg=16, rings=10, rot=ear)
+        ear = rz(sx * -30) @ rx(-22)
+        b.sphere("Fur_Deer_HeadEars", (sx * 0.48, 6.0, -3.15), 1.0, scale=(0.045, 0.62, 0.2), seg=16, rings=10, rot=ear)
+        b.sphere("Fur_Light_HeadEarIn", (sx * 0.45, 6.0, -3.17), 1.0, scale=(0.03, 0.5, 0.14), seg=16, rings=10, rot=ear)
         base = (sx * 0.15, 5.97, -3.25)
-        m1 = (sx * 0.22, 6.55, -3.3)
-        m2 = (sx * 0.34, 7.15, -3.4)
-        m3 = (sx * 0.42, 7.6, -3.5)
+        m1 = (sx * 0.22, 6.4, -3.3)
+        m2 = (sx * 0.32, 6.8, -3.38)
+        m3 = (sx * 0.38, 7.1, -3.45)
         b.tube("Antler_HeadHorns", [base, m1, m2, m3], 0.07, seg=7, taper_to=0.025)
-        b.tube("Antler_HeadHorns", [m1, (sx * 0.2, 6.75, -3.55), (sx * 0.15, 7.05, -3.7)], 0.045, seg=6, taper_to=0.015)
+        b.tube("Antler_HeadHorns", [m1, (sx * 0.2, 6.6, -3.55), (sx * 0.16, 6.85, -3.68)], 0.045, seg=6, taper_to=0.015)
         b.sphere("Antler_HeadHorns", (sx * 0.15, 6.0, -3.25), 0.12, scale=(1.3, 0.6, 1.3), seg=10, rings=6)
     # weisser Spiegel (herzfoermig, auch seitlich sichtbar) am Rumpf
     for sx in (-1, 1):
@@ -237,60 +242,50 @@ def _new_obj(name, bm):
     return obj
 
 
-def add_fur(body, seed=5):
-    """Fellbuescheln: tausende kleine, nach hinten gelegte Spitzen auf der Rumpfhuelle, je nach Lage
-    in drei Fellfarben (Rueckenstreifen dunkel, Bauch hell, Flanke normal)."""
+def add_fur(src, tag, count, seed, length=(0.13, 0.22), width=(0.07, 0.11), zone=None, color=None):
+    """Fellbuescheln (nach hinten gelegte Spitzen) auf der Huelle von src. tag haengt am Teilnamen
+    (z. B. BodyFur, HeadFur, LegFLUpFur), damit das Spiel sie mit dem Teil mitbewegt.
+    color(p, n, rng) -> Materialvorsilbe (Fur_Deer/Fur_Dark/Fur_Light/Fur_Leg)."""
     import bmesh
     import random
     from mathutils import Vector
 
     rng = random.Random(seed)
-    me = body.data
+    me = src.data
     me.calc_loop_triangles()
     tris = list(me.loop_triangles)
     areas = [t.area for t in tris]
-    groups = {"Fur_Deer_BodyFur": bmesh.new(), "Fur_Dark_BodyFur": bmesh.new(), "Fur_Light_BodyFur": bmesh.new(),
-              "Fur_Leg_BodyFur": bmesh.new()}
+    groups = {}
     back = Vector((0, 1, 0))  # Blender +y = Roblox +z (nach hinten)
-    placed = 0
-    for t in rng.choices(tris, weights=areas, k=5200):
+    for t in rng.choices(tris, weights=areas, k=count):
         a, b_, c = [me.vertices[i].co for i in t.vertices]
         u, v = rng.random(), rng.random()
         if u + v > 1:
             u, v = 1 - u, 1 - v
         p = a + (b_ - a) * u + (c - a) * v
         n = Vector(t.normal).normalized()
-        if n.z > 0.7 and abs(p.x) < 0.35:
-            g = "Fur_Dark_BodyFur" if rng.random() < 0.55 else "Fur_Deer_BodyFur"
-        elif n.z < -0.6:
-            g = "Fur_Light_BodyFur" if rng.random() < 0.85 else "Fur_Deer_BodyFur"
-        else:
-            g = "Fur_Leg_BodyFur" if rng.random() < 0.3 else "Fur_Deer_BodyFur"
-        d = back + Vector((0, 0, -0.5)) + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2)))
+        if zone and not zone(p, n):
+            continue
+        g = color(p, n, rng) + "_" + tag
+        d = back + Vector((0, 0, -0.55)) + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2)))
         d = d - n * d.dot(n)
         if d.length < 1e-4:
             continue
-        ax = (d.normalized() * 0.8 + n * 0.45).normalized()
-        L = rng.uniform(0.13, 0.22)
-        w = rng.uniform(0.07, 0.11)
+        ax = (d.normalized() * 0.8 + n * 0.4).normalized()
+        L = rng.uniform(*length)
+        w = rng.uniform(*width)
         side = ax.cross(n)
         if side.length < 1e-4:
             continue
         side.normalize()
-        up = n
-        base = p - n * 0.05
-        v0 = base + side * w
-        v1 = base - side * w
-        v2 = base + up * w * 0.7
-        tip = base + ax * L + n * 0.04
-        bm = groups[g]
-        vs = [bm.verts.new(x) for x in (v0, v1, v2, tip)]
+        base = p - n * 0.04
+        bm = groups.setdefault(g, bmesh.new())
+        vs = [bm.verts.new(x) for x in (base + side * w, base - side * w, base + n * w * 0.7, base + ax * L + n * 0.03)]
         for f in ((vs[0], vs[1], vs[3]), (vs[1], vs[2], vs[3]), (vs[2], vs[0], vs[3])):
             try:
                 bm.faces.new(f)
             except ValueError:
                 pass
-        placed += 1
     out = []
     for name, bm in groups.items():
         if len(bm.faces):
@@ -301,11 +296,36 @@ def add_fur(body, seed=5):
     return out
 
 
+def _body_color(p, n, rng):
+    import math
+
+    if n.z > 0.7 and abs(p.x) < 0.35:
+        return "Fur_Dark" if rng.random() < 0.55 else "Fur_Deer"
+    if n.z < -0.8:
+        return "Fur_Light" if rng.random() < 0.85 else "Fur_Deer"
+    # Flecken in Rotbraun / Hellbraun (langsame Wellen ueber den Rumpf)
+    k = math.sin(p.y * 1.7 + p.x * 3.1) + math.sin(p.y * 0.8 - p.z * 2.3)
+    if k > 0.9:
+        return "Fur_Leg" if rng.random() < 0.55 else "Fur_Deer"
+    return "Fur_Leg" if rng.random() < 0.12 else "Fur_Deer"
+
+
 def finish_deer(objs):
     """Rumpf/Kopf verschmelzen, Fell auflegen. Gibt die neue Objektliste zurueck."""
     objs = objs + deer_skins()
-    body = [o for o in objs if o.name == "Fur_Deer_Body"][0]
-    return objs + add_fur(body)
+    byname = {o.name: o for o in objs}
+    fur = add_fur(byname["Fur_Deer_Body"], "BodyFur", 6200, 5, color=_body_color)
+    # Kopf: kurzes glattes Fell (nicht an Schnauze/Nase), Hals bis zum Genick liegt am Rumpf
+    fur += add_fur(byname["Fur_Deer_Head"], "HeadFur", 900, 9, length=(0.06, 0.1), width=(0.05, 0.07),
+                   zone=lambda p, n: p.y > -3.75 and not (abs(p.x) < 0.2 and n.z < -0.3),
+                   color=lambda p, n, r: "Fur_Leg" if r.random() < 0.3 else "Fur_Deer")
+    # Oberschenkel / Unterarme
+    for fb in ("F", "B"):
+        for lr in ("L", "R"):
+            o = byname["Fur_Deer_Leg%s%sUp" % (fb, lr)]
+            fur += add_fur(o, "Leg%s%sUpFur" % (fb, lr), 160, 20 + ord(fb) + ord(lr), length=(0.08, 0.13),
+                           width=(0.06, 0.09), color=lambda p, n, r: "Fur_Leg" if r.random() < 0.5 else "Fur_Deer")
+    return objs + fur
 
 
 def rig_data(objs):
@@ -374,6 +394,9 @@ def main():
         rbxlib.render_preview(os.path.join(out, "previews", "wildlife.png"), objs,
                               cam_loc=(14, -16, 7), look_at=(0, 0, 4), lens=40, size=(1000, 700),
                               samples=48, sun_angle=(55, 0, -40), ground_z=0)
+        rbxlib.render_preview(os.path.join(out, "previews", "wildlife_head.png"), objs,
+                              cam_loc=(-6.5, -12.5, 7.4), look_at=(-1.6, -2.4, 5.3), lens=55, size=(1000, 700),
+                              samples=32, sun_angle=(55, 0, -40), ground_z=0)
         rbxlib.render_preview(os.path.join(out, "previews", "wildlife_front.png"), objs,
                               cam_loc=(-12, -14, 7), look_at=(0, 0, 4), lens=40, size=(1000, 700),
                               samples=32, sun_angle=(55, 0, -40), ground_z=0)

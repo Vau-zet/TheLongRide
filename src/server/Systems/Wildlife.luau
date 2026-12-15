@@ -114,7 +114,7 @@ local function buildRig(model: Model): ({ RigPart }?, Vector3)
 				kind = "leg" .. fb
 				side = if lr == "L" then 0 else 1
 				table.insert(joints, joint("hip" .. fb .. lr))
-				if seg == "Low" then
+				if string.sub(seg, 1, 3) == "Low" then
 					table.insert(joints, joint("knee" .. fb .. lr))
 					kind = kind .. "Low"
 				end
