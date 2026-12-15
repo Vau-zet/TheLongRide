@@ -239,3 +239,10 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 ## T-35 Controller-Steuerung prüfen (13.12.2026, offen, ungetestet)
 
 - Mit Xbox/PS-Controller fahren, Totzone 0.15, Kamera-Stick, Prompts X/Y/B in Studio testen.
+
+## T-42 Fixes: Benzin, leuchtende Straße, Runterfallen/Verschwinden (16.12.2026)
+- Benzin: `FuelPerStud` 0.012 → 0.003 (Tank = 20000 Studs ≈ 6 Min Vollgas statt 90 s).
+- Leuchtende Straße: Leitnägel und Leitpfosten-Reflektoren waren `Neon` → SmoothPlastic; Rand-/Mittellinien dunkler.
+- Runterfallen/Wohnmobil verschwindet: `Vehicle.drive` merkt sich eine sichere Pose und setzt das Wohnmobil bei Y < -12, NaN oder X > 120 dorthin zurück; Spieler unter Y -25 werden zum Wohnmobil geholt (sonst Tod/„Todesscreen“ durch Void).
+- NICHT getestet (kein Studio, kein Luau-Analyzer verfügbar): alles oben ist nur per Code-Review geprüft. Ursache für „Todesscreen“ ist vermutet (Void-Tod → Round.checkGameOver), nicht reproduziert.
+- Offen: Küche/Laufwege (Gang rechnerisch ~6 Studs), Flackern (Straßenschichten waren schon gestaffelt; Innenraum nach Regeln gebaut) – beides braucht einen Studio-Test.

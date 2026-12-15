@@ -58,7 +58,7 @@ Config.Vehicle = {
 	AntiRoll = 15, -- Rueckstellmoment pro Radiant in Masse * g * Studs
 	AntiRollDamping = 0.5,
 
-	FuelPerStud = 0.012, -- Liter pro gefahrenem Stud
+	FuelPerStud = 0.003, -- Liter pro gefahrenem Stud (60 L = 20000 Studs = ca. 6 Min. Vollgas; vorher 0.012 = nur 90 s)
 	SuspensionTravel = 1.8, -- Studs Federweg nach oben/unten
 	ClimbLiftG = 0.55, -- Kletterhilfe: Anheben der Front, wenn der Wagen mit Gas festhaengt
 	ClimbPushG = 0.12,
