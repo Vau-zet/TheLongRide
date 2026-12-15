@@ -78,12 +78,6 @@ def deer(b):
     # Hals: kraeftig am Ansatz, schraeg nach vorne-oben, Kopf eher waagerecht getragen
     b.tube(G, [(0, 3.95 + L, -1.7), (0, 4.3 + L, -2.1), (0, 4.62 + L, -2.5), HEAD_J], 0.62, seg=14, taper_to=0.34)
     b.sphere(G, (0, 4.3 + L, -1.35), 1.0, scale=(0.36, 0.3, 0.75), seg=12, rings=8)  # Widerrist
-    # dunkler Rueckensattel / dunkle Halsoberseite
-    b.sphere("Fur_Dark_Back", (0, 4.05 + L, 0.4), 1.0, scale=(0.5, 0.28, 2.0), seg=14, rings=8)
-    b.tube("Fur_Dark_Back", [(0, 4.28 + L, -1.8), (0, 4.62 + L, -2.2), (0, 4.95 + L, -2.7)], 0.2, seg=8, taper_to=0.14)
-    # heller Bauch, Brustlatz
-    b.sphere("Fur_Light_Belly", (0, 2.95 + L, 0.1), 1.0, scale=(0.46, 0.28, 2.2), seg=14, rings=8)
-    b.sphere("Fur_Light_Chest", (0, 3.55 + L, -2.0), 1.0, scale=(0.3, 0.45, 0.33), seg=10, rings=6)
     # weisser Spiegel, auch seitlich sichtbar
     for sx in (-1, 1):
         b.sphere("Fur_Light_Rump", (sx * 0.22, 3.85 + L, 2.6), 1.0, scale=(0.3, 0.5, 0.22), seg=10, rings=6,
@@ -95,9 +89,9 @@ def deer(b):
     H = "Fur_Deer_Head"
     b.sphere(H, (hx, 5.3 + hy, -3.15 + hz), 1.0, scale=(0.34, 0.38, 0.58), seg=16, rings=10, rot=rx(25))
     b.sphere(H, (hx, 5.1 + hy, -3.5 + hz), 1.0, scale=(0.28, 0.28, 0.55), seg=14, rings=8, rot=rx(25))
-    b.tube("Fur_Dark_HeadFace", [(0, 5.2 + hy, -3.5 + hz), (0, 5.02 + hy, -3.95 + hz), (0, 4.93 + hy, -4.28 + hz)],
+    b.tube(H, [(0, 5.2 + hy, -3.5 + hz), (0, 5.02 + hy, -3.95 + hz), (0, 4.93 + hy, -4.28 + hz)],
            0.24, seg=12, taper_to=0.16)
-    b.tube("Fur_Light_HeadJaw", [(0, 4.97 + hy, -3.3 + hz), (0, 4.84 + hy, -3.9 + hz), (0, 4.86 + hy, -4.25 + hz)],
+    b.tube(H, [(0, 4.97 + hy, -3.3 + hz), (0, 4.84 + hy, -3.9 + hz), (0, 4.86 + hy, -4.25 + hz)],
            0.17, seg=10, taper_to=0.13)
     b.sphere("Fur_Light_HeadMuzzle", (0, 4.9 + hy, -4.2 + hz), 1.0, scale=(0.2, 0.17, 0.2), seg=10, rings=6)
     b.sphere("Eye_Dark_HeadNose", (0, 5.0 + hy, -4.38 + hz), 1.0, scale=(0.15, 0.11, 0.1), seg=10, rings=6)
@@ -144,8 +138,116 @@ def deer(b):
             fx, fz = foot[0], foot[2]
             b.sphere("Fur_Leg_" + tag + "Low", (fx, 0.46, fz), 0.1, seg=8, rings=6)
             for dx in (-0.06, 0.06):
-                b.box("Hoof_" + tag + "Low", (fx + dx, 0.17, fz - 0.04), (0.09, 0.34, 0.3), bevel=0.03, seg=2)
+                b.cyl("Hoof_" + tag + "Low", (fx + dx, 0.17, fz - 0.03), 0.075, 0.34, axis="y", seg=6, radius2=0.05)
             b.sphere("Hoof_" + tag + "Low", (fx, 0.55, fz + 0.1), 0.045, seg=6, rings=4)
+
+
+def _smooth_obj(o, voxel, ratio=0.6, smooth_iter=4):
+    """Teile eines Objekts zu EINER nahtlosen Huelle verschmelzen (Voxel-Remesh), glaetten, reduzieren."""
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    o.data.remesh_voxel_size = voxel
+    bpy.ops.object.voxel_remesh()
+    m = o.modifiers.new("sm", "SMOOTH")
+    m.factor = 0.8
+    m.iterations = smooth_iter
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    m = o.modifiers.new("dec", "DECIMATE")
+    m.ratio = ratio
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    for poly in o.data.polygons:
+        poly.use_smooth = True
+    o.data.update()
+
+
+def _new_obj(name, bm):
+    from rbxlib import material
+
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(material(name))
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return obj
+
+
+def add_fur(body, seed=5):
+    """Fellbuescheln: tausende kleine, nach hinten gelegte Spitzen auf der Rumpfhuelle, je nach Lage
+    in drei Fellfarben (Rueckenstreifen dunkel, Bauch hell, Flanke normal)."""
+    import bmesh
+    import random
+    from mathutils import Vector
+
+    rng = random.Random(seed)
+    me = body.data
+    me.calc_loop_triangles()
+    tris = list(me.loop_triangles)
+    areas = [t.area for t in tris]
+    groups = {"Fur_Deer_BodyFur": bmesh.new(), "Fur_Dark_BodyFur": bmesh.new(), "Fur_Light_BodyFur": bmesh.new(),
+              "Fur_Leg_BodyFur": bmesh.new()}
+    back = Vector((0, 1, 0))  # Blender +y = Roblox +z (nach hinten)
+    placed = 0
+    for t in rng.choices(tris, weights=areas, k=4200):
+        a, b_, c = [me.vertices[i].co for i in t.vertices]
+        u, v = rng.random(), rng.random()
+        if u + v > 1:
+            u, v = 1 - u, 1 - v
+        p = a + (b_ - a) * u + (c - a) * v
+        n = Vector(t.normal).normalized()
+        if n.z > 0.7 and abs(p.x) < 0.35:
+            g = "Fur_Dark_BodyFur" if rng.random() < 0.55 else "Fur_Deer_BodyFur"
+        elif n.z < -0.35:
+            g = "Fur_Light_BodyFur" if rng.random() < 0.85 else "Fur_Deer_BodyFur"
+        else:
+            g = "Fur_Leg_BodyFur" if rng.random() < 0.3 else "Fur_Deer_BodyFur"
+        d = back + Vector((0, 0, -0.5)) + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2)))
+        d = d - n * d.dot(n)
+        if d.length < 1e-4:
+            continue
+        ax = (d.normalized() * 0.8 + n * 0.45).normalized()
+        L = rng.uniform(0.2, 0.34)
+        w = rng.uniform(0.09, 0.15)
+        side = ax.cross(n)
+        if side.length < 1e-4:
+            continue
+        side.normalize()
+        up = n
+        base = p - n * 0.05
+        v0 = base + side * w
+        v1 = base - side * w
+        v2 = base + up * w * 0.7
+        tip = base + ax * L + n * 0.04
+        bm = groups[g]
+        vs = [bm.verts.new(x) for x in (v0, v1, v2, tip)]
+        for f in ((vs[0], vs[1], vs[3]), (vs[1], vs[2], vs[3]), (vs[2], vs[0], vs[3])):
+            try:
+                bm.faces.new(f)
+            except ValueError:
+                pass
+        placed += 1
+    out = []
+    for name, bm in groups.items():
+        if len(bm.faces):
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            out.append(_new_obj(name, bm))
+        else:
+            bm.free()
+    return out
+
+
+def finish_deer(objs):
+    """Rumpf/Kopf verschmelzen, Fell auflegen. Gibt die neue Objektliste zurueck."""
+    for o in objs:
+        if o.name.startswith("Fur_Deer_Body"):
+            body = o
+            _smooth_obj(o, 0.11, ratio=0.55, smooth_iter=2)
+        elif o.name == "Fur_Deer_Head":
+            _smooth_obj(o, 0.05, ratio=0.6, smooth_iter=3)
+    return objs + add_fur(body)
 
 
 def rig_data(objs):
@@ -195,6 +297,8 @@ def main():
         b = rbxlib.Builder()
         fn(b)
         objs = b.build_objects()
+        if name == "Deer":
+            objs = finish_deer(objs)
         total = 0
         for o in objs:
             t = rbxlib.triangle_count(o)
