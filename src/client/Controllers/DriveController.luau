@@ -474,7 +474,12 @@ local function step(dt: number)
 	local limit = 38 / math.max(math.abs(v), 1)
 	yaw = math.clamp(yaw, -limit, limit)
 	-- immer aufrecht halten
-	local level = ch.CFrame.UpVector:Cross(Vector3.yAxis) * 6
+	-- Auf Steigungen mit der Fahrbahn nicken (Normale der Strasse), sonst waagerecht
+	local targetUp = Vector3.yAxis
+	if hit and hit.Normal.Y > 0.9 then
+		targetUp = hit.Normal
+	end
+	local level = ch.CFrame.UpVector:Cross(targetUp) * 6
 	ch.AssemblyAngularVelocity = Vector3.new(level.X, yaw, level.Z)
 end
 

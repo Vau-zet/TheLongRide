@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameState = require(script.Parent.GameState)
 local Vehicle = require(script.Parent.Vehicle)
 local World = require(script.Parent.World)
+local RoadShape = require(script.Parent.RoadShape)
 
 local P = Config.Pursuit
 
@@ -119,7 +120,7 @@ end
 local function spawnCar(z: number, x: number)
 	local m, flash = buildCar()
 	local c: Car = { model = m, x = x, z = z, lastShot = os.clock(), flash = flash }
-	m:PivotTo(CFrame.new(c.x, 0.4, c.z))
+	m:PivotTo(CFrame.new(RoadShape.x(c.z) + c.x, 0.4 + RoadShape.y(c.z), c.z))
 	m.Parent = folder
 	table.insert(cars, c)
 end
@@ -277,10 +278,12 @@ function Pursuers.start()
 				c.z = rvPos.Z + P.MaxGap + (i - 1) * 30
 			end
 			c.z = math.max(c.z - P.Speed * dt, minZ)
-			local laneX = math.clamp(rvPos.X + (if i == 1 then 0 elseif i % 2 == 0 then -8 else 8), -10, 10)
+			-- c.x ist der Abstand zur Strassenmitte (die Strasse hat Kurven und Huegel)
+			local laneX = math.clamp(rvPos.X - RoadShape.x(rvPos.Z) + (if i == 1 then 0 elseif i % 2 == 0 then -8 else 8), -10, 10)
 			c.x += (laneX - c.x) * math.min(dt * 0.8, 1)
-			local yaw = math.atan2(-(laneX - c.x) * 0.3, 8)
-			c.model:PivotTo(CFrame.new(c.x, 0.4, c.z) * CFrame.Angles(0, yaw, 0))
+			local steer = math.atan2(-(laneX - c.x) * 0.3, 8)
+			local cx, cy = RoadShape.x(c.z) + c.x, 0.4 + RoadShape.y(c.z)
+			c.model:PivotTo(CFrame.new(cx, cy, c.z) * RoadShape.tilt(c.z) * CFrame.Angles(0, steer, 0))
 			local gap = c.z - rvPos.Z
 			nearest = math.min(nearest, gap)
 			local close = gap < P.CatchDistance

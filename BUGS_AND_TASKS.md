@@ -261,3 +261,10 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 ## T-45 Fahrten: Reichweite im HUD (16.12.2026)
 - `Hud.luau`: Benzinanzeige zeigt jetzt die Reichweite in km (aus `FuelPerStud`), damit man Tankstellen planen kann.
 - Straßenoptik (T-42: Leitnägel/Reflektoren nicht mehr Neon) und Fahrverhalten unverändert; weitere Fahrwerk-/Straßenänderungen ohne Studio-Test wären Raten. Bitte konkret sagen, was sich schlecht anfühlt (Lenkung, Tempo, Kurven, Optik).
+
+## T-46 Kurven und Hügel (16.12.2026) – Branch `claude/strasse-kurven-huegel`
+- NEU `src/server/Systems/RoadShape.luau`: Streckenverlauf der festen Welt (0 … -8900). Orte (Tankstellen, Werkstätten, Brücken, Haltestellen, Camp, See, Dorf, Start) liegen auf geraden, flachen Plateaus; dazwischen S-Kurven (Versatz bis ±22 Studs, Kurvensteigung ≤ 0,18) und Hügel (bis ~8 Studs hoch, Steigung ≤ ~6°). Vorschau: `assets/previews/strecke_verlauf.png`. Endlose Strecke (ab -8900) bleibt gerade.
+- `World.luau`: Fahrbahn/Schotter/Randlinien in 10-Stud-Segmenten entlang der Kurve; Hügelrücken (Platte + Keile) unter der Straße; `bendWorld` verschiebt alles andere (Bäume, Props, Orte, Marker) um den Versatz, Fahrbahn-Details werden mitgekippt; Stromleitung folgt der Straße; Gras-Terrain wird unter Kurven/Hügeln ausgeschnitten; Warnschilder („ACHTUNG Kurven/Steigung“) vor den Abschnitten.
+- Folgeänderungen: Verfolger fahren der Kurve nach (Pursuers), Belagerer stehen auf Hügeln richtig (Siege), Wohnmobil nickt mit der Fahrbahn (DriveController), Absturz-Wächter akzeptiert Höhe bis 30 (Vehicle).
+- Geprüft: Syntax aller geänderten Dateien mit luau-analyze (keine Syntaxfehler); RoadShape-Mathematik unter dem Luau-Interpreter (Steigungen, Plateaus, Start/Ende = 0).
+- NICHT getestet (kein Studio!): ob Orte/Brücken/Häuser nach der Verschiebung sauber sitzen, ob Kurven-/Hügelkanten sichtbar abstufen (Keile sind je 10 Studs), Gras am Hügelrand, Performance (mehr Teile), Wohnmobil-Nicken, Verfolger-Autos, ob Warnschild-Text lesbar ist. Bei Problemen Branch nicht mergen und mir die Beobachtung schicken.

@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 
 local AssetLook = require(ReplicatedStorage.Shared.AssetLook)
 local Regions = require(ReplicatedStorage.Shared.Regions)
+local RoadShape = require(script.Parent.RoadShape)
 
 local World = {}
 
@@ -40,6 +41,30 @@ World.RIVER_GAP = 30 -- Breite der Rinne inkl. Boeschungen
 World.BOUNDARY_X = 170 -- unsichtbare Grenze links/rechts der Strasse
 World.LAKE_Z = -6900 -- See links der Strasse mit Steg
 World.TOWN_Z = -8300 -- Geisterdorf Alt-Hollen
+
+-- Streckenverlauf (Kurven/Huegel, siehe RoadShape): Orte bleiben auf geraden, flachen Plateaus
+do
+	local keys: { { number } } = {}
+	for _, z in World.REST_STOPS do
+		table.insert(keys, { z, 100 })
+	end
+	for _, z in World.WORKSHOPS do
+		table.insert(keys, { z, 65 })
+	end
+	for _, z in { World.CAMP_Z } do
+		table.insert(keys, { z, 60 })
+	end
+	table.insert(keys, { World.HUNTING_STAND_Z, 50 })
+	for _, rz in World.RIVERS do
+		table.insert(keys, { rz, 55 })
+	end
+	table.insert(keys, { World.LAKE_Z, 340 })
+	table.insert(keys, { World.TOWN_Z, 270 })
+	for _, sp in PASSENGER_SPOTS do
+		table.insert(keys, { sp.z, 65 })
+	end
+	RoadShape.configure(keys)
+end
 
 local root: Folder
 local markers: Folder
@@ -857,7 +882,17 @@ local function applyGrass(zones: { { number } }): { { any } }
 		terrain:FillBlock(bx[1], bx[2], bx[3])
 	end
 	for _, c in zones do
-		terrain:FillBlock(CFrame.new((c[3] + c[4]) / 2, 1, c[1]), Vector3.new(c[4] - c[3], 10, c[2] * 2), Enum.Material.Air)
+		terrain:FillBlock(CFrame.new((c[3] + c[4]) / 2 + RoadShape.x(c[1]), 1, c[1]), Vector3.new(c[4] - c[3], 10, c[2] * 2), Enum.Material.Air)
+	end
+	-- Gras-Terrain unter/neben Kurven und Huegeln wegnehmen (sonst waechst es durch die Strasse)
+	local z = World.ROAD_START_Z
+	while z > RoadShape.FIXED_END do
+		if RoadShape.active(z, z - 30) then
+			local hilly = RoadShape.y(z) > 0.05 or RoadShape.y(z - 30) > 0.05
+			local w = if hilly then (RoadShape.RIDGE_HALF + RoadShape.SLOPE_WIDTH) * 2 + 10 else World.ROAD_WIDTH + 16
+			terrain:FillBlock(CFrame.new(RoadShape.x(z - 15), 1, z - 15), Vector3.new(w, 10, 36), Enum.Material.Air)
+		end
+		z -= 30
 	end
 	return boxes
 end
@@ -900,13 +935,78 @@ local function buildGroundAndRoad()
 		end
 	end
 
-	-- Strasse in Stuecken von 500 Studs (kurze Teile flackern weniger), exakt aneinander
+	-- Strasse in Stuecken von 500 Studs (kurze Teile flackern weniger), exakt aneinander.
+	-- Wo die Strasse Kurven/Huegel hat (RoadShape), stattdessen kurze Segmente entlang der Kurve.
 	local road = Instance.new("Folder")
 	road.Name = "Road"
 	road.Parent = root
+	local function roadSegments(zTop: number, zBot: number)
+		local SEG = 10
+		local rw = World.ROAD_WIDTH
+		local z = zTop
+		while z > zBot do
+			local z1 = math.max(z - SEG, zBot)
+			local a = Vector3.new(RoadShape.x(z), RoadShape.y(z), z)
+			local b = Vector3.new(RoadShape.x(z1), RoadShape.y(z1), z1)
+			local zm = (z + z1) / 2
+			local look = CFrame.lookAt((a + b) / 2, b)
+			local len = (a - b).Magnitude + 0.1
+			local function seg(name: string, size: Vector3, off: Vector3, color: Color3, mat: Enum.Material, solid: boolean)
+				local p = part({
+					Name = name,
+					Size = size,
+					CFrame = look * CFrame.new(off),
+					Color = color,
+					Material = mat,
+					CanCollide = solid,
+					CanQuery = solid,
+					Parent = road,
+				})
+				p:SetAttribute("Bent", true)
+				return p
+			end
+			seg("Road", Vector3.new(rw, 0.4, len), Vector3.new(0, 0.2, 0), Color3.fromRGB(45, 45, 48), Enum.Material.Asphalt, true)
+			for _, s in { -1, 1 } do
+				seg("Shoulder", Vector3.new(5, 0.3, len), Vector3.new(s * (rw / 2 + 2.52), 0.17, 0), Color3.fromRGB(85, 80, 70), Enum.Material.Pebble, true)
+				seg("EdgeLine", Vector3.new(0.4, 0.04, len), Vector3.new(s * (rw / 2 - 1), 0.54, 0), Color3.fromRGB(150, 150, 142), Enum.Material.SmoothPlastic, false)
+			end
+			-- Huegelruecken: breite Platte unter der Strasse, seitlich auslaufende Keile
+			local ya, yb = a.Y, b.Y
+			if math.max(ya, yb) > 0.3 then
+				local region = Regions.at(zm)
+				local top = math.max(ya, yb)
+				local thick = top + 2
+				local half = RoadShape.RIDGE_HALF
+				local slab = seg("HillRidge", Vector3.new(half * 2, thick, len), Vector3.new(0, -0.05 - thick / 2, 0), region.groundColor, region.groundMaterial, true)
+				slab.CastShadow = false
+				local h = (ya + yb) / 2
+				local mx = (a.X + b.X) / 2
+				for _, s in { -1, 1 } do
+					local w = Instance.new("WedgePart")
+					w.Name = "HillSlope"
+					w.Anchored = true
+					w.Size = Vector3.new(math.abs(z - z1) + 0.1, h, RoadShape.SLOPE_WIDTH)
+					w.CFrame = CFrame.new(mx + s * (half + RoadShape.SLOPE_WIDTH / 2), h / 2 - 0.05, zm) * CFrame.Angles(0, if s > 0 then -math.pi / 2 else math.pi / 2, 0)
+					w.Color = region.groundColor
+					w.Material = region.groundMaterial
+					w.TopSurface = Enum.SurfaceType.Smooth
+					w.BottomSurface = Enum.SurfaceType.Smooth
+					w.CastShadow = false
+					w:SetAttribute("Bent", true)
+					w.Parent = road
+				end
+			end
+			z = z1
+		end
+	end
 	local z0 = span.top
 	while z0 > span.bot do
 		local z1 = math.max(z0 - 500, span.bot)
+		if RoadShape.active(z0, z1) then
+			roadSegments(z0, z1)
+			z0 = z1
+			continue
+		end
 		local len = z0 - z1
 		local cz = (z0 + z1) / 2
 		part({
@@ -1809,7 +1909,7 @@ local function buildPowerLine()
 				z = rz - World.RIVER_GAP / 2 - 3
 			end
 		end
-		local base = Vector3.new(POLE_X, 0, z)
+		local base = Vector3.new(POLE_X + RoadShape.x(z), RoadShape.y(z) * RoadShape.profile(math.abs(POLE_X)), z)
 		if not placeProp("PowerPole", folder, CFrame.new(base)) then
 			part({
 				Name = "Pole",
@@ -2553,6 +2653,35 @@ local function buildTown(z0: number)
 	end
 end
 
+-- Verschiebt alles, was bei x=0 gerade gebaut wurde, passend zum Streckenverlauf:
+-- seitlich um RoadShape.x(z), in der Hoehe um RoadShape.y(z) * Gelaendeprofil(|x|).
+-- Fahrbahn-Details (RoadWear, Mittelstreifen) werden zusaetzlich mit der Strasse gekippt.
+local function bendWorld(container: Instance)
+	for _, d in container:GetDescendants() do
+		if not d:IsA("BasePart") or d:GetAttribute("Bent") then
+			continue
+		end
+		local name = d.Name
+		if string.sub(name, 1, 7) == "Ground_" or name == "Wall" or name == "Hill" or d:FindFirstAncestor("PowerLine") then
+			continue
+		end
+		local cf = d.CFrame
+		local pos = cf.Position
+		local dx, hy = RoadShape.x(pos.Z), RoadShape.y(pos.Z)
+		if dx == 0 and hy == 0 then
+			continue
+		end
+		local dy = hy * RoadShape.profile(math.abs(pos.X))
+		local parent = d.Parent
+		local onRoad = name == "LaneMark" or (parent ~= nil and parent.Name == "RoadWear")
+		if onRoad then
+			d.CFrame = CFrame.new(pos + Vector3.new(dx, dy, 0)) * RoadShape.tilt(pos.Z) * cf.Rotation
+		else
+			d.CFrame = cf + Vector3.new(dx, dy, 0)
+		end
+	end
+end
+
 function World.init()
 	-- Reste der Studio-Vorlage "Baseplate" stoeren: zweiter Spawnpunkt am Ursprung,
 	-- Bodenplatte ueberschneidet sich mit dem Wohnmobil und zerlegt es beim Start.
@@ -2593,6 +2722,41 @@ function World.init()
 	buildTown(World.TOWN_Z)
 	buildPowerLine()
 	buildRegions()
+	bendWorld(root)
+	-- Orte mit eigenen Positionsdaten (nicht nur Teile) mitverschieben
+	for _, spot in World.npcSpots do
+		local p = spot.cf.Position
+		spot.cf = spot.cf + Vector3.new(RoadShape.x(p.Z), RoadShape.y(p.Z) * RoadShape.profile(math.abs(p.X)), 0)
+	end
+	-- Warnschilder vor Kurven- und Huegelabschnitten (am Ende des geraden Plateaus, rechts)
+	do
+		local signs = Instance.new("Folder")
+		signs.Name = "WarnSigns"
+		signs.Parent = root
+		for _, g in RoadShape.gaps do
+			local z = g.hi + 30
+			if not (g.curvy or g.hilly) then
+				continue
+			end
+			local text = if g.curvy and g.hilly then "Kurven und Huegel" elseif g.curvy then "Kurven" else "Steigung"
+			local px = RoadShape.x(z) + World.ROAD_WIDTH / 2 + 8
+			part({ Name = "WarnPost", Size = Vector3.new(0.4, 6, 0.4), Position = Vector3.new(px, 3, z), Color = Color3.fromRGB(80, 80, 82), Material = Enum.Material.Metal, Parent = signs })
+			local board = part({ Name = "WarnSign", Size = Vector3.new(6, 3, 0.3), Position = Vector3.new(px, 7, z), Color = Color3.fromRGB(215, 175, 30), Material = Enum.Material.SmoothPlastic, Parent = signs })
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Back -- zeigt zum ankommenden Verkehr (+Z)
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 40
+			gui.Parent = board
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(1, 1)
+			label.BackgroundTransparency = 1
+			label.Text = "ACHTUNG\n" .. text
+			label.TextScaled = true
+			label.Font = Enum.Font.GothamBold
+			label.TextColor3 = Color3.fromRGB(25, 25, 25)
+			label.Parent = gui
+		end
+	end
 	local terrain = Workspace.Terrain
 	pcall(function()
 		terrain.Decoration = true

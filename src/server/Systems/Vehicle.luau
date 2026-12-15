@@ -374,7 +374,7 @@ local function drive(dt: number)
 		local cf = parts.chassis.CFrame
 		local p0 = cf.Position
 		local bad = p0.Y < -12 or p0.Y ~= p0.Y or p0.X ~= p0.X or p0.Z ~= p0.Z or math.abs(p0.X) > 120
-		if not bad and p0.Y > 1 and p0.Y < 12 and cf.UpVector.Y > 0.7 and os.clock() - lastSafeAt > 1 then
+		if not bad and p0.Y > 1 and p0.Y < 30 and cf.UpVector.Y > 0.7 and os.clock() - lastSafeAt > 1 then
 			lastSafeCF = cf
 			lastSafeAt = os.clock()
 		end
