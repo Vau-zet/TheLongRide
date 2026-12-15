@@ -24,8 +24,12 @@ local DoorCam = {}
 local player = Players.LocalPlayer
 local VIEW_RANGE = 80 -- Studs um die Kamera, in denen Figuren gezeigt werden
 local WATCH_RANGE = 30 -- so nah muss der Spieler an einem Monitor sein
-local FPS = 20
+local FPS = 30
 local FOV = 72
+local SCENE_RANGE = 110 -- Studs: so weit werden echte Baeume, Haeuser, Zaeune in die Kamera kopiert
+local SCENE_MAX = 600 -- hoechstens so viele Teile gleichzeitig
+local SCENE_BATCH = 70 -- so viele neue Teile pro Durchgang (gegen Ruckler)
+local NOISE_W, NOISE_H = 14, 8
 
 type Link = { part: BasePart, src: BasePart, offset: CFrame, jitter: number, twitch: boolean }
 type Shown = { clone: Model, links: { Link }, twitchUntil: number, twitchCf: CFrame }
@@ -40,6 +44,16 @@ type Screen = {
 	glitch: Frame,
 	rec: TextLabel,
 	clock: TextLabel,
+	sky: Frame,
+	scene: { [BasePart]: BasePart },
+	sceneAt: number,
+	sceneCenter: Vector3,
+	sceneBacklog: boolean,
+	noise: { Frame },
+	flash: Frame,
+	burstUntil: number,
+	freezeUntil: number,
+	flashUntil: number,
 }
 
 local screens: { [BasePart]: Screen } = {}
@@ -63,6 +77,95 @@ local function label(parent: Instance, text: string, pos: UDim2, anchor: Vector2
 	return l
 end
 
+-- 0 = Tag, 1 = tiefe Nacht (nach Lighting.ClockTime)
+local function nightFactor(): number
+	local h = Lighting.ClockTime
+	if h >= 20 or h < 5 then
+		return 1
+	elseif h < 7 then
+		return 1 - (h - 5) / 2
+	elseif h < 17 then
+		return 0
+	end
+	return (h - 17) / 3
+end
+
+-- Teile, die nicht in die Kamera kopiert werden sollen (Wohnmobil, Figuren, Monitore)
+local sceneParams = OverlapParams.new()
+sceneParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local KEEP_CHILD = { Decal = true, Texture = true, SurfaceAppearance = true, SpecialMesh = true }
+
+local function cloneScenePart(src: BasePart): BasePart?
+	local ok, c = pcall(function()
+		return src:Clone()
+	end)
+	if not ok or not c then
+		return nil
+	end
+	for _, ch in c:GetChildren() do
+		if not (KEEP_CHILD[ch.ClassName] or ch:IsA("DataModelMesh")) then
+			ch:Destroy()
+		end
+	end
+	c.Anchored = true
+	c.CanCollide = false
+	c.CanQuery = false
+	c.CanTouch = false
+	return c :: BasePart
+end
+
+-- Echte Umgebung (Baeume, Haeuser, Schilder, Zaeune ...) in die Kamera holen.
+-- Nur ruhende Teile; neue Teile in Haeppchen, damit es nicht ruckelt.
+local function refreshScenery(s: Screen, center: Vector3, ignore: { Instance })
+	sceneParams.FilterDescendantsInstances = ignore
+	local found = Workspace:GetPartBoundsInRadius(center, SCENE_RANGE, sceneParams)
+	local want: { [BasePart]: number } = {}
+	local list: { BasePart } = {}
+	for _, part in found do
+		if part.Anchored and part.Transparency < 0.9 and part.Size.Magnitude < 260 and part.Size.Magnitude > 0.8 and not part:IsA("Terrain") then
+			want[part] = (part.Position - center).Magnitude
+			table.insert(list, part)
+		end
+	end
+	table.sort(list, function(a, b)
+		return want[a] < want[b]
+	end)
+	local kept = 0
+	local made = 0
+	local backlog = false
+	local keep: { [BasePart]: boolean } = {}
+	for _, part in list do
+		if kept >= SCENE_MAX then
+			break
+		end
+		if s.scene[part] then
+			keep[part] = true
+			kept += 1
+		elseif made < SCENE_BATCH then
+			local c = cloneScenePart(part)
+			if c then
+				c.CFrame = part.CFrame
+				c.Parent = s.vf
+				s.scene[part] = c
+				keep[part] = true
+				kept += 1
+				made += 1
+			end
+		else
+			backlog = true
+		end
+	end
+	for part, c in s.scene do
+		if not keep[part] or part.Parent == nil then
+			c:Destroy()
+			s.scene[part] = nil
+		end
+	end
+	s.sceneBacklog = backlog
+	s.sceneCenter = center
+end
+
 -- part = nil: Vollbild-Ansicht (Taste C) statt Monitor im Wohnmobil
 local function makeScreen(part: BasePart?): Screen
 	local gui: LayerCollector
@@ -72,7 +175,7 @@ local function makeScreen(part: BasePart?): Screen
 		sg.Adornee = part
 		sg.Face = Enum.NormalId.Front
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		sg.PixelsPerStud = 110
+		sg.PixelsPerStud = 150
 		sg.LightInfluence = 0
 		sg.Brightness = 1.6
 		gui = sg
@@ -86,6 +189,17 @@ local function makeScreen(part: BasePart?): Screen
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
+	local sky = Instance.new("Frame")
+	sky.Name = "Sky"
+	sky.BorderSizePixel = 0
+	sky.Size = if part then UDim2.fromScale(1, 1) else UDim2.fromScale(1, 1)
+	sky.BackgroundColor3 = Color3.new(1, 1, 1)
+	sky.ZIndex = 0
+	local skyGrad = Instance.new("UIGradient")
+	skyGrad.Rotation = 90
+	skyGrad.Parent = sky
+	sky.Parent = gui
+
 	local vf = Instance.new("ViewportFrame")
 	if part then
 		vf.Size = UDim2.fromScale(1, 1)
@@ -97,11 +211,12 @@ local function makeScreen(part: BasePart?): Screen
 		ratio.AspectRatio = 16 / 9
 		ratio.Parent = vf
 	end
-	vf.BackgroundColor3 = Color3.fromRGB(10, 14, 11)
+	vf.BackgroundTransparency = 1
+	vf.ZIndex = 1
 	vf.Ambient = Color3.new(1, 1, 1)
 	vf.LightColor = Color3.fromRGB(180, 200, 180)
 	vf.LightDirection = Vector3.new(-0.3, -1, -0.4)
-	vf.ImageColor3 = Color3.fromRGB(235, 250, 235) -- gruenstichig wie Nachtsicht
+	vf.ImageColor3 = Color3.fromRGB(228, 246, 232) -- leichter Nachtsicht-Stich
 	vf.Parent = gui
 
 	local cam = Instance.new("Camera")
@@ -123,13 +238,13 @@ local function makeScreen(part: BasePart?): Screen
 	road.Parent = vf
 
 	-- Bildstoerungen: Zeilen, Rand, Glitch-Balken
-	for i = 0, 29 do
+	for i = 0, 59 do
 		local line = Instance.new("Frame")
 		line.BorderSizePixel = 0
 		line.BackgroundColor3 = Color3.new(0, 0, 0)
-		line.BackgroundTransparency = 0.94
-		line.Size = UDim2.new(1, 0, 0, 2)
-		line.Position = UDim2.fromScale(0, i / 30)
+		line.BackgroundTransparency = 0.955
+		line.Size = UDim2.new(1, 0, 0, 1)
+		line.Position = UDim2.fromScale(0, i / 60)
 		line.ZIndex = 3
 		line.Parent = vf
 	end
@@ -147,6 +262,29 @@ local function makeScreen(part: BasePart?): Screen
 	glitch.ZIndex = 4
 	glitch.Parent = vf
 
+	-- Signalausfall: Rauschen aus Kacheln (nur waehrend eines Ausfalls sichtbar)
+	local noise: { Frame } = {}
+	for y = 0, NOISE_H - 1 do
+		for x = 0, NOISE_W - 1 do
+			local f = Instance.new("Frame")
+			f.BorderSizePixel = 0
+			f.Size = UDim2.fromScale(1 / NOISE_W + 0.002, 1 / NOISE_H + 0.002)
+			f.Position = UDim2.fromScale(x / NOISE_W, y / NOISE_H)
+			f.Visible = false
+			f.ZIndex = 6
+			f.Parent = vf
+			table.insert(noise, f)
+		end
+	end
+	local flash = Instance.new("Frame")
+	flash.BorderSizePixel = 0
+	flash.BackgroundColor3 = Color3.fromRGB(235, 245, 235)
+	flash.BackgroundTransparency = 0.55
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.Visible = false
+	flash.ZIndex = 7
+	flash.Parent = vf
+
 	label(vf, "CAM 1  TUER", UDim2.fromScale(0.03, 0.03), Vector2.new(0, 0), Color3.fromRGB(220, 240, 220))
 	local rec = label(vf, "● REC", UDim2.fromScale(0.97, 0.03), Vector2.new(1, 0), Color3.fromRGB(255, 60, 50))
 	local clock = label(vf, "", UDim2.fromScale(0.03, 0.97), Vector2.new(0, 1), Color3.fromRGB(220, 240, 220))
@@ -162,6 +300,16 @@ local function makeScreen(part: BasePart?): Screen
 		glitch = glitch,
 		rec = rec,
 		clock = clock,
+		sky = sky,
+		scene = {},
+		sceneAt = 0,
+		sceneCenter = Vector3.zero,
+		sceneBacklog = false,
+		noise = noise,
+		flash = flash,
+		burstUntil = 0,
+		freezeUntil = 0,
+		flashUntil = 0,
 	}
 end
 
@@ -282,9 +430,15 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function render(s: Screen, lens: BasePart, now: number)
+	-- Bild friert kurz ein (Signal haengt)
+	if now < s.freezeUntil then
+		return
+	end
 	local camCf = lens.CFrame
+	local night = nightFactor()
 	-- Wartet jemand vor der Tuer: nah und von vorne zeigen, damit man vergleichen kann
 	local target: BasePart? = nil
+	local targetModel: Model? = nil
 	local best = 40
 	for _, m in CollectionService:GetTagged("CamSubject") do
 		local r = m:FindFirstChild("HumanoidRootPart")
@@ -294,12 +448,18 @@ local function render(s: Screen, lens: BasePart, now: number)
 			local d = (r.Position - camCf.Position).Magnitude - (if m:GetAttribute("AtWindow") then 100 else 0)
 			if d < best then
 				best, target = d, r
+				targetModel = m
 			end
 		end
 	end
-	if target then
-		s.cam.CFrame = CFrame.lookAt(target.Position + target.CFrame.LookVector * 7 + Vector3.new(0, 0.8, 0), target.Position)
-		s.cam.FieldOfView = 50
+	if target and targetModel then
+		-- Nah am Gesicht: kleiner Abstand, Blick auf Kopf und Brust (Arme bleiben sichtbar)
+		local head = targetModel:FindFirstChild("Head")
+		local top = if head and head:IsA("BasePart") then head.Position else target.Position + Vector3.new(0, 1.6, 0)
+		local focus = top - Vector3.new(0, 0.9, 0)
+		local dist = if targetModel:GetAttribute("AtWindow") then 3.8 else 5
+		s.cam.CFrame = CFrame.lookAt(focus + target.CFrame.LookVector * dist + Vector3.new(0, 0.4, 0), focus)
+		s.cam.FieldOfView = 42
 	else
 		s.cam.CFrame = camCf
 		s.cam.FieldOfView = FOV
@@ -317,6 +477,33 @@ local function render(s: Screen, lens: BasePart, now: number)
 		end
 	end
 	rayParams.FilterDescendantsInstances = ignore
+	-- Echte Umgebung nachladen (alle 2 s oder wenn noch Teile fehlen)
+	if now - s.sceneAt > 2 or s.sceneBacklog then
+		s.sceneAt = now
+		local skip: { Instance } = {}
+		for _, inst in ignore do
+			table.insert(skip, inst)
+		end
+		for _, m in CollectionService:GetTagged("CamSubject") do
+			table.insert(skip, m)
+		end
+		refreshScenery(s, camCf.Position, skip)
+	end
+
+	-- Himmel und Licht nach Tageszeit
+	local top = Color3.fromRGB(95, 140, 190):Lerp(Color3.fromRGB(6, 10, 22), night)
+	local bottom = Color3.fromRGB(200, 215, 225):Lerp(Color3.fromRGB(30, 40, 58), night)
+	local grad = s.sky:FindFirstChildOfClass("UIGradient")
+	if grad then
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, top),
+			ColorSequenceKeypoint.new(0.55, bottom:Lerp(top, 0.25)),
+			ColorSequenceKeypoint.new(1, bottom),
+		})
+	end
+	s.vf.Ambient = Color3.fromRGB(150, 150, 150):Lerp(Color3.fromRGB(78, 90, 100), night)
+	s.vf.LightColor = Color3.fromRGB(255, 248, 232):Lerp(Color3.fromRGB(170, 195, 185), night)
+
 	local hit = Workspace:Raycast(camCf.Position, Vector3.new(0, -40, 0), rayParams)
 	local groundY = if hit then hit.Position.Y else camCf.Position.Y - 12
 	s.ground.CFrame = CFrame.new(camCf.Position.X, groundY - 0.55, camCf.Position.Z)
@@ -356,6 +543,32 @@ local function render(s: Screen, lens: BasePart, now: number)
 		s.glitch.Size = UDim2.new(1, 0, math.random() * 0.12 + 0.02, 0)
 	else
 		s.glitch.Visible = false
+	end
+
+	-- Mehr Grusel: Signalausfall mit Rauschen, Einfrieren, heller Blitz, Ruckeln.
+	-- Nachts oefter. Kommt zufaellig, verraet also nichts ueber die Person.
+	local chance = 0.004 + 0.007 * night
+	if now > s.burstUntil and math.random() < chance then
+		s.burstUntil = now + 0.1 + math.random() * 0.22
+	end
+	if now > s.freezeUntil and math.random() < 0.0025 + 0.003 * night then
+		s.freezeUntil = now + 0.15 + math.random() * 0.35
+	end
+	if now > s.flashUntil and math.random() < 0.0012 + 0.002 * night then
+		s.flashUntil = now + 0.05
+	end
+	s.flash.Visible = now < s.flashUntil
+	local bursting = now < s.burstUntil
+	for _, f in s.noise do
+		f.Visible = bursting
+		if bursting then
+			local g = math.random()
+			f.BackgroundColor3 = Color3.new(g * 0.8, g, g * 0.85)
+			f.BackgroundTransparency = 0.15 + math.random() * 0.5
+		end
+	end
+	if bursting then
+		s.cam.CFrame = s.cam.CFrame * CFrame.Angles(math.rad(math.random(-3, 3)), math.rad(math.random(-4, 4)), math.rad(math.random(-2, 2)))
 	end
 end
 
