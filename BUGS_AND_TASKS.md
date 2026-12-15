@@ -257,3 +257,7 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 - Gelesen ohne Fund: Pursuers, Siege, Storage (Schleifen modifizieren Tabellen nur erlaubt, Nil-Zugriffe abgesichert).
 - Client: `start()` der Controller (Region, GameOver, ...) läuft jetzt wie auf dem Server mit Neustart bei Fehler.
 - NICHT getestet (kein Studio/Analyzer). Passengers/PassengerTypes weiter nur stichprobenartig gelesen.
+
+## T-45 Fahrten: Reichweite im HUD (16.12.2026)
+- `Hud.luau`: Benzinanzeige zeigt jetzt die Reichweite in km (aus `FuelPerStud`), damit man Tankstellen planen kann.
+- Straßenoptik (T-42: Leitnägel/Reflektoren nicht mehr Neon) und Fahrverhalten unverändert; weitere Fahrwerk-/Straßenänderungen ohne Studio-Test wären Raten. Bitte konkret sagen, was sich schlecht anfühlt (Lenkung, Tempo, Kurven, Optik).
