@@ -15,7 +15,8 @@ if not okLoader then
 end
 
 -- Feste Reihenfolge, damit der Start nachvollziehbar bleibt.
-local ORDER = { "GameState", "Storage", "World", "Atmosphere", "Vehicle", "Passengers", "Npcs", "Needs", "Siege", "Pursuers", "Wildlife", "Round" }
+-- Wildlife (Rehe) ist deaktiviert (auf Wunsch entfernt); zum Reaktivieren "Wildlife" vor "Round" in ORDER eintragen.
+local ORDER = { "GameState", "Storage", "World", "Atmosphere", "Vehicle", "Passengers", "Npcs", "Needs", "Siege", "Pursuers", "Round" }
 
 local loaded: { { name: string, mod: any } } = {}
 for _, name in ORDER do
