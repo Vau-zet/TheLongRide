@@ -256,3 +256,8 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 ## T-35 Controller-Steuerung prüfen (13.12.2026, offen, ungetestet)
 
 - Mit Xbox/PS-Controller fahren, Totzone 0.15, Kamera-Stick, Prompts X/Y/B in Studio testen.
+
+## T-41 RV-Vorhänge dünner/gefaltet (16.12.2026)
+- `rv_interior.py curtains()`: 5 dünne Falten je Seite, 2 Abschnitte mit versetzter Welle statt dicker Balken. Fabric_Curtain 15,7k Tris (<20k), RV gesamt 96k.
+- NICHT getestet: Studio (Optik/FPS). Küche vs. Laufwege weiterhin ungeprüft (Gang ~6 Studs rechnerisch).
+- Bäume: Versuch, Tris weiter zu senken, machte Nadelbäume zu licht → verworfen; Stand T-40 (max 16,3k Tris/Objekt) bleibt.
