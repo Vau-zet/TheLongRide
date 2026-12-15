@@ -110,20 +110,20 @@ def deer_skins():
     # Rumpf: Wirbelsaeule vom Genick bis zur Kruppe, Hinterteil hoeher als Widerrist, Taille eingezogen
     sp = [
         ((0, 5.3, -2.95), (0.30, 0.32)),  # 0 Genick
-        ((0, 4.95, -2.5), (0.36, 0.40)),  # 1 Hals
+        ((0, 4.95, -2.5), (0.40, 0.44)),  # 1 Hals
         ((0, 4.5, -2.0), (0.54, 0.62)),  # 2 Halsansatz
         ((0, 3.95 + L * 0.3, -1.3), (0.60, 0.84)),  # 3 Brust/Widerrist
         ((0, 4.08 + L * 0.3, -0.1), (0.52, 0.58)),  # 4 Taille
         ((0, 4.1 + L * 0.3, 1.0), (0.56, 0.66)),  # 5 Lende
         ((0, 4.35 + L * 0.3, 1.95), (0.62, 0.72)),  # 6 Kruppe
         ((0, 4.0 + L * 0.3, 2.55), (0.40, 0.46)),  # 7 Hinterteil
-        ((-0.42, 3.55 + L, -1.25), (0.28, 0.5)),  # 8 Schulter L
-        ((0.42, 3.55 + L, -1.25), (0.28, 0.5)),  # 9 Schulter R
-        ((-0.5, 3.75 + L, 1.8), (0.36, 0.7)),  # 10 Keule L
-        ((0.5, 3.75 + L, 1.8), (0.36, 0.7)),  # 11 Keule R
+        ((-0.45, 3.6 + L, -1.25), (0.32, 0.58)),  # 8 Schulter L
+        ((0.45, 3.6 + L, -1.25), (0.32, 0.58)),  # 9 Schulter R
+        ((-0.55, 3.8 + L, 1.8), (0.42, 0.82)),  # 10 Keule L
+        ((0.55, 3.8 + L, 1.8), (0.42, 0.82)),  # 11 Keule R
     ]
     ed = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (3, 8), (3, 9), (6, 10), (6, 11)]
-    out.append(skin_obj("Fur_Deer_Body", sp, ed, 2, 1.55))
+    out.append(skin_obj("Fur_Deer_Body", sp, ed, 3, 1.55))
     # Kopf: keilfoermig, schmale Schnauze, Unterkiefer
     hd = [
         ((0, 5.6, -3.1), (0.34, 0.38)),
@@ -138,7 +138,7 @@ def deer_skins():
     ]
     hd = [((x, y + 0.08, -3.1 + (z + 3.1) * 0.74), r) for (x, y, z), r in hd]
     he = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6), (6, 7), (7, 8)]
-    out.append(skin_obj("Fur_Deer_Head", hd, he, 2, 1.4))
+    out.append(skin_obj("Fur_Deer_Head", hd, he, 3, 1.4))
     # Schwanz
     out.append(skin_obj("Fur_Deer_Tail", [((0, 4.15 + L * 0.3, 2.62), (0.09, 0.1)), ((0, 3.95 + L * 0.3, 2.9), (0.07, 0.09))],
                         [(0, 1)], 1, 1.4))
@@ -177,9 +177,7 @@ def deer(b):
         return (x, y + 0.08, -3.1 + (z + 3.1) * 0.74)
 
     b.sphere("Fur_Light_HeadMuzzle", H(0, 5.0, -4.52), 1.0, scale=(0.15, 0.1, 0.12), seg=12, rings=8)
-    b.sphere("Fur_Light_HeadChin", H(0, 4.98, -4.35), 1.0, scale=(0.11, 0.05, 0.2), seg=10, rings=6)
     b.sphere("Eye_Dark_HeadNose", H(0, 5.17, -4.66), 1.0, scale=(0.12, 0.09, 0.07), seg=12, rings=8)
-    b.sphere("Fur_Dark_HeadFace", H(0, 5.37, -4.1), 1.0, scale=(0.12, 0.05, 0.3), seg=10, rings=6, rot=rx(14))
     for sx in (-1, 1):
         b.sphere("Eye_Dark_HeadEyes", H(sx * 0.31, 5.62, -3.7), 0.085, scale=(0.7, 1.0, 1.0), seg=12, rings=8)
         b.sphere("Fur_Light_HeadBrow", H(sx * 0.31, 5.78, -3.66), 1.0, scale=(0.09, 0.03, 0.1), seg=8, rings=5)
@@ -194,10 +192,6 @@ def deer(b):
         b.tube("Antler_HeadHorns", [base, m1, m2, m3], 0.07, seg=7, taper_to=0.025)
         b.tube("Antler_HeadHorns", [m1, (sx * 0.2, 6.6, -3.55), (sx * 0.16, 6.85, -3.68)], 0.045, seg=6, taper_to=0.015)
         b.sphere("Antler_HeadHorns", (sx * 0.15, 6.0, -3.25), 0.12, scale=(1.3, 0.6, 1.3), seg=10, rings=6)
-    # weisser Spiegel (herzfoermig, auch seitlich sichtbar) am Rumpf
-    for sx in (-1, 1):
-        b.sphere("Fur_Light_Rump", (sx * 0.24, 4.05 + L * 0.3, 2.58), 1.0, scale=(0.3, 0.5, 0.22), seg=10, rings=6, rot=rz(sx * 12))
-        b.sphere("Fur_Light_Rump", (sx * 0.52, 3.95 + L * 0.3, 2.3), 1.0, scale=(0.12, 0.36, 0.3), seg=8, rings=6)
     # Hufe: spitz zulaufend, Afterklauen
     for fb in ("F", "B"):
         for lr, sx in (("L", -1), ("R", 1)):
@@ -310,22 +304,41 @@ def _body_color(p, n, rng):
     return "Fur_Leg" if rng.random() < 0.12 else "Fur_Deer"
 
 
+def patch(src, name, cond, lift=0.045):
+    """Farbfeld: kopiert die Flaechen der Huelle src, die cond(Mitte, Normale) erfuellen, leicht nach aussen
+    gehoben, als eigenes Teil (eigene Fellfarbe, liegt eng auf der Haut)."""
+    import bmesh
+    from mathutils import Vector
+
+    me = src.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    keep = [f for f in bm.faces if cond(f.calc_center_median(), f.normal)]
+    if not keep:
+        bm.free()
+        return []
+    for f in bm.faces:
+        f.select = f in keep
+    drop = [f for f in bm.faces if f not in keep]
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    for v in bm.verts:
+        v.co = v.co + v.normal * lift
+    bm.normal_update()
+    return [_new_obj(name, bm)]
+
+
 def finish_deer(objs):
-    """Rumpf/Kopf verschmelzen, Fell auflegen. Gibt die neue Objektliste zurueck."""
+    """Haut aus Skelett-Huellen plus sauber aufliegende Farbfelder (kein Buescheldfell mehr)."""
     objs = objs + deer_skins()
-    byname = {o.name: o for o in objs}
-    fur = add_fur(byname["Fur_Deer_Body"], "BodyFur", 6200, 5, color=_body_color)
-    # Kopf: kurzes glattes Fell (nicht an Schnauze/Nase), Hals bis zum Genick liegt am Rumpf
-    fur += add_fur(byname["Fur_Deer_Head"], "HeadFur", 900, 9, length=(0.06, 0.1), width=(0.05, 0.07),
-                   zone=lambda p, n: p.y > -3.75 and not (abs(p.x) < 0.2 and n.z < -0.3),
-                   color=lambda p, n, r: "Fur_Leg" if r.random() < 0.3 else "Fur_Deer")
-    # Oberschenkel / Unterarme
-    for fb in ("F", "B"):
-        for lr in ("L", "R"):
-            o = byname["Fur_Deer_Leg%s%sUp" % (fb, lr)]
-            fur += add_fur(o, "Leg%s%sUpFur" % (fb, lr), 160, 20 + ord(fb) + ord(lr), length=(0.08, 0.13),
-                           width=(0.06, 0.09), color=lambda p, n, r: "Fur_Leg" if r.random() < 0.5 else "Fur_Deer")
-    return objs + fur
+    by = {o.name: o for o in objs}
+    body, head = by["Fur_Deer_Body"], by["Fur_Deer_Head"]
+    extra = []
+    extra += patch(body, "Fur_Light_BodyRump", lambda c, n: c.y > 2.3 and n.y > 0.25 and c.z > 3.8 and abs(c.x) < 0.6)
+    extra += patch(head, "Fur_Dark_HeadFace", lambda c, n: c.y < -3.45 and n.z > 0.25 and abs(c.x) < 0.2, 0.02)
+    extra += patch(head, "Fur_Light_HeadJawLine", lambda c, n: c.y < -3.35 and n.z < -0.45 and abs(c.x) < 0.2, 0.02)
+    extra += patch(head, "Fur_Dark_HeadEyeRing", lambda c, n: abs(c.x) > 0.2 and abs(c.x) < 0.34 and 3.3 < c.y * -1 < 3.8 and 5.5 < c.z < 5.8 and abs(n.x) > 0.5, 0.02)
+    return objs + extra
 
 
 def rig_data(objs):
@@ -398,7 +411,7 @@ def main():
                               cam_loc=(-6.5, -12.5, 7.4), look_at=(-1.6, -2.4, 5.3), lens=55, size=(1000, 700),
                               samples=32, sun_angle=(55, 0, -40), ground_z=0)
         rbxlib.render_preview(os.path.join(out, "previews", "wildlife_front.png"), objs,
-                              cam_loc=(-12, -14, 7), look_at=(0, 0, 4), lens=40, size=(1000, 700),
+                              cam_loc=(9, 15, 7), look_at=(0, 0, 4), lens=40, size=(1000, 700),
                               samples=32, sun_angle=(55, 0, -40), ground_z=0)
 
 
