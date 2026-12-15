@@ -214,3 +214,10 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 ## T-37 Passagiere sahen alle wie der Roblox-Standard aus (14.12.2026, Valentin gemeldet)
 - Ursache (vermutlich): `CreateHumanoidModelFromDescription` legt ein `Body Colors`-Objekt mit Standardfarben an, das die Farben aus `paint()` beim Einfuegen in den Workspace ueberschreibt.
 - Loesung in `Characters.build`: Farben schon in der HumanoidDescription setzen und das `BodyColors`-Objekt entfernen. Ungetestet.
+
+## T-38 Studio-Test 15.12.2026 + neue Figuren (Valentin/Claude)
+- **Getestet (Studio, Solo, per MCP):** Spiel startet, Passagiere stehen an den Haltestellen, jede Figur hat ihre eigene Haut- und Kleidungsfarbe (T-37 behoben).
+- **Bug (Nils):** Alle Blender-Modelle laden nicht („User is not authorized to access Asset“). Sie gehören Nils' Account, das Spiel gehört Valentin. Lösung: Spiel in die Gruppe „TheLongRide“ übertragen und die Modelle mit der Gruppe als Besitzer neu hochladen. Gruppe ist angelegt, Nils ist Mitglied, Übertragung noch offen.
+- **Katalog-Figuren (Avatars.luau):** gebaut und in Studio angesehen, Valentin fand sie zu kindlich → ausgeschaltet (Option `catalog`), Code bleibt.
+- **KI-Figuren:** Mit dem Roblox-KI-Tool erzeugt und im Ort unter `ServerStorage.PassengerAvatars` gespeichert (nicht auf GitHub, Rojo verwaltet ServerStorage nicht). Fertig: Mara, Lenz. Das Tool brach danach mehrfach mit „Failed to download 3D result“ ab. Offen: die anderen 23 Menschen und alle 25 Anomalien (`<Id>_Anomalie`).
+- **Ungetestet:** KI-Figur im Spiel (Skalierung 0.88, Sitzen, Laufen), Türkamera mit KI-Anomalie-Gestalt, ob die KI-Teile nach der Gruppen-Übertragung noch laden.
