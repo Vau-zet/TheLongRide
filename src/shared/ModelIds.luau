@@ -40,7 +40,7 @@ local ModelIds: { [string]: { group: string, id: number } } = {
 	["Cypress_C"] = { group = "Trees", id = 82041021113173 },
 	["Dead_A"] = { group = "Trees", id = 115923720726988 },
 	["Dead_B"] = { group = "Trees", id = 110373382094358 },
-	["Deer"] = { group = "Props", id = 134743376926625 },
+	["Deer"] = { group = "Props", id = 122225638599461 },
 	["Fence"] = { group = "Props", id = 110440190328375 },
 	["Fern_A"] = { group = "Trees", id = 121168292749037 },
 	["Fern_B"] = { group = "Trees", id = 73252765549764 },
