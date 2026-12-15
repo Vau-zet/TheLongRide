@@ -246,3 +246,9 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 - Runterfallen/Wohnmobil verschwindet: `Vehicle.drive` merkt sich eine sichere Pose und setzt das Wohnmobil bei Y < -12, NaN oder X > 120 dorthin zurück; Spieler unter Y -25 werden zum Wohnmobil geholt (sonst Tod/„Todesscreen“ durch Void).
 - NICHT getestet (kein Studio, kein Luau-Analyzer verfügbar): alles oben ist nur per Code-Review geprüft. Ursache für „Todesscreen“ ist vermutet (Void-Tod → Round.checkGameOver), nicht reproduziert.
 - Offen: Küche/Laufwege (Gang rechnerisch ~6 Studs), Flackern (Straßenschichten waren schon gestaffelt; Innenraum nach Regeln gebaut) – beides braucht einen Studio-Test.
+
+## T-43 Fehlersuche per Code-Review (16.12.2026)
+- `init.server.luau`: `start()` jedes Systems läuft jetzt in pcall mit Neustart (max. 50×). Vorher beendete ein einziger Fehler die Endlosschleife (Passagiere, Verfolger, Bedürfnisse, Welt-Streaming) dauerhaft.
+- `Round.luau`: Verlässt im Game-Over-Bild der letzte noch nicht bereite Spieler den Server, startet die neue Runde jetzt (vorher hing sie, weil alle übrigen schon warteten).
+- Geprüft, ohne Fund: Brücke/Fluss (Straße läuft durchgehend darüber), Tank-leer-Logik, Rundenwechsel.
+- NICHT getestet: kein Studio/Analyzer; nur Lesen des Codes. Nicht gelesen: Passengers/PassengerTypes/Pursuers/Siege/Storage im Detail.
