@@ -234,10 +234,25 @@
   "id": 133777509372325,
   "sha1": "64ebc88aca5fe37a44d174ff00479205a7b870d6"
  },
+ "GasCanopy": {
+  "group": "Props",
+  "id": 111415801133004,
+  "sha1": "cd51077431461f780e6b427e990bcee93a715330"
+ },
  "GasPump": {
   "group": "Props",
-  "id": 81009121630584,
-  "sha1": "954ff96b87fd8ba0567dd98b7586870cbf3069af"
+  "id": 134547521301378,
+  "sha1": "60b7e461105dc7aa0422ac64f69d1ab93c1b2a7e"
+ },
+ "GasShop": {
+  "group": "Props",
+  "id": 137463589854337,
+  "sha1": "1f91b81fc2f7c74783733dc98be272125135e6b7"
+ },
+ "GasSign": {
+  "group": "Props",
+  "id": 103958315052615,
+  "sha1": "dcdd352d99fa921e6a35c930057c346e9a5f1a85"
  },
  "Gnarled_A": {
   "group": "Trees",
@@ -521,8 +536,8 @@
  },
  "Workshop": {
   "group": "Props",
-  "id": 106698719294407,
-  "sha1": "10f46ce7e3d3aec490ecbb4d0bd2aed64cbd36f1"
+  "id": 98438886384632,
+  "sha1": "96fb5b7a73a24d01def1fedd17faea2776345bcf"
  },
  "Wreck": {
   "group": "Props",

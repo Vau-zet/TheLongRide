@@ -51,7 +51,10 @@ local ModelIds: { [string]: { group: string, id: number } } = {
 	["Flowers_A"] = { group = "Trees", id = 117259397997786 },
 	["Flowers_B"] = { group = "Trees", id = 85392045586592 },
 	["Flowers_C"] = { group = "Trees", id = 133777509372325 },
-	["GasPump"] = { group = "Props", id = 81009121630584 },
+	["GasCanopy"] = { group = "Props", id = 111415801133004 },
+	["GasPump"] = { group = "Props", id = 134547521301378 },
+	["GasShop"] = { group = "Props", id = 137463589854337 },
+	["GasSign"] = { group = "Props", id = 103958315052615 },
 	["Gnarled_A"] = { group = "Trees", id = 77274996710256 },
 	["Gnarled_B"] = { group = "Trees", id = 105074687284443 },
 	["Gnarled_C"] = { group = "Trees", id = 74319037514411 },
@@ -108,7 +111,7 @@ local ModelIds: { [string]: { group: string, id: number } } = {
 	["Wheat_C"] = { group = "Trees", id = 122389301615782 },
 	["Willow_A"] = { group = "Trees", id = 106318526588245 },
 	["Willow_B"] = { group = "Trees", id = 109884828821330 },
-	["Workshop"] = { group = "Props", id = 106698719294407 },
+	["Workshop"] = { group = "Props", id = 98438886384632 },
 	["Wreck"] = { group = "Props", id = 118265457612088 },
 }
 
