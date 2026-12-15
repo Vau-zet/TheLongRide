@@ -80,7 +80,7 @@ local ModelIds: { [string]: { group: string, id: number } } = {
 	["Poplar_B"] = { group = "Trees", id = 83342198093907 },
 	["PowerPole"] = { group = "Props", id = 94088593189619 },
 	["Pursuer"] = { group = "Props", id = 123792055701376 },
-	["RV"] = { group = "", id = 100644704342049 },
+	["RV"] = { group = "", id = 82951234557768 },
 	["Rock_A"] = { group = "Trees", id = 133800419654465 },
 	["Rock_B"] = { group = "Trees", id = 86088139135375 },
 	["Rock_C"] = { group = "Trees", id = 82287379088967 },
