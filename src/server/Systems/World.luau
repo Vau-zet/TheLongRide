@@ -1966,15 +1966,34 @@ local function buildRestStop(z0: number, index: number)
 		Material = if shabby then Enum.Material.CorrodedMetal else Enum.Material.Metal,
 		Parent = stop,
 	})
+	local canopyPillars: { Part } = {}
 	for _, off in { Vector3.new(-12, 0, -17), Vector3.new(12, 0, -17), Vector3.new(-12, 0, 17), Vector3.new(12, 0, 17) } do
-		part({
+		table.insert(canopyPillars, part({
 			Name = "CanopyPillar",
 			Size = Vector3.new(1, 16, 1),
 			Position = Vector3.new(40, 8, z0) + off,
 			Color = Color3.fromRGB(200, 200, 200),
 			Material = if shabby then Enum.Material.CorrodedMetal else Enum.Material.Metal,
 			Parent = stop,
-		})
+		}))
+	end
+	-- Blender-Dach: die einfachen Teile bleiben unsichtbar (Kollision und Licht), das Modell ist die Optik
+	local canopyModel = placeProp("GasCanopy", stop, CFrame.new(40, 0.4, z0))
+	if canopyModel then
+		canopy.Transparency = 1
+		for _, p in canopyPillars do
+			p.Transparency = 1
+		end
+		if shabby then
+			decay(canopyModel)
+		end
+		textBoard(
+			stop,
+			Vector3.new(24.45, 16.4, z0),
+			Vector2.new(13, 2),
+			if shabby then "T NKST LLE" else "TANKSTELLE",
+			if shabby then Color3.fromRGB(110, 40, 40) else Color3.fromRGB(170, 30, 30)
+		)
 	end
 	local canopyLight = Instance.new("SurfaceLight")
 	canopyLight.Face = Enum.NormalId.Bottom
@@ -2016,9 +2035,22 @@ local function buildRestStop(z0: number, index: number)
 		pump.Transparency = 1
 		pump.CanCollide = false
 	end
+	-- zweite Saeule (nur Kulisse) und Preismast an der Strasse
+	local pump2 = placeProp("GasPump", stop, CFrame.new(46, 0.4, z0) * CFrame.Angles(0, math.rad(-90), 0))
+	if pump2 and shabby then
+		decay(pump2)
+	end
+	local priceSign = placeProp("GasSign", stop, CFrame.new(World.ROAD_WIDTH / 2 + 7, 0.4, z0 - 36))
+	if priceSign and shabby then
+		decay(priceSign)
+	end
 
 	-- Kleiner Laden (geschlossen, nur Kulisse)
-	part({
+	local shopModel = placeProp("GasShop", stop, CFrame.new(85, 0.4, z0 + 20))
+	if shopModel and shabby then
+		decay(shopModel)
+	end
+	local shopBox = part({
 		Name = "Shop",
 		Size = Vector3.new(30, 14, 26),
 		Position = Vector3.new(85, 7.4, z0 + 20),
@@ -2026,7 +2058,10 @@ local function buildRestStop(z0: number, index: number)
 		Material = Enum.Material.Brick,
 		Parent = stop,
 	})
-	part({
+	if shopModel then
+		shopBox.Transparency = 1
+	end
+	local shopWindow = part({
 		Name = "ShopWindow",
 		Size = Vector3.new(0.2, 6, 14),
 		Position = Vector3.new(69.9, 6, z0 + 20),
@@ -2035,6 +2070,10 @@ local function buildRestStop(z0: number, index: number)
 		Transparency = if shabby then 0.6 else 0.3,
 		Parent = stop,
 	})
+	if shopModel then
+		shopWindow.Transparency = 1
+		shopWindow.CanCollide = false
+	end
 	if shabby then
 		-- Bretter vor dem Fenster
 		for k = -1, 1 do

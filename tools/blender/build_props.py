@@ -25,6 +25,14 @@ from mathutils import Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rbxlib  # noqa: E402
 
+def ry(deg):
+    return Matrix.Rotation(math.radians(deg), 4, "Y")
+
+
+def rz(deg):
+    return Matrix.Rotation(math.radians(deg), 4, "Z")
+
+
 CAR_W, CAR_L = 6.6, 15.0
 TIRE_R = 1.35
 
@@ -169,6 +177,18 @@ def gas_pump(b):
         b.cyl("Plate", (0, 2.6, z), 0.26, 0.4, axis="y", seg=10)
     # Eimer mit Wischer
     b.cyl("Metal_Old", (1.6, 1.3, -2.2), 0.4, 1.2, axis="y", seg=12)
+    # Feinschliff: weisse Bauchbinde, Chromdeckel, Leuchtanzeigen, Halterung und Schlauchfuehrung
+    for z in (-0.93, 0.93):
+        b.box("Trim_White", (0, 3.6, z), (2.4, 0.5, 0.04))
+        b.box("Light_Amber", (0.45, 5.0, z * 1.02), (0.9, 0.35, 0.03))
+        b.box("Light_Amber", (-0.45, 5.0, z * 1.02), (0.5, 0.35, 0.03))
+        b.box("Plate", (0, 2.2, z), (1.6, 0.7, 0.04))
+    b.box("Chrome", (0, 7.2, 0), (2.8, 0.1, 2.0), bevel=0.04)
+    b.box("Metal_Old", (-1.45, 3.2, 0), (0.18, 1.5, 0.5), bevel=0.05)
+    b.cyl("Chrome", (-1.7, 4.6, 0.3), 0.12, 0.3, axis="x", seg=8)
+    b.box("Concrete", (0, 0.65, 0), (4.6, 0.12, 9.2))
+    for z in (-3.6, 3.6):
+        b.torus("Stripe_Orange", (0, 2.9, z), 0.26, 0.05, axis="y", seg=10, ring=4)
 
 
 def bus_stop(b):
@@ -280,6 +300,53 @@ def workshop(b):
         for y in (0.9, 2.5):
             b.torus(grp, (x, y, z), 0.97, 0.06, axis="y", seg=16, ring=4)
         b.cyl("Metal_Old", (x + 0.4, 3.3, z), 0.15, 0.1, axis="y", seg=8)
+    # --- Feinschliff: Ziegelsockel, Pilaster, Dachgesims, Torrahmen mit Warnstreifen, Fenster, Lampen ---
+    b.box("Brick_2", (X0 - 0.3, 1.2, 0), (0.7, 2.0, 34.6))
+    b.box("Brick_2", (X1 + 0.3, 1.2, 0), (0.7, 2.0, 34.6))
+    for z in (Z0 - 0.3, Z1 + 0.3):
+        b.box("Brick_2", (0, 1.2, z), (22.6, 2.0, 0.7))
+    b.box("Trim_White", (0, 2.35, 0), (22.9, 0.25, 34.9))
+    for z in (-16.6, -14.0, -2.0, 8.0, 16.6):
+        b.box("Trim_White", (X0 - 0.45, H / 2, z), (0.5, H, 0.7), bevel=0.06)
+    b.box("Trim_White", (0, H - 0.4, 0), (23.2, 0.7, 35.2), bevel=0.05)  # Dachgesims
+    for zc in (3.0, -9.0):
+        b.box("Trim_Dark", (X0 - 0.45, 5.3, zc - 5.35), (0.3, 10.6, 0.3))
+        b.box("Trim_Dark", (X0 - 0.45, 5.3, zc + 5.35), (0.3, 10.6, 0.3))
+        b.box("Trim_Dark", (X0 - 0.45, 10.55, zc), (0.3, 0.3, 10.7))
+        for i in range(10):  # Warnstreifen am Torboden
+            b.box("Stripe_Orange" if i % 2 == 0 else "Trim_Dark", (X0 - 0.5, 0.5, zc - 4.5 + i * 1.0), (0.2, 0.5, 1.0))
+    # Rolltor: Sichtfensterreihe
+    for i in range(6):
+        b.box("Glass", (wx - 0.15, 8.7, 3.0 - 4.1 + i * 1.64), (0.06, 0.8, 1.3))
+    # Seiten- und Rueckfenster
+    for z in (Z0 + 0.3, Z1 - 0.3):
+        for x in (-3.5, 3.5):
+            b.box("Glass", (x, 8.5, z + (-0.05 if z < 0 else 0.05)), (3.2, 2.2, 0.1))
+            b.box("Trim_Dark", (x, 8.5, z + (-0.12 if z < 0 else 0.12)), (3.5, 0.2, 0.18))
+            b.box("Trim_Dark", (x, 7.4, z + (-0.12 if z < 0 else 0.12)), (3.5, 0.2, 0.18))
+            b.box("Trim_Dark", (x, 9.6, z + (-0.12 if z < 0 else 0.12)), (3.5, 0.2, 0.18))
+    # Wandlampen neben den Toren, Parapet-Kante, Satellit
+    for z in (-14.8, 0.0, 7.0):
+        b.box("Metal_Old", (X0 - 0.75, 9.4, z), (0.7, 0.15, 0.15))
+        b.box("Light_Ceiling", (X0 - 1.1, 9.3, z), (0.3, 0.3, 0.5), bevel=0.06)
+    b.cyl("Metal_Old", (X1 - 2, H + 1.4, 12), 0.9, 0.25, axis="x", seg=14, rot=ry(-30))
+    # Draussen: Bollards, Palette mit Kisten, Werkzeugkasten, Schlauchtrommel, Kanalgitter
+    for z in (-6.0, 1.5, 9.5, 15.0):
+        b.cyl("Stripe_Orange", (X0 - 4.5, 0.8, z), 0.28, 1.6, axis="y", seg=10)
+        b.torus("Trim_Dark", (X0 - 4.5, 1.2, z), 0.28, 0.05, axis="y", seg=10, ring=4)
+    b.box("Wood", (-13.5, 0.25, 4.0), (2.6, 0.3, 2.6))
+    for i, (dx, dz) in enumerate(((-0.5, -0.5), (0.5, 0.5), (0.4, -0.6))):
+        b.box("Barrel_Blue" if i != 1 else "Barrel_Red", (-13.5 + dx, 0.95 + (i % 2) * 0.1, 4.0 + dz), (1.1, 1.0, 1.1), bevel=0.05)
+    b.box("Barrel_Red", (-14.0, 0.9, 8.4), (2.4, 1.3, 1.0), bevel=0.1)  # Werkzeugwagen
+    b.box("Trim_Dark", (-14.0, 1.6, 8.4), (2.5, 0.1, 1.1))
+    for i in range(3):
+        b.box("Metal_Old", (-14.0, 0.5 + i * 0.35, 7.9), (2.0, 0.22, 0.04))
+    b.torus("Rubber", (-14.5, 1.2, -17.8), 0.7, 0.25, axis="z", seg=14, ring=6)
+    for x in (-11.0, -3.0):  # Gitterrost
+        b.box("Trim_Dark", (x, 0.43, -9.0), (0.1, 0.04, 3.0))
+    # Reifenschild mit Reifen am Giebel
+    b.torus("Rubber", (X0 - 0.9, 13.0, 8.8), 1.2, 0.45, axis="x", seg=18, ring=8)
+    b.cyl("Chrome", (X0 - 0.9, 13.0, 8.8), 0.8, 0.1, axis="x", seg=14)
 
 
 def phone_booth(b):
@@ -1111,10 +1178,196 @@ def mailbox(b):
     b.box("Plate", (0, 1.52, -0.352), (0.22, 0.12, 0.02))
 
 
+# ---------------------------------------------------------------------------
+# Tankstelle: Dach, Laden, Preismast (Gebaeude zeigen mit der Front nach -x)
+
+def gas_canopy(b):
+    """Tankstellendach 30 x 40 mit vier Saeulen, rot-weisser Blende und Leuchtfeldern."""
+    H = 15.5
+    # Betonplatte mit Oelflecken und aufgemalten Spurlinien
+    b.box("Concrete", (0, 0.05, 0), (30, 0.1, 40))
+    rng = random.Random(21)
+    for _ in range(7):
+        b.cyl("Roof_Tar", (rng.uniform(-10, 10), 0.11, rng.uniform(-14, 14)), rng.uniform(0.5, 1.2), 0.02, axis="y", seg=10)
+    for z in (-6.5, 6.5):
+        b.box("Plate", (-6, 0.12, z), (12, 0.02, 0.18))
+    # Saeulen mit Sockel, Warnstreifen, rotem Band und Kappe
+    for sx in (-12, 12):
+        for sz in (-17, 17):
+            b.box("Concrete", (sx, 0.5, sz), (2.0, 1.0, 2.0), bevel=0.12)
+            b.box("Trim_White", (sx, H / 2 + 0.5, sz), (1.3, H - 0.4, 1.3), bevel=0.25, seg=3)
+            for i in range(4):
+                b.box("Stripe_Orange" if i % 2 == 0 else "Trim_Dark", (sx, 1.4 + i * 0.4, sz), (1.38, 0.4, 1.38), bevel=0.03)
+            b.box("Pump_Body", (sx, 5.0, sz), (1.36, 1.4, 1.36), bevel=0.08)
+            b.box("Metal_Old", (sx, H - 0.1, sz), (1.9, 0.4, 1.9), bevel=0.1)
+    # Dachuntersicht mit Traegern und Leuchtfeldern
+    b.box("Sheet_Metal", (0, H + 0.2, 0), (30, 0.4, 40))
+    for z in (-13, -4.5, 4.5, 13):
+        b.box("Metal_Old", (0, H - 0.35, z), (30, 0.5, 0.5))
+    for x in (-9, 0, 9):
+        for z in (-17.5, -9, 0, 9, 17.5):
+            b.box("Light_Ceiling", (x, H - 0.05, z), (3.2, 0.1, 2.4), bevel=0.04)
+            b.box("Trim_Dark", (x, H - 0.0, z), (3.5, 0.06, 2.7))
+    # Blende rundherum: rot mit weissem Streifen und Chromkante
+    for x in (-15.2, 15.2):
+        b.box("Pump_Body", (x, H + 0.9, 0), (0.5, 3.0, 40.6), bevel=0.1)
+        b.box("Trim_White", (x + (-0.28 if x < 0 else 0.28), H + 0.9, 0), (0.08, 0.55, 40.6))
+        b.box("Chrome", (x, H - 0.65, 0), (0.55, 0.12, 40.6))
+    for z in (-20.2, 20.2):
+        b.box("Pump_Body", (0, H + 0.9, z), (30.6, 3.0, 0.5), bevel=0.1)
+        b.box("Trim_White", (0, H + 0.9, z + (-0.28 if z < 0 else 0.28)), (30.6, 0.55, 0.08))
+        b.box("Chrome", (0, H - 0.65, z), (30.6, 0.12, 0.55))
+    b.box("Roof_Tar", (0, H + 2.15, 0), (29.8, 0.3, 39.8))
+    b.box("Metal_Old", (0, H + 2.45, 0), (31.0, 0.12, 41.0))
+    # weisse Logofelder auf der Strassenseite (Text setzt das Spiel davor)
+    b.box("Trim_White", (-15.5, H + 0.9, 0), (0.1, 2.1, 14.0), bevel=0.05)
+    # Rohr und Kabel auf dem Dach, Entwaesserung
+    for x in (-11.5, 11.5):
+        for z in (-19.4, 19.4):
+            b.cyl("Metal_Old", (x, H - 0.2, z), 0.14, 3.6, axis="y", seg=8)
+
+
+def gas_sign(b):
+    """Preismast am Strassenrand, beidseitig beleuchtet (zur Strasse: +-z)."""
+    b.box("Concrete", (0, 0.5, 0), (3.0, 1.0, 3.0), bevel=0.2)
+    b.box("Sheet_Metal", (0, 8.0, 0), (1.3, 14.0, 1.3), bevel=0.15)
+    # Kopf mit rotem Rahmen
+    b.box("Pump_Body", (0, 17.0, 0), (1.3, 9.4, 6.6), bevel=0.25, seg=3)
+    b.box("Trim_White", (0, 20.0, 0), (1.4, 2.6, 6.0), bevel=0.12)
+    b.box("Trim_Dark", (0, 15.1, 0), (1.4, 5.6, 6.0), bevel=0.08)
+    for i, y in enumerate((16.6, 15.1, 13.6)):
+        for dx in (-0.72, 0.72):
+            b.box("Light_Amber", (dx, y, 0), (0.06, 0.8, 3.0))
+            b.box("Poster", (dx, y, -2.3), (0.06, 0.8, 0.8))
+    b.box("Chrome", (0, 12.1, 0), (1.35, 0.15, 6.5))
+
+
+def gas_shop(b):
+    """Tankstellenladen 30 x 26 (Front nach -x) mit Schaufenster, Markise, Dachaufbauten, Innenraum."""
+    rng = random.Random(33)
+    Hh = 13.0
+    b.box("Concrete", (0, 0.3, 0), (30.6, 0.6, 26.6))
+    # Waende
+    for z in (-12.7, 12.7):
+        b.box("Wall_Plaster", (0, Hh / 2 + 0.6, z), (30, Hh, 0.6))
+    b.box("Wall_Plaster", (14.7, Hh / 2 + 0.6, 0), (0.6, Hh, 26))
+    for z0, z1 in ((-13, -9.3), (9.3, 13)):
+        b.box("Wall_Plaster", (-14.7, Hh / 2 + 0.6, (z0 + z1) / 2), (0.6, Hh, z1 - z0))
+    b.box("Wall_Plaster", (-14.7, 11.0, 0), (0.6, 4.2, 18.6))  # Sturz ueber dem Schaufenster
+    b.box("Brick_1", (-14.7, 1.4, 0), (0.7, 1.6, 18.8))  # Brüstung
+    # Ziegelsockel rundum
+    for z in (-12.8, 12.8):
+        b.box("Brick_2", (0, 2.0, z), (30.2, 2.8, 0.8))
+    b.box("Brick_2", (14.8, 2.0, 0), (0.8, 2.8, 26))
+    for z0, z1 in ((-13, -9.3), (9.3, 13)):
+        b.box("Brick_2", (-14.8, 2.0, (z0 + z1) / 2), (0.8, 2.8, z1 - z0))
+    b.box("Trim_White", (0, 3.55, 0), (30.8, 0.3, 26.8))  # Sockelabschluss
+    # Pilaster an den Ecken
+    for x in (-14.9, 14.9):
+        for z in (-12.9, 12.9):
+            b.box("Trim_White", (x, Hh / 2 + 0.6, z), (0.9, Hh, 0.9), bevel=0.1)
+    # Schaufenster mit Sprossen, Doppeltuer und Blende
+    b.box("Glass", (-14.75, 6.2, 0), (0.12, 6.2, 18.4))
+    for z in (-9.0, -6.0, -3.0, 3.0, 6.0, 9.0):
+        b.box("Trim_Dark", (-14.85, 6.2, z), (0.2, 6.3, 0.22))
+    for y in (3.05, 9.35):
+        b.box("Trim_Dark", (-14.85, y, 0), (0.25, 0.25, 18.8))
+    b.box("Trim_Dark", (-14.85, 6.2, -9.3), (0.3, 6.4, 0.3))
+    b.box("Trim_Dark", (-14.85, 6.2, 9.3), (0.3, 6.4, 0.3))
+    b.box("Trim_Dark", (-14.9, 3.6, 0), (0.3, 1.0, 3.8))  # Tuerrahmen unten
+    b.box("Chrome", (-15.05, 6.0, -0.35), (0.12, 2.2, 0.12))
+    b.box("Chrome", (-15.05, 6.0, 0.35), (0.12, 2.2, 0.12))
+    # Fensterplakate und OPEN-Schild
+    for i, z in enumerate((-8.0, -6.4, 6.4, 8.0)):
+        b.box("Poster" if i % 2 == 0 else "Sign_Blue", (-14.92, 7.7 - (i % 2) * 1.2, z), (0.05, 1.5, 1.0))
+    b.box("Trim_Dark", (-14.9, 8.6, 3.8), (0.12, 0.9, 2.6))
+    b.box("Light_Amber", (-14.96, 8.6, 3.8), (0.06, 0.6, 2.3))
+    # rot-weisse Markise ueber dem Eingang
+    for i in range(13):
+        z = -12.0 + i * 2.0
+        grp = "Pump_Body" if i % 2 == 0 else "Trim_White"
+        b.box(grp, (-17.0, 10.3, z), (4.4, 0.18, 2.0), rot=rz(9))
+    b.box("Pump_Body", (-19.1, 9.55, 0), (0.12, 0.7, 26.0))
+    for z in (-12.4, 12.4):
+        b.box("Metal_Old", (-17.0, 10.4, z), (4.4, 0.12, 0.12), rot=rz(9))
+    # Dach: Teerpappe, Attika, Klimageraet, Lueftung, Dachfenster
+    b.box("Roof_Tar", (0, Hh + 0.85, 0), (30.8, 0.5, 26.8))
+    for x in (-15.2, 15.2):
+        b.box("Trim_White", (x, Hh + 1.35, 0), (0.5, 1.2, 27.0), bevel=0.06)
+    for z in (-13.2, 13.2):
+        b.box("Trim_White", (0, Hh + 1.35, z), (30.0, 1.2, 0.5), bevel=0.06)
+    b.box("Metal_Old", (6, Hh + 2.0, 6), (4.0, 1.6, 3.0), bevel=0.1)
+    b.cyl("Trim_Dark", (6, Hh + 2.85, 6), 1.0, 0.15, axis="y", seg=16)
+    b.box("Metal_Old", (6, Hh + 2.0, -6), (3.0, 1.2, 2.2), bevel=0.1)
+    for z in (-1.5, 3.5):
+        b.cyl("Metal_Old", (-5, Hh + 2.1, z), 0.4, 2.6, axis="y", seg=10)
+        b.cyl("Metal_Old", (-5, Hh + 3.4, z), 0.65, 0.2, axis="y", seg=10)
+    b.box("Glass", (-8, Hh + 1.6, 8), (3.4, 0.5, 3.4), bevel=0.1)
+    b.box("Trim_Dark", (-8, Hh + 1.3, 8), (3.7, 0.2, 3.7))
+    # Seitenfenster mit Rahmen und Laeden
+    for z in (-13.05, 13.05):
+        for x in (-7.0, 5.0):
+            b.box("Glass", (x, 7.5, z), (4.0, 3.6, 0.1))
+            b.box("Trim_White", (x, 7.5, z + (-0.1 if z < 0 else 0.1)), (4.4, 0.25, 0.2))
+            b.box("Trim_White", (x, 9.4, z + (-0.1 if z < 0 else 0.1)), (4.4, 0.25, 0.2))
+            b.box("Trim_White", (x, 5.6, z + (-0.1 if z < 0 else 0.1)), (4.4, 0.25, 0.2))
+            b.box("Trim_White", (x, 7.5, z + (-0.1 if z < 0 else 0.1)), (0.2, 3.8, 0.2))
+            for sx in (-2.6, 2.6):
+                b.box("Shutter", (x + sx, 7.5, z + (-0.25 if z < 0 else 0.25)), (0.9, 3.8, 0.12))
+    # Hintertuer und Wandlampen
+    b.box("Sheet_Metal", (15.15, 5.0, 8.0), (0.2, 7.0, 3.2))
+    b.box("Trim_Dark", (15.2, 5.0, 8.0), (0.12, 7.4, 3.6))
+    for z in (-9.0, 9.0):
+        b.box("Metal_Old", (-15.55, 9.6, z), (0.8, 0.15, 0.15))
+        b.box("Light_Ceiling", (-15.95, 9.5, z), (0.3, 0.3, 0.5), bevel=0.06)
+    b.box("Metal_Old", (15.5, 9.0, 8.0), (0.8, 0.15, 0.15))
+    b.box("Light_Ceiling", (15.95, 8.9, 8.0), (0.3, 0.3, 0.5), bevel=0.06)
+    # Innenraum (durch das Schaufenster sichtbar): Boden, Regale, Theke, Kuehlregal, Deckenlicht
+    b.box("Plate", (0, 0.65, 0), (28.6, 0.05, 24.8))
+    for x in (-8.0, -3.0):
+        b.box("Metal_Old", (x, 2.3, 0), (1.2, 3.4, 12.0))
+        for y in (1.2, 2.4, 3.6):
+            for z in range(-5, 6):
+                if rng.random() < 0.8:
+                    grp = rng.choice(("Barrel_Red", "Barrel_Blue", "Poster", "Plant_Green", "Light_Amber", "Trim_White"))
+                    h = rng.uniform(0.5, 0.9)
+                    b.box(grp, (x + rng.choice((-0.35, 0.35)), y + h / 2 + 0.1, z + rng.uniform(-0.2, 0.2)), (0.5, h, 0.5))
+    b.box("Wood", (-10.5, 1.8, -8.0), (3.0, 2.4, 6.5), bevel=0.06)  # Theke
+    b.box("Trim_Dark", (-10.5, 3.05, -8.0), (3.3, 0.14, 6.8))
+    b.box("Dash", (-10.8, 3.5, -7.0), (0.9, 0.7, 0.8), bevel=0.05)  # Kasse
+    b.box("Fridge", (13.6, 3.6, 2.0), (1.8, 6.0, 14.0), bevel=0.06)  # Kuehlregal
+    b.box("Light_Ceiling", (12.65, 3.6, 2.0), (0.06, 5.4, 13.0))
+    for k in range(3):
+        b.box("Trim_Dark", (12.62, 1.8 + k * 1.8, 2.0), (0.08, 0.1, 13.0))
+    for z in (-6.0, 0.0, 6.0):
+        b.box("Light_Ceiling", (0, Hh + 0.3, z), (10.0, 0.12, 1.0))
+    # Draussen: Bank, Muelleimer, Tiefkuehltruhe, Zeitungsstaender, Gasflaschen-Kaefig (hinten, gleicht die Tiefe aus)
+    b.box("Wood", (-16.6, 1.15, 11.0), (1.4, 0.2, 4.0))
+    b.box("Wood_Dark", (-16.9, 1.8, 11.0), (0.2, 1.4, 4.0))
+    for z in (9.4, 12.6):
+        b.box("Metal_Old", (-16.6, 0.65, z), (1.3, 1.1, 0.2))
+    b.cyl("Metal_Old", (-16.7, 1.2, -11.2), 0.6, 1.2, axis="y", seg=12)
+    b.torus("Trim_Dark", (-16.7, 1.85, -11.2), 0.6, 0.06, axis="y", seg=12, ring=5)
+    b.box("Fridge", (-16.2, 1.5, -9.0), (2.0, 1.8, 3.4), bevel=0.08)
+    b.box("Sign_Blue", (-17.25, 1.5, -9.0), (0.06, 1.0, 2.6))
+    b.box("Trim_Dark", (-16.3, 0.8, -6.6), (1.3, 1.4, 1.0), bevel=0.06)
+    b.box("Poster", (-16.95, 1.2, -6.6), (0.05, 0.6, 0.8))
+    for z in (-3.6, 3.6):
+        b.box("Metal_Old", (18.0, 2.4, z), (4.0, 0.12, 0.12))
+        b.box("Metal_Old", (18.0, 4.2, z), (4.0, 0.12, 0.12))
+        b.box("Metal_Old", (20.0, 2.4, z), (0.12, 4.0, 0.12))
+    b.box("Metal_Old", (20.0, 4.2, 0), (0.12, 0.12, 7.2))
+    for i in range(6):
+        b.cyl("Barrel_Blue" if i % 2 == 0 else "Barrel_Red", (17.0 + (i % 2) * 1.8, 1.9, -2.7 + (i // 2) * 2.7), 0.55, 2.8, axis="y", seg=12)
+
+
 PROPS = [
     ("Sedan", lambda b: car(b, burnt=False, hood_open=True)),
     ("Wreck", lambda b: car(b, burnt=True)),
     ("GasPump", gas_pump),
+    ("GasCanopy", gas_canopy),
+    ("GasShop", gas_shop),
+    ("GasSign", gas_sign),
     ("BusStop", bus_stop),
     ("Workshop", workshop),
     ("Trailer", trailer),
@@ -1145,11 +1398,12 @@ PROPS = [
 ]
 
 # Gebaeude zeigen nach -x; fuer die Vorschau zur Kamera drehen (Grad um die Hochachse)
-PREVIEW_TURN = {"Workshop": -90, "Camp": -90, "HuntingStand": -90, "PhoneBooth": -90, "Trailer": 145}
+PREVIEW_TURN = {"GasShop": -90, "Workshop": -90, "Camp": -90, "HuntingStand": -90, "PhoneBooth": -90, "Trailer": 145}
 
 # Vorschaubilder: welche Modelle zusammen auf ein Bild kommen
 PREVIEWS = [
     ("props_world.png", ["Sedan", "Wreck", "GasPump", "BusStop"]),
+    ("props_station.png", ["GasCanopy", "GasShop", "GasSign", "GasPump"]),
     ("props_places.png", ["Workshop", "Trailer", "Camp"]),
     ("props_small.png", ["HuntingStand", "PowerPole", "PhoneBooth", "Canister"]),
     ("props_bridge.png", ["Bridge", "Bridge_Stone", "Bridge_Wood"]),
@@ -1170,7 +1424,12 @@ def main():
     os.makedirs(os.path.join(out, "previews"), exist_ok=True)
 
     built = {}
+    only = os.environ.get("PROPS_ONLY")
+    only = set(only.split(",")) if only else None
     for name, fn in PROPS:
+        if only and name not in only:
+            built[name] = fn
+            continue
         rbxlib.reset_scene()
         b = rbxlib.Builder()
         fn(b)
@@ -1186,6 +1445,8 @@ def main():
         built[name] = fn
 
     for fname, names in PREVIEWS:
+        if only and not (only & set(names)):
+            continue
         rbxlib.reset_scene()
         shown, x, top = [], 0.0, 0.0
         for name in names:
