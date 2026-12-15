@@ -122,6 +122,7 @@ local LOOKS: { [string]: Look } = {
 	Barn_RedDark = { color = Color3.fromRGB(104, 36, 30), material = Enum.Material.WoodPlanks },
 	Roof_Metal = { color = Color3.fromRGB(112, 116, 118), material = Enum.Material.CorrodedMetal },
 	Fur_Deer = { color = Color3.fromRGB(140, 98, 62), material = Enum.Material.Fabric },
+	Fur_Dark = { color = Color3.fromRGB(96, 64, 40), material = Enum.Material.Fabric },
 	Fur_Light = { color = Color3.fromRGB(222, 206, 180), material = Enum.Material.Fabric },
 	Antler = { color = Color3.fromRGB(205, 190, 150), material = Enum.Material.Slate },
 	Hoof = { color = Color3.fromRGB(35, 30, 28), material = Enum.Material.Plastic },

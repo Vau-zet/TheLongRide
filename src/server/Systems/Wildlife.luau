@@ -13,14 +13,21 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameState = require(script.Parent.GameState)
 local Net = require(script.Parent.Parent.Net)
 local RoadShape = require(script.Parent.RoadShape)
+local DeerRig = require(script.Parent.DeerRig)
 local Vehicle = require(script.Parent.Vehicle)
 local World = require(script.Parent.World)
 
 local W = Config.Wildlife
 local Wildlife = {}
 
+-- Ein Teil des Rehs mit seiner Gelenkkette (Gelenke im Ruheraum des Modells)
+type RigPart = { part: BasePart, rest: CFrame, joints: { Vector3 }, kind: string, side: number }
+
 type Deer = {
 	model: Model,
+	rig: { RigPart }?, -- nil: Modell ohne Einzelteile (Fallback), wird als Ganzes bewegt
+	bodyJ: Vector3,
+	phase: number,
 	pivot0: CFrame, -- Pivot des Modells, wenn sein Boden im Ursprung steht
 	from: Vector3, -- Start am Strassenrand
 	dir: Vector3, -- Laufrichtung (quer zur Strasse)
@@ -84,6 +91,84 @@ local function makeDeer(): (Model, CFrame)
 	return model, model:GetPivot()
 end
 
+-- Teile des Blender-Rehs den Gelenken zuordnen (Namen: ..._LegFLUp, ..._Head..., ..._Tail...)
+local function buildRig(model: Model): ({ RigPart }?, Vector3)
+	local body = model:FindFirstChild(DeerRig.body, true)
+	if not body or not body:IsA("BasePart") then
+		return nil, Vector3.zero
+	end
+	local bodyRest = body.CFrame
+	local function joint(name: string): Vector3
+		local c = DeerRig.centers[DeerRig.body] :: Vector3
+		return bodyRest:PointToWorldSpace((DeerRig.joints[name] :: Vector3) - c)
+	end
+	local list: { RigPart } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local n = d.Name
+			local fb, lr, seg = string.match(n, "Leg([FB])([LR])(%a+)$")
+			local joints: { Vector3 } = {}
+			local kind = "body"
+			local side = 0
+			if fb and lr then
+				kind = "leg" .. fb
+				side = if lr == "L" then 0 else 1
+				table.insert(joints, joint("hip" .. fb .. lr))
+				if seg == "Low" then
+					table.insert(joints, joint("knee" .. fb .. lr))
+					kind = kind .. "Low"
+				end
+			elseif string.find(n, "Head", 1, true) then
+				kind = "head"
+				table.insert(joints, joint("head"))
+			elseif string.find(n, "Tail", 1, true) then
+				kind = "tail"
+				table.insert(joints, joint("tail"))
+			end
+			table.insert(list, { part = d, rest = d.CFrame, joints = joints, kind = kind, side = side })
+		end
+	end
+	return list, bodyRest.Position
+end
+
+local function around(j: Vector3, angle: number): CFrame
+	return CFrame.new(j) * CFrame.Angles(angle, 0, 0) * CFrame.new(-j)
+end
+
+-- Galopp (Springgalopp mit Flugphase): Beinpaare vorn/hinten leicht versetzt, Knie knicken beim Vorschwingen,
+-- Koerper nickt, Kopf wippt, Schwanz wedelt. k = 0 Stand ... 1 voller Lauf. Gibt die Hoehe des Sprungs zurueck.
+local function animate(d: Deer, base: CFrame, k: number): number
+	local rig = d.rig
+	if not rig then
+		return 0
+	end
+	local ph = d.phase
+	local hop = math.abs(math.sin(ph * 0.5 + 0.4)) * 0.9 * k
+	local pitch = math.sin(ph + 0.6) * 0.1 * k
+	local bodyTf = around(d.bodyJ, pitch)
+	for _, r in rig do
+		local cf = r.rest
+		if r.kind == "head" then
+			cf = around(r.joints[1], -0.12 * k + math.sin(ph + 1.6) * 0.1 * k + math.sin(d.life * 1.3) * 0.03 * (1 - k)) * cf
+		elseif r.kind == "tail" then
+			cf = around(r.joints[1], 0.5 * k + math.sin(ph * 2) * 0.25 * k) * cf
+		elseif r.kind ~= "body" then
+			local front = string.sub(r.kind, 4, 4) == "F"
+			local p = ph + (if front then 0 else math.pi * 0.9) + (if r.side == 1 then 0.35 else 0) * math.pi
+			local swing = math.sin(p) * (if front then 0.75 else 0.65) * k
+			local lift = math.max(0, math.cos(p))
+			if #r.joints == 2 then
+				local bend = -(0.15 + 1.0 * lift * lift) * k
+				cf = around(r.joints[1], swing) * around(r.joints[2], bend) * cf
+			else
+				cf = around(r.joints[1], swing) * cf
+			end
+		end
+		r.part.CFrame = base * CFrame.new(0, hop, 0) * bodyTf * cf
+	end
+	return hop
+end
+
 local function remove()
 	if deer then
 		deer.model:Destroy()
@@ -124,8 +209,12 @@ local function spawn(rvPos: Vector3, rvLook: Vector3)
 	local edge = World.ROAD_WIDTH / 2 + 9
 	local from = Vector3.new(roadX + side * edge, RoadShape.y(z) + 0.4, z)
 	local model, pivot0 = makeDeer()
+	local rig, bodyJ = buildRig(model)
 	deer = {
 		model = model,
+		rig = rig,
+		bodyJ = bodyJ,
+		phase = 0,
 		pivot0 = pivot0,
 		from = from,
 		dir = Vector3.new(-side, 0, 0),
@@ -197,9 +286,18 @@ local function step(dt: number)
 		run = d.t
 	end
 	local pos = d.from + d.dir * (W.RunSpeed * run)
-	local gait = if run > 0 then math.sin(run * 14) * 0.25 else 0
-	pos = Vector3.new(pos.X, RoadShape.y(pos.Z) + 0.4 + math.abs(gait), pos.Z)
-	d.model:PivotTo(CFrame.lookAt(pos, pos + d.dir) * CFrame.Angles(gait * 0.12, 0, 0) * d.pivot0)
+	local k = math.clamp(run * 4, 0, 1) -- weicher Start: Stand -> Lauf
+	d.phase += dt * 9 * k
+	pos = Vector3.new(pos.X, RoadShape.y(pos.Z) + 0.4, pos.Z)
+	local base = CFrame.lookAt(pos, pos + d.dir)
+	if d.rig then
+		local _ = animate(d, base, k)
+	else
+		local gait = if run > 0 then math.sin(run * 14) * 0.25 else 0
+		d.model:PivotTo(
+			CFrame.lookAt(pos + Vector3.new(0, math.abs(gait), 0), pos + d.dir) * CFrame.Angles(gait * 0.12, 0, 0) * d.pivot0
+		)
+	end
 	-- Treffer: Tier im (leicht vergroesserten) Rechteck des Wohnmobils?
 	local lp = rv.chassis.CFrame:PointToObjectSpace(pos)
 	if run > 0 and math.abs(lp.X) < 5.2 and math.abs(lp.Z) < 10.5 then

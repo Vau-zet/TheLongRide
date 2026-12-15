@@ -124,6 +124,7 @@ for _i, _c in enumerate([(128, 96, 66), (108, 80, 56), (150, 118, 82), (88, 68, 
     COLORS["Plank_%d" % _i] = _c
 COLORS.update({
     "Fur_Deer": (140, 98, 62),
+    "Fur_Dark": (96, 64, 40),
     "Fur_Light": (222, 206, 180),
     "Antler": (205, 190, 150),
     "Hoof": (35, 30, 28),
