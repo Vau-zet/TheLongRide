@@ -252,3 +252,8 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 - `Round.luau`: Verlässt im Game-Over-Bild der letzte noch nicht bereite Spieler den Server, startet die neue Runde jetzt (vorher hing sie, weil alle übrigen schon warteten).
 - Geprüft, ohne Fund: Brücke/Fluss (Straße läuft durchgehend darüber), Tank-leer-Logik, Rundenwechsel.
 - NICHT getestet: kein Studio/Analyzer; nur Lesen des Codes. Nicht gelesen: Passengers/PassengerTypes/Pursuers/Siege/Storage im Detail.
+
+## T-44 Fehlersuche Runde 2 (16.12.2026)
+- Gelesen ohne Fund: Pursuers, Siege, Storage (Schleifen modifizieren Tabellen nur erlaubt, Nil-Zugriffe abgesichert).
+- Client: `start()` der Controller (Region, GameOver, ...) läuft jetzt wie auf dem Server mit Neustart bei Fehler.
+- NICHT getestet (kein Studio/Analyzer). Passengers/PassengerTypes weiter nur stichprobenartig gelesen.
