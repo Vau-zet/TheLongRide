@@ -13,7 +13,7 @@ local RoadShape = {}
 RoadShape.FIXED_END = -8900
 RoadShape.RIDGE_HALF = 70 -- flache Breite des Huegelruecken (ab Strassenmitte)
 RoadShape.SLOPE_WIDTH = 70 -- danach faellt das Gelaende auf Normalhoehe ab
-local MAX_OFFS = 22
+local MAX_OFFS = 14
 
 type Pt = { z: number, x: number, y: number }
 local pts: { Pt } = {}
@@ -58,8 +58,8 @@ function RoadShape.configure(keys: { { number } })
 			local prev = merged[i - 1]
 			local gap = prev.lo - p.hi
 			sign = -sign
-			local target = sign * rng:NextNumber(8, MAX_OFFS)
-			local maxDiff = 0.12 * gap
+			local target = sign * rng:NextNumber(5, MAX_OFFS)
+			local maxDiff = 0.08 * gap
 			p.offs = math.clamp(target, prev.offs - maxDiff, prev.offs + maxDiff)
 			if gap < 120 then
 				p.offs = prev.offs
@@ -69,7 +69,7 @@ function RoadShape.configure(keys: { { number } })
 		local nxt = merged[i + 1]
 		if nxt and nxt.zero and not p.zero then
 			local gap2 = p.lo - nxt.hi
-			local maxBack = 0.12 * gap2
+			local maxBack = 0.08 * gap2
 			p.offs = math.clamp(p.offs, -maxBack, maxBack)
 		end
 	end
@@ -78,25 +78,30 @@ function RoadShape.configure(keys: { { number } })
 			local prev = merged[i - 1]
 			local gap = prev.lo - p.hi
 			-- Zwischenpunkte in langen Abschnitten: weitere Kurven und Huegel
-			local n = if gap >= 380 then math.floor(gap / 200) - 1 elseif gap >= 160 then 1 else 0
+			local n = if gap >= 700 then math.floor(gap / 400) - 1 elseif gap >= 400 then 1 else 0
 			local spacing = gap / (n + 1)
 			local a, b = prev.offs, p.offs
 			local lastX = a
+			local gapEntry = nil
 			if gap >= 150 then
-				table.insert(RoadShape.gaps, { hi = prev.lo, lo = p.hi, curvy = math.abs(b - a) > 6 or n > 0, hilly = n > 0 })
+				gapEntry = { hi = prev.lo, lo = p.hi, curvy = math.abs(b - a) > 6 or n > 0, hilly = false }
+				table.insert(RoadShape.gaps, gapEntry)
 			end
 			local curSign = if a >= 0 then -1 else 1
 			for j = 1, n do
 				local t = j / (n + 1)
 				local base = a + (b - a) * t
 				curSign = -curSign
-				local x = math.clamp(base + curSign * rng:NextNumber(8, 16), -MAX_OFFS, MAX_OFFS)
-				x = math.clamp(x, lastX - 0.12 * spacing, lastX + 0.12 * spacing)
+				local x = math.clamp(base + curSign * rng:NextNumber(4, 9), -MAX_OFFS, MAX_OFFS)
+				x = math.clamp(x, lastX - 0.08 * spacing, lastX + 0.08 * spacing)
 				if j == n then
-					x = math.clamp(x, b - 0.12 * spacing, b + 0.12 * spacing)
+					x = math.clamp(x, b - 0.08 * spacing, b + 0.08 * spacing)
 				end
 				lastX = x
-				local h = math.min(rng:NextNumber(4, 9), 0.07 * spacing)
+				local h = if rng:NextNumber() < 0.4 then math.min(rng:NextNumber(2, 4), 0.04 * spacing) else 0
+				if h > 0 and gapEntry then
+					gapEntry.hilly = true
+				end
 				table.insert(pts, { z = prev.lo - gap * t, x = x, y = h })
 			end
 		end
