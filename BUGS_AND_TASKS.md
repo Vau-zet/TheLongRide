@@ -239,3 +239,12 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 ## T-35 Controller-Steuerung prüfen (13.12.2026, offen, ungetestet)
 
 - Mit Xbox/PS-Controller fahren, Totzone 0.15, Kamera-Stick, Prompts X/Y/B in Studio testen.
+
+## T-38 Tuerkamera besser (15.12.2026, `claude/tuerkamera`)
+Nur Code geprueft (Syntax), **nicht in Studio gesehen**. Bitte pruefen:
+- Echte Umgebung im Monitor: Baeume, Haeuser, Schilder aus Workspace werden in die Kamera kopiert (`refreshScenery`, Radius 110, max. 600 Teile, 70 neue Teile je Durchgang alle 2 s). Ruckelt es beim Anhalten? Sieht man Teile doppelt/falsch (Terrain wird NICHT kopiert, es bleibt der einfache Boden)?
+- Himmel-Verlauf hinter dem Bild und Licht nach `Lighting.ClockTime` (Tag/Nacht).
+- Naeher am Gesicht: Kamera 5 Studs (am Fenster 3,8) vor der Figur, FOV 42, Blick auf Kopf/Brust. Sind Arme (Tell NoArm/LongArms) noch zu sehen?
+- Schaerfer: 150 Pixel/Stud, 30 FPS, 1-px-Scanlines, weniger Gruenstich.
+- Mehr Grusel: Rauschen-Ausfall, Einfrieren, heller Blitz, Kamera-Ruckeln. Zufaellig (nachts oefter), verraten nichts ueber die Person. Zu viel/zu wenig? Werte in `render` (`chance`, `freezeUntil`, `flashUntil`).
+- Leistung: 2 Monitore + Vollbild rendern je eigene Kopie der Umgebung. Bei Rucklern SCENE_RANGE/SCENE_MAX senken.

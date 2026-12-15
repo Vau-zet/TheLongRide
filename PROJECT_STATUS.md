@@ -354,3 +354,5 @@ Aufteilung: Nils macht Wohnmobil, Strecke, Bäume und Map. Valentin macht Passag
   Blender-Glas mit? Ist der Lichtschalter mit Blender-Modell zu sehen?
 - Luau-Syntax mit `luau-compile` geprueft (alle Dateien ohne Fehler). Keine Pruefung in
   Roblox Studio, keine Typpruefung mit Roblox-Typen.
+
+- 15.12.2026: Tuerkamera ueberarbeitet (echte Umgebung, Himmel, naeher am Gesicht, schaerfer, mehr Stoerungen). Siehe BUGS_AND_TASKS T-38. UNGETESTET in Studio.
