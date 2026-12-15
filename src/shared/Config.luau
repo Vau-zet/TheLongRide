@@ -205,6 +205,19 @@ Config.Storage = {
 	RoofCans = 3, -- Reservekanister auf dem Dachtraeger
 }
 
+-- Wildwechsel: Tiere queren die Strasse vor dem fahrenden Wohnmobil
+Config.Wildlife = {
+	FirstDelay = 40, -- Sekunden Fahrt bis zum ersten Tier
+	IntervalMin = 55, -- danach alle ... bis ... Sekunden Fahrt
+	IntervalMax = 105,
+	MinSpeed = 14, -- nur wenn das Wohnmobil wirklich faehrt
+	SpawnAhead = 150, -- so weit voraus beginnt das Tier am Strassenrand
+	RunSpeed = 13, -- Studs/s beim Queren
+	SafeRadius = 170, -- nicht in der Naehe von Rastplaetzen, Werkstaetten, Fluessen
+	EngineDamage = 12, -- Prozent Motorschaden bei Kollision
+	TireChance = 0.25,
+}
+
 -- Atmosphaere
 Config.DayLengthMinutes = 16 -- Dauer eines kompletten Tag-Nacht-Zyklus
 Config.StartClockTime = 15 -- heller Nachmittag, nach rund 3 Minuten dunkel

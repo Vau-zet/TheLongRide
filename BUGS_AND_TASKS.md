@@ -268,3 +268,9 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 - Folgeänderungen: Verfolger fahren der Kurve nach (Pursuers), Belagerer stehen auf Hügeln richtig (Siege), Wohnmobil nickt mit der Fahrbahn (DriveController), Absturz-Wächter akzeptiert Höhe bis 30 (Vehicle).
 - Geprüft: Syntax aller geänderten Dateien mit luau-analyze (keine Syntaxfehler); RoadShape-Mathematik unter dem Luau-Interpreter (Steigungen, Plateaus, Start/Ende = 0).
 - NICHT getestet (kein Studio!): ob Orte/Brücken/Häuser nach der Verschiebung sauber sitzen, ob Kurven-/Hügelkanten sichtbar abstufen (Keile sind je 10 Studs), Gras am Hügelrand, Performance (mehr Teile), Wohnmobil-Nicken, Verfolger-Autos, ob Warnschild-Text lesbar ist. Bei Problemen Branch nicht mergen und mir die Beobachtung schicken.
+
+## T-47 Wildwechsel: Rehe queren die Straße (16.12.2026)
+- NEU `tools/blender/build_wildlife.py` → `assets/Props/Deer.fbx` (2,7k Tris, Vorschau `assets/previews/wildlife.png`); Materialien `Fur_Deer`, `Fur_Light`, `Antler`, `Hoof`, `Eye_Dark` in `rbxlib.py` und `AssetLook.luau`.
+- NEU `src/server/Systems/Wildlife.luau` (in ORDER eingetragen): alle ~55–105 s Fahrzeit läuft ein Reh vor dem Wohnmobil über die Straße (nicht an Tankstellen, Werkstätten, Flüssen, See, Dorf). Wer nicht bremst: Motor −12 %, 25 % Reifenpanne, Tier fliegt weg. Werte in `Config.Wildlife`.
+- Bis das Modell hochgeladen ist (Workflow vergibt die ID), nimmt das Spiel ein einfaches Reh aus Teilen.
+- NICHT getestet (kein Studio): Timing (ob das Reh wirklich zur Ankunft auf der Fahrbahn ist), Trefferbox, Optik des Rehs im Spiel, ob die Kollision zu hart/zu leicht ist. Nur Syntax per luau-analyze geprüft.
