@@ -73,6 +73,11 @@ local function fallbackDeer(): Model
 	return m
 end
 
+-- Bild-ID der Fell-Textur (assets/textures/Deer_Color.png, einmal in Studio hochladen:
+-- Asset Manager > Bilder > Massenimport, dann die Nummer hier eintragen, z. B. "rbxassetid://123456789").
+-- Leer lassen = Reh bleibt einfarbig.
+local DEER_TEXTURE = ""
+
 local function makeDeer(): (Model, CFrame)
 	local m = World.placeProp("Deer", folder, CFrame.new())
 	if not m then
@@ -86,6 +91,10 @@ local function makeDeer(): (Model, CFrame)
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
+			if DEER_TEXTURE ~= "" and d:IsA("MeshPart") then
+				d.TextureID = DEER_TEXTURE
+				d.Color = Color3.new(1, 1, 1)
+			end
 		end
 	end
 	return model, model:GetPivot()

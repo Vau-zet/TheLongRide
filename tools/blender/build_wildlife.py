@@ -110,10 +110,10 @@ def deer_skins():
     # Rumpf: Wirbelsaeule vom Genick bis zur Kruppe, Hinterteil hoeher als Widerrist, Taille eingezogen
     sp = [
         ((0, 5.3, -2.95), (0.30, 0.32)),  # 0 Genick
-        ((0, 4.95, -2.5), (0.40, 0.44)),  # 1 Hals
-        ((0, 4.5, -2.0), (0.54, 0.62)),  # 2 Halsansatz
-        ((0, 3.95 + L * 0.3, -1.3), (0.60, 0.84)),  # 3 Brust/Widerrist
-        ((0, 4.08 + L * 0.3, -0.1), (0.52, 0.58)),  # 4 Taille
+        ((0, 4.95, -2.5), (0.46, 0.52)),  # 1 Hals
+        ((0, 4.5, -2.0), (0.62, 0.72)),  # 2 Halsansatz
+        ((0, 3.95 + L * 0.3, -1.3), (0.66, 0.96)),  # 3 Brust/Widerrist
+        ((0, 4.08 + L * 0.3, -0.1), (0.5, 0.52)),  # 4 Taille
         ((0, 4.1 + L * 0.3, 1.0), (0.56, 0.66)),  # 5 Lende
         ((0, 4.35 + L * 0.3, 1.95), (0.62, 0.72)),  # 6 Kruppe
         ((0, 4.0 + L * 0.3, 2.55), (0.40, 0.46)),  # 7 Hinterteil
@@ -138,7 +138,7 @@ def deer_skins():
     ]
     hd = [((x, y + 0.08, -3.1 + (z + 3.1) * 0.74), r) for (x, y, z), r in hd]
     he = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6), (6, 7), (7, 8)]
-    out.append(skin_obj("Fur_Deer_Head", hd, he, 3, 1.65))
+    out.append(skin_obj("Fur_Deer_Head", hd, he, 3, 1.9))
     # Schwanz
     out.append(skin_obj("Fur_Deer_Tail", [((0, 4.15 + L * 0.3, 2.62), (0.09, 0.1)), ((0, 3.95 + L * 0.3, 2.9), (0.07, 0.09))],
                         [(0, 1)], 1, 1.4))
@@ -182,9 +182,9 @@ def deer(b):
         b.sphere("Eye_Dark_HeadEyes", H(sx * 0.31, 5.62, -3.7), 0.085, scale=(0.7, 1.0, 1.0), seg=12, rings=8)
         b.sphere("Fur_Light_HeadBrow", H(sx * 0.31, 5.78, -3.66), 1.0, scale=(0.09, 0.03, 0.1), seg=8, rings=5)
         b.sphere("Fur_Dark_HeadCheek", H(sx * 0.3, 5.42, -3.85), 1.0, scale=(0.03, 0.07, 0.2), seg=8, rings=5)
-        ear = rz(sx * -30) @ rx(-22)
-        b.sphere("Fur_Deer_HeadEars", (sx * 0.48, 6.0, -3.15), 1.0, scale=(0.05, 0.78, 0.3), seg=16, rings=10, rot=ear)
-        b.sphere("Fur_Light_HeadEarIn", (sx * 0.45, 6.0, -3.17), 1.0, scale=(0.035, 0.64, 0.22), seg=16, rings=10, rot=ear)
+        ear = rz(sx * -52) @ rx(-16)
+        b.sphere("Fur_Deer_HeadEars", (sx * 0.62, 5.95, -3.15), 1.0, scale=(0.05, 0.8, 0.4), seg=16, rings=10, rot=ear)
+        b.sphere("Fur_Light_HeadEarIn", (sx * 0.59, 5.95, -3.17), 1.0, scale=(0.035, 0.66, 0.3), seg=16, rings=10, rot=ear)
         base = (sx * 0.15, 5.97, -3.25)
         m1 = (sx * 0.22, 6.4, -3.3)
         m2 = (sx * 0.32, 6.8, -3.38)
