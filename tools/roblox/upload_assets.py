@@ -17,6 +17,7 @@ Einmal vorbereiten (alles auf DEINEM Computer, den Schluessel nie in Chat oder G
 
 Aufruf (im Projektordner):
   python3 tools/roblox/upload_assets.py --dry-run     zeigt nur, was passieren wuerde
+  python3 tools/roblox/upload_assets.py --force       laedt alles neu hoch (z. B. fuer die Gruppe)
   python3 tools/roblox/upload_assets.py               laedt neue/geaenderte Dateien hoch
 
 Nur die Python-Standardbibliothek wird benutzt. Unveraenderte Dateien werden
@@ -137,13 +138,16 @@ def write_luau(entries):
 
 def main():
     dry = "--dry-run" in sys.argv
+    # --force: alles neu hochladen, auch unveraenderte Dateien (z. B. nach dem
+    # Wechsel des Besitzers von einer Person zur Gruppe)
+    force = "--force" in sys.argv
     files = find_files()
     state = {}
     if os.path.exists(IDS_JSON):
         with open(IDS_JSON, encoding="utf-8") as f:
             state = json.load(f)
 
-    todo = [(n, g, p) for n, g, p in files if state.get(n, {}).get("sha1") != sha1(p)]
+    todo = [(n, g, p) for n, g, p in files if force or state.get(n, {}).get("sha1") != sha1(p)]
     print(f"{len(files)} Dateien, davon {len(todo)} neu oder geaendert.")
     for n, g, p in todo:
         print(f"  {'(Probe) ' if dry else ''}{g + '/' if g else ''}{n}  ({os.path.getsize(p) // 1024} KB)")
