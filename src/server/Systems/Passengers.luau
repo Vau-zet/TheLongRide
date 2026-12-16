@@ -26,6 +26,7 @@ local Gestalten = require(script.Parent.Parent.Anomalies.Gestalten)
 local Tells = require(script.Parent.Parent.Anomalies.Tells)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PassengerTypes = require(ReplicatedStorage.Shared.PassengerTypes)
+local Voices = require(ReplicatedStorage.Shared.Voices)
 local Net = require(script.Parent.Parent.Net)
 local GameState = require(script.Parent.GameState)
 local Storage = require(script.Parent.Storage)
@@ -204,7 +205,31 @@ local function playerNames(): { string }
 end
 
 -- Satz an eine Spielergruppe (Fallback: alle)
-local function say(enc: Encounter, text: string, audience: { Player }?)
+-- Stimme: wie klingt die Figur gerade? (siehe client/Controllers/Voice.luau)
+local function voiceMood(enc: Encounter): string
+	if not enc.isAnomaly then
+		return "normal"
+	end
+	local st = enc.anomaly
+	if enc.state == "Hostile" or (st and st.stage >= 1) then
+		return "creepy"
+	end
+	return "subtle"
+end
+
+-- Figur spricht laut. en = englische Fassung (ohne bleibt es für englische Spieler still)
+local function voice(enc: Encounter, de: string, en: string?, targets: { Player }, mood: string?)
+	local spoken = string.gsub(de, "%*[^%*]*%*", "")
+	if not string.find(spoken, "%w") then
+		return -- nur Erzähltext, nichts zu sprechen
+	end
+	local payload = { model = enc.model, id = enc.ptype.Id, de = de, en = en, mood = mood or voiceMood(enc) }
+	for _, p in targets do
+		Net.fire(p, "Voice", payload)
+	end
+end
+
+local function say(enc: Encounter, text: string, audience: { Player }?, en: string?, mood: string?)
 	local targets = audience or playersInRV()
 	if #targets == 0 then
 		targets = Players:GetPlayers()
@@ -213,6 +238,7 @@ local function say(enc: Encounter, text: string, audience: { Player }?)
 	for _, p in targets do
 		Net.fire(p, "Notify", line)
 	end
+	voice(enc, text, en, targets, mood)
 end
 
 -- Figur bauen: festes Aussehen, Merkmale, Kamera-Doppel
@@ -380,6 +406,8 @@ local function onTalk(enc: Encounter, player: Player)
 	for _, p in audience do
 		Net.fire(p, "PassengerDialog", payload)
 	end
+	-- Begrüßung laut vorlesen (vorerst nur Deutsch, englische Texte fehlen noch)
+	voice(enc, table.concat(lines, " "), nil, audience)
 end
 
 local function sitDown(enc: Encounter, seat: Seat)
@@ -416,6 +444,9 @@ local function board(enc: Encounter, player: Player)
 	end
 	closeDialog(enc)
 	Net.fireAll("Notify", string.format("%s hat %s ins Wohnmobil gelassen.", player.DisplayName, enc.name))
+	local vl = Voices.lines(enc.ptype.Id)
+	local line = if enc.isAnomaly then vl.aTake else vl.take
+	say(enc, line.de, Players:GetPlayers(), line.en)
 end
 
 -- Stehengelassene Wiedergaenger (Merkmal "Returns") tauchen weiter vorne auf
@@ -445,12 +476,18 @@ local function onDecision(player: Player, id: unknown, choice: unknown)
 	else
 		closeDialog(enc)
 		local near = playersNear(enc.root.Position, 40)
+		local vl = Voices.lines(enc.ptype.Id)
+		if #near == 0 then
+			near = { player }
+		end
 		if enc.isAnomaly then
 			countStat("AnomaliesAvoided")
-			say(enc, pick(enc.ptype.Anomaly.DeclineLines or { "Schon gut. Dann warte ich auf den Nächsten." }), near)
+			local custom = enc.ptype.Anomaly.DeclineLines
+			local de = if custom then pick(custom) else vl.aLeave.de
+			say(enc, de, near, vl.aLeave.en, "creepy")
 			rememberRevenant(enc)
 		else
-			say(enc, "Schon gut. Dann warte ich auf den Nächsten.", near)
+			say(enc, vl.leave.de, near, vl.leave.en, "normal")
 		end
 		leave(enc)
 	end
