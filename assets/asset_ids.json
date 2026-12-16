@@ -1,631 +1,631 @@
 {
  "Bale": {
   "group": "Props",
-  "id": 103997152747563,
+  "id": 125607372052371,
   "owner": "group:920408312",
   "sha1": "a42f83adfa4670597219dc40237d837ae5eddb61"
  },
  "Barn": {
   "group": "Props",
-  "id": 119464036757808,
+  "id": 120405217946834,
   "owner": "group:920408312",
   "sha1": "e5dd405951496a54d71a60fd18b1e8e066313b09"
  },
  "Beech_A": {
   "group": "Trees",
-  "id": 77197182198612,
+  "id": 140490798555616,
   "owner": "group:920408312",
   "sha1": "4ac1c8f8725bc1af52ddbda4e4e890a992874708"
  },
  "Beech_B": {
   "group": "Trees",
-  "id": 100701790327224,
+  "id": 110894690526128,
   "owner": "group:920408312",
   "sha1": "908fad61fee0b565fae0557b65e6eaa111ee5e1d"
  },
  "Beech_C": {
   "group": "Trees",
-  "id": 110010212824247,
+  "id": 133339055453555,
   "owner": "group:920408312",
   "sha1": "3638d9707f51936963bee9bb35307fbc99ee93d0"
  },
  "Billboard": {
   "group": "Props",
-  "id": 96033024708952,
+  "id": 97305260913311,
   "owner": "group:920408312",
   "sha1": "9000d8b4815738772a05c58ad65837351ae22fb9"
  },
  "Birch_A": {
   "group": "Trees",
-  "id": 128051188015184,
+  "id": 96204494598117,
   "owner": "group:920408312",
   "sha1": "d92740546af15e9927635cc9a9446865c01be4cb"
  },
  "Birch_B": {
   "group": "Trees",
-  "id": 70393596468379,
+  "id": 95344465659435,
   "owner": "group:920408312",
   "sha1": "2dedaeebfb7424304e5bc1110d56ce1d609baf8b"
  },
  "Birch_C": {
   "group": "Trees",
-  "id": 100576340447291,
+  "id": 112681840711033,
   "owner": "group:920408312",
   "sha1": "aef8e6dc8d191759eca85cd4696dd098861d1c65"
  },
  "Boat": {
   "group": "Props",
-  "id": 117974502298657,
+  "id": 96764911003807,
   "owner": "group:920408312",
   "sha1": "db7f8c574a50f7e8bf38a83aa062244702c130d1"
  },
  "Bones_A": {
   "group": "Trees",
-  "id": 107860625896931,
+  "id": 117671809532312,
   "owner": "group:920408312",
   "sha1": "baf30a09fe832e5cc5e6ea225be239fda7137a98"
  },
  "Bones_B": {
   "group": "Trees",
-  "id": 98289467174802,
+  "id": 131083997912383,
   "owner": "group:920408312",
   "sha1": "257d6c2998e7d540115f9f800c6559ecf5387fda"
  },
  "Bridge": {
   "group": "Props",
-  "id": 102994260089269,
+  "id": 105833360246404,
   "owner": "group:920408312",
   "sha1": "a1fb3ec1545675796419041949e15ce4d60fce58"
  },
  "Bridge_Brick": {
   "group": "Props",
-  "id": 133945415425689,
+  "id": 94412859650758,
   "owner": "group:920408312",
   "sha1": "45682b356e83f3d395431f7d1779dd004214eb06"
  },
  "Bridge_Stone": {
   "group": "Props",
-  "id": 89356658611909,
+  "id": 93339902796009,
   "owner": "group:920408312",
   "sha1": "9476ac8907ca0950abc5e811576418a257a812a2"
  },
  "Bridge_Truss": {
   "group": "Props",
-  "id": 112928677046979,
+  "id": 107172109969782,
   "owner": "group:920408312",
   "sha1": "1fb63d6a676afa3e89b2f9b6e9dcf8cbdfeeae25"
  },
  "Bridge_Wood": {
   "group": "Props",
-  "id": 114714379700440,
+  "id": 96303210526734,
   "owner": "group:920408312",
   "sha1": "5b4d92a83657f89b25c55675bca524483f8ccd5e"
  },
  "Burnt_A": {
   "group": "Trees",
-  "id": 95707826727526,
+  "id": 74088096694400,
   "owner": "group:920408312",
   "sha1": "e32004a3cf97fb4ca9a21f7c6584623bbb89d9ce"
  },
  "Burnt_B": {
   "group": "Trees",
-  "id": 125978132474990,
+  "id": 137527822264228,
   "owner": "group:920408312",
   "sha1": "5f7cb9f660e5096d41ce0f5f94661d8e76fb4a1c"
  },
  "Burnt_C": {
   "group": "Trees",
-  "id": 101690058880441,
+  "id": 97670259292287,
   "owner": "group:920408312",
   "sha1": "af7ba362edbc7e153605b913ea84912c3a916cce"
  },
  "BusStop": {
   "group": "Props",
-  "id": 140545865309459,
+  "id": 112797977413138,
   "owner": "group:920408312",
   "sha1": "3e60f0cc5fe4a04495b9894a5afd97723c9d9198"
  },
  "Bush_A": {
   "group": "Trees",
-  "id": 99578804789452,
+  "id": 96089813184760,
   "owner": "group:920408312",
   "sha1": "b9a031851673bf5e9fe3cf173ce2151a6f1d79cf"
  },
  "Bush_B": {
   "group": "Trees",
-  "id": 128393498516795,
+  "id": 139474348159475,
   "owner": "group:920408312",
   "sha1": "1bee396ad8f073af84d90ae778c6aae67c6fdfa5"
  },
  "Bush_C": {
   "group": "Trees",
-  "id": 133023181247444,
+  "id": 137737990781810,
   "owner": "group:920408312",
   "sha1": "eb45099910989b20eeffb0d41a9b6e1302c501cb"
  },
  "Camp": {
   "group": "Props",
-  "id": 106733567560585,
+  "id": 137130489005045,
   "owner": "group:920408312",
   "sha1": "58c18701c613a6cd43568f5efde2417f4f0ee493"
  },
  "Canister": {
   "group": "Props",
-  "id": 93974548776013,
+  "id": 124110289930007,
   "owner": "group:920408312",
   "sha1": "14ff909571b1ee2d23fd9ed7626479252dab2554"
  },
  "Church": {
   "group": "Props",
-  "id": 127918363423761,
+  "id": 135192917867870,
   "owner": "group:920408312",
   "sha1": "b7977d133f8add4eec098ce6535861c07549bfa1"
  },
  "Corn_A": {
   "group": "Trees",
-  "id": 113604466792704,
+  "id": 114275626466955,
   "owner": "group:920408312",
   "sha1": "c0d65e965e1d19814b21bf3463af0c967716e17a"
  },
  "Corn_B": {
   "group": "Trees",
-  "id": 80909368314318,
+  "id": 97324784481879,
   "owner": "group:920408312",
   "sha1": "80011fb13dc2f516035cdb28cf0d5887684f7e61"
  },
  "Corn_C": {
   "group": "Trees",
-  "id": 124097038447011,
+  "id": 118457400525522,
   "owner": "group:920408312",
   "sha1": "ee327134cff1b748a25054ab28f644fdd0e4e065"
  },
  "Corn_D": {
   "group": "Trees",
-  "id": 128051570770934,
+  "id": 119466210922695,
   "owner": "group:920408312",
   "sha1": "ea18efa0e17349cd25af2603f61d166f20797025"
  },
  "Cypress_A": {
   "group": "Trees",
-  "id": 99968228908213,
+  "id": 73306715468312,
   "owner": "group:920408312",
   "sha1": "b88308e78f09da5b50d015ea06ff5b4a484df13f"
  },
  "Cypress_B": {
   "group": "Trees",
-  "id": 73038213559508,
+  "id": 138617130647955,
   "owner": "group:920408312",
   "sha1": "154ef5ba14b53d549e2322846ff9d2a3ec1fb3c1"
  },
  "Cypress_C": {
   "group": "Trees",
-  "id": 101407869053886,
+  "id": 122743393400087,
   "owner": "group:920408312",
   "sha1": "6be48507d896fed145a90e9f0635faa0f1409579"
  },
  "Dead_A": {
   "group": "Trees",
-  "id": 109408608936885,
+  "id": 71998808788994,
   "owner": "group:920408312",
   "sha1": "4f9f0a616883502cca3c4d355d5094ba28109bcf"
  },
  "Dead_B": {
   "group": "Trees",
-  "id": 111294671470854,
+  "id": 123361822073882,
   "owner": "group:920408312",
   "sha1": "624f249ac81604506a433b4b418d3e0b92cafa8c"
  },
  "Fence": {
   "group": "Props",
-  "id": 89071888665365,
+  "id": 88542553296482,
   "owner": "group:920408312",
   "sha1": "4186504245b3e0d6340438b33374926e84401948"
  },
  "Fern_A": {
   "group": "Trees",
-  "id": 122562650071014,
+  "id": 134079158115014,
   "owner": "group:920408312",
   "sha1": "88556b2b97d7f13e94c3ab0716ca8327c008b05a"
  },
  "Fern_B": {
   "group": "Trees",
-  "id": 132444082390339,
+  "id": 83244942572149,
   "owner": "group:920408312",
   "sha1": "cbe0e7be8122e65b288efc8ab758354815ab8c9d"
  },
  "Fern_C": {
   "group": "Trees",
-  "id": 76317188625969,
+  "id": 85072822855905,
   "owner": "group:920408312",
   "sha1": "cf8fd57304fc071701afd40a9f15a659ff04003d"
  },
  "Fir_A": {
   "group": "Trees",
-  "id": 86821887305749,
+  "id": 132695508210943,
   "owner": "group:920408312",
   "sha1": "6a174fb188ad5d0da79e9278bc4347cc15483097"
  },
  "Fir_B": {
   "group": "Trees",
-  "id": 123247460620668,
+  "id": 107333067662994,
   "owner": "group:920408312",
   "sha1": "97315bcb4ed7085314785e6ba672ed97337ee11a"
  },
  "Fir_C": {
   "group": "Trees",
-  "id": 115048762586885,
+  "id": 90722384046688,
   "owner": "group:920408312",
   "sha1": "b8fce969d13316451ddb2322b47e6c67e01a3bb8"
  },
  "Flowers_A": {
   "group": "Trees",
-  "id": 78207853280059,
+  "id": 79625453490596,
   "owner": "group:920408312",
   "sha1": "774179e0fe25182e6412154d7fae2bc48f9001b1"
  },
  "Flowers_B": {
   "group": "Trees",
-  "id": 135082773345696,
+  "id": 111633568033017,
   "owner": "group:920408312",
   "sha1": "16bbaa4724e95fedf62b363e4fce97e0317a0062"
  },
  "Flowers_C": {
   "group": "Trees",
-  "id": 104784236686996,
+  "id": 84379512907361,
   "owner": "group:920408312",
   "sha1": "64ebc88aca5fe37a44d174ff00479205a7b870d6"
  },
  "GasPump": {
   "group": "Props",
-  "id": 101831998816093,
+  "id": 134965057044298,
   "owner": "group:920408312",
   "sha1": "954ff96b87fd8ba0567dd98b7586870cbf3069af"
  },
  "Gnarled_A": {
   "group": "Trees",
-  "id": 140677602697908,
+  "id": 134973486276948,
   "owner": "group:920408312",
   "sha1": "144a0347dbc44a17fae8600e36db758922c5cd96"
  },
  "Gnarled_B": {
   "group": "Trees",
-  "id": 75049221392909,
+  "id": 102750522019332,
   "owner": "group:920408312",
   "sha1": "09bac18886ce8d166a98e7a05b27253b1675ef51"
  },
  "Gnarled_C": {
   "group": "Trees",
-  "id": 123037534117447,
+  "id": 88088373147169,
   "owner": "group:920408312",
   "sha1": "9799faf7dbb67813156dfaee6ce481be6063b1e4"
  },
  "Gnarled_D": {
   "group": "Trees",
-  "id": 97730045568243,
+  "id": 135139976234675,
   "owner": "group:920408312",
   "sha1": "13a8da5ce118b3930e2ed84c9e456d0b03b7734d"
  },
  "Grass_A": {
   "group": "Trees",
-  "id": 85121949119759,
+  "id": 124837398103421,
   "owner": "group:920408312",
   "sha1": "670dfc70933e450a614b31c9ef13c0a55c2d1f93"
  },
  "Grass_B": {
   "group": "Trees",
-  "id": 78736511250884,
+  "id": 85031021042543,
   "owner": "group:920408312",
   "sha1": "a8535d20b7517a184e7e1e9013c901cf0da2c4e3"
  },
  "Grass_C": {
   "group": "Trees",
-  "id": 89450133507121,
+  "id": 82103512878572,
   "owner": "group:920408312",
   "sha1": "091a733c8203d0c4ad4c1bb681dd935b1cce27c9"
  },
  "Grass_D": {
   "group": "Trees",
-  "id": 137467233542287,
+  "id": 135816366054462,
   "owner": "group:920408312",
   "sha1": "92ec9c5dc3b07c744dff8d4712f4b1b86409c14a"
  },
  "House_A": {
   "group": "Props",
-  "id": 75757109171428,
+  "id": 107849272829127,
   "owner": "group:920408312",
   "sha1": "fe9c01da9fd88d753d215e91aba00b45a2fb4e70"
  },
  "House_B": {
   "group": "Props",
-  "id": 73340870905496,
+  "id": 91048896343043,
   "owner": "group:920408312",
   "sha1": "9f5c3fc58eef8f75a4995101261b4d2115c2e13d"
  },
  "House_Ruin": {
   "group": "Props",
-  "id": 89409927098833,
+  "id": 98761009569064,
   "owner": "group:920408312",
   "sha1": "d4ac13034f8a5b9bee700d2f0641693dc9447c26"
  },
  "HuntingStand": {
   "group": "Props",
-  "id": 93714944305604,
+  "id": 122907863788455,
   "owner": "group:920408312",
   "sha1": "86307238637d5ed9e6917bcd437cfc6b7e56b2d4"
  },
  "Larch_A": {
   "group": "Trees",
-  "id": 100900687393608,
+  "id": 81790307441252,
   "owner": "group:920408312",
   "sha1": "152c6f2978f86f28cfaff0c58375889d36d1f840"
  },
  "Larch_B": {
   "group": "Trees",
-  "id": 116900499037599,
+  "id": 129422586301257,
   "owner": "group:920408312",
   "sha1": "e636848af96006a4502649bd52790977de58c60a"
  },
  "Log_A": {
   "group": "Trees",
-  "id": 116208657191387,
+  "id": 132510197135802,
   "owner": "group:920408312",
   "sha1": "d4c98d6bf57c7584b011076ea959c981e255a782"
  },
  "Log_B": {
   "group": "Trees",
-  "id": 101194352159751,
+  "id": 114932809238289,
   "owner": "group:920408312",
   "sha1": "4f82c4aa569a055d0e7242e074f9548b498ec899"
  },
  "Mailbox": {
   "group": "Props",
-  "id": 87635785250531,
+  "id": 99493275099167,
   "owner": "group:920408312",
   "sha1": "bde328a66ba44785f82283282ee5670ad1917a6d"
  },
  "Maple_A": {
   "group": "Trees",
-  "id": 70899472321329,
+  "id": 99162883131968,
   "owner": "group:920408312",
   "sha1": "e9c411f3e17d1f162863739166f2aaae26835e69"
  },
  "Maple_B": {
   "group": "Trees",
-  "id": 134555039628582,
+  "id": 80725550380046,
   "owner": "group:920408312",
   "sha1": "009551834aebf9935f2aced69e9f060adbfc2b3f"
  },
  "Oak_A": {
   "group": "Trees",
-  "id": 116220220720171,
+  "id": 72131390908874,
   "owner": "group:920408312",
   "sha1": "98b23665deeafc8909989f20df22e9d503cf0ab7"
  },
  "Oak_B": {
   "group": "Trees",
-  "id": 71705587554617,
+  "id": 73292016619460,
   "owner": "group:920408312",
   "sha1": "77f084f93c91efcc44dff428a95c2fcea5756546"
  },
  "PhoneBooth": {
   "group": "Props",
-  "id": 77135482996326,
+  "id": 125669520347844,
   "owner": "group:920408312",
   "sha1": "8565a141866f436769e7f4951c1cef6449373a8e"
  },
  "Pine_A": {
   "group": "Trees",
-  "id": 133225673351248,
+  "id": 77442540966389,
   "owner": "group:920408312",
   "sha1": "b983e390f95f39ec8500866c97982be68025e28e"
  },
  "Pine_B": {
   "group": "Trees",
-  "id": 103863356908780,
+  "id": 136000193435372,
   "owner": "group:920408312",
   "sha1": "61fb4f79a8d662127a6fe3e0769624273473aa7a"
  },
  "Pine_C": {
   "group": "Trees",
-  "id": 83359274216762,
+  "id": 77773631885385,
   "owner": "group:920408312",
   "sha1": "4cc78712b1718e4194c72446524e314be253d2bf"
  },
  "Poplar_A": {
   "group": "Trees",
-  "id": 83289582293294,
+  "id": 82132529379228,
   "owner": "group:920408312",
   "sha1": "de0da3a0b84817234ff8579bf5e07f0c42f1fe57"
  },
  "Poplar_B": {
   "group": "Trees",
-  "id": 95145920401373,
+  "id": 132069545714422,
   "owner": "group:920408312",
   "sha1": "4765312ea250ce25f0a96c157906bbc411abe042"
  },
  "PowerPole": {
   "group": "Props",
-  "id": 84852056682107,
+  "id": 78856547507332,
   "owner": "group:920408312",
   "sha1": "1efc2b6966d8c373050963303a3236267cceac54"
  },
  "Pursuer": {
   "group": "Props",
-  "id": 93206192311212,
+  "id": 122222613891951,
   "owner": "group:920408312",
   "sha1": "324882c8b5150e71c83c4b8a64a9789c832c08f3"
  },
  "RV": {
   "group": "",
-  "id": 101210449701374,
+  "id": 101686288468780,
   "owner": "group:920408312",
   "sha1": "29add21fe1cad987631fcd39dcccf725e04dc6a5"
  },
  "Rock_A": {
   "group": "Trees",
-  "id": 136048653586431,
+  "id": 93340482591688,
   "owner": "group:920408312",
   "sha1": "5d06b71ff00aef7d3e09cae3390b152751e4bd78"
  },
  "Rock_B": {
   "group": "Trees",
-  "id": 105260375897109,
+  "id": 123474389156153,
   "owner": "group:920408312",
   "sha1": "787cc88d7def90b178ea58d2e322751e27fb857c"
  },
  "Rock_C": {
   "group": "Trees",
-  "id": 99315451084373,
+  "id": 105848049823628,
   "owner": "group:920408312",
   "sha1": "b6f0afed6daee9cffdabb38a5ba58dc948f5b922"
  },
  "Sapling_A": {
   "group": "Trees",
-  "id": 90126676911465,
+  "id": 87786570997846,
   "owner": "group:920408312",
   "sha1": "7621266ca41db781c6b4e6acafa06715b28a7f9b"
  },
  "Sapling_B": {
   "group": "Trees",
-  "id": 119084618180384,
+  "id": 120894966239375,
   "owner": "group:920408312",
   "sha1": "e5c2a4b72e0c3bdf43391d5dc326ea38afdc0f0a"
  },
  "Sapling_C": {
   "group": "Trees",
-  "id": 86478892446964,
+  "id": 128792384068051,
   "owner": "group:920408312",
   "sha1": "4904936fdec1582aaefd3e961ee0755253c80064"
  },
  "Scarecrow_A": {
   "group": "Trees",
-  "id": 119504505245326,
+  "id": 100241545933683,
   "owner": "group:920408312",
   "sha1": "badea6fa6e5f48302778cf4cd93b4a1e4cf11cca"
  },
  "Scarecrow_B": {
   "group": "Trees",
-  "id": 110476212322995,
+  "id": 90832729004619,
   "owner": "group:920408312",
   "sha1": "3ed6e85ac576f29f2d6e50148d9081d9efc43d30"
  },
  "Sedan": {
   "group": "Props",
-  "id": 123375556123507,
+  "id": 122835330643757,
   "owner": "group:920408312",
   "sha1": "f3e52d7d82d54f0ffc512a66366c70bd6c98fbda"
  },
  "Silo": {
   "group": "Props",
-  "id": 126883523688021,
+  "id": 102097778124636,
   "owner": "group:920408312",
   "sha1": "11f31528fba03a0e15a377e5ade0447f7d482b54"
  },
  "Spruce_A": {
   "group": "Trees",
-  "id": 98161157938550,
+  "id": 79693939473936,
   "owner": "group:920408312",
   "sha1": "cdc320b0023b1f96ec9d13f3b38711345198fa17"
  },
  "Spruce_B": {
   "group": "Trees",
-  "id": 77741444177887,
+  "id": 107452609677599,
   "owner": "group:920408312",
   "sha1": "ff096bd59d88df541582c0cd6923d51a2f64d3e9"
  },
  "Spruce_C": {
   "group": "Trees",
-  "id": 122547292177234,
+  "id": 91258918505753,
   "owner": "group:920408312",
   "sha1": "8175896a95ad7ee51a634cfa51e92b009efda337"
  },
  "Stump_A": {
   "group": "Trees",
-  "id": 85559885403938,
+  "id": 101404120827560,
   "owner": "group:920408312",
   "sha1": "46ad88993d8dea51b4d67104c4db503988a98659"
  },
  "Stump_B": {
   "group": "Trees",
-  "id": 136759072451165,
+  "id": 90056491178106,
   "owner": "group:920408312",
   "sha1": "5f2caf3a9df2e7d56c500f3394e678d07b715778"
  },
  "Swamp_A": {
   "group": "Trees",
-  "id": 96450316521368,
+  "id": 84550902021401,
   "owner": "group:920408312",
   "sha1": "b8260d314a596ffa92e5b902331d339db26eefdc"
  },
  "Swamp_B": {
   "group": "Trees",
-  "id": 91514545299453,
+  "id": 94122621800869,
   "owner": "group:920408312",
   "sha1": "0630873cd938080d6889aa20cd966a13094e9847"
  },
  "Swamp_C": {
   "group": "Trees",
-  "id": 129194484254640,
+  "id": 105382550705549,
   "owner": "group:920408312",
   "sha1": "0b82795d2620d4a8e82c7301021bc6248b4929a5"
  },
  "Tractor": {
   "group": "Props",
-  "id": 97110469572207,
+  "id": 114865335735084,
   "owner": "group:920408312",
   "sha1": "cdfb56f9a23a642310ce374658c66ae7419059c4"
  },
  "Trailer": {
   "group": "Props",
-  "id": 103918294800984,
+  "id": 101499991731117,
   "owner": "group:920408312",
   "sha1": "ff0dd7e6f5b9cc01958b8e5bc1aedd04aba5f4e0"
  },
  "WaterTower": {
   "group": "Props",
-  "id": 93990547436037,
+  "id": 115997802049170,
   "owner": "group:920408312",
   "sha1": "cf8f92ae495fa8542c3a87670b481ae36f0fd19d"
  },
  "Wheat_A": {
   "group": "Trees",
-  "id": 91650258497117,
+  "id": 135941872743306,
   "owner": "group:920408312",
   "sha1": "41285f2eb1e0ecd634ee30dcd1092bcf286bf3a0"
  },
  "Wheat_B": {
   "group": "Trees",
-  "id": 94945999249073,
+  "id": 74289151098091,
   "owner": "group:920408312",
   "sha1": "a3abf66b9bc57e57290ac27f604791aa0e0c0d04"
  },
  "Wheat_C": {
   "group": "Trees",
-  "id": 90529788325829,
+  "id": 134328092256976,
   "owner": "group:920408312",
   "sha1": "811a48730067ee1ff3303246f0419c8ed2883ce1"
  },
  "Willow_A": {
   "group": "Trees",
-  "id": 95756256190498,
+  "id": 111335652524878,
   "owner": "group:920408312",
   "sha1": "09e9ca985846eaebd582a518a0228929c65a7d4b"
  },
  "Willow_B": {
   "group": "Trees",
-  "id": 116930382033780,
+  "id": 80993145499398,
   "owner": "group:920408312",
   "sha1": "4c1dfd76a54d356de1c64109444bd6eea9a13363"
  },
  "Workshop": {
   "group": "Props",
-  "id": 136455646403828,
+  "id": 98566760520373,
   "owner": "group:920408312",
   "sha1": "10f46ce7e3d3aec490ecbb4d0bd2aed64cbd36f1"
  },
  "Wreck": {
   "group": "Props",
-  "id": 123495161994452,
+  "id": 80728265438889,
   "owner": "group:920408312",
   "sha1": "37990fa6ee5a0fe739a70514b663ed9686bc0db3"
  }
