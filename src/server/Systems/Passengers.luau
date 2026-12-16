@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Characters = require(script.Parent.Parent.Builders.Characters)
+local NpcAnimate = require(script.Parent.Parent.Builders.NpcAnimate)
 local Gestalten = require(script.Parent.Parent.Anomalies.Gestalten)
 local Tells = require(script.Parent.Parent.Anomalies.Tells)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -230,7 +231,7 @@ local function makeModel(ptype: PassengerTypes.PassengerType, isAnomaly: boolean
 		beard = look.beard,
 		backpack = if look.backpack then 1 else 0,
 		height = look.height,
-		avatar = nil, -- Katalog-Figuren vorerst aus (Valentin: zu kindlich). Spaeter: KI-Figuren
+		avatar = ptype.Id, -- KI-Figur aus ServerStorage.PassengerAvatars, sonst Klotzfigur
 	})
 	model.Name = "Passenger_" .. ptype.Id
 
@@ -250,7 +251,21 @@ local function makeModel(ptype: PassengerTypes.PassengerType, isAnomaly: boolean
 		end
 		camTells = list
 	end
-	Characters.attachDouble(model, camTells, rng)
+	-- Gibt es eine KI-Anomalie ("<Id>_Anomalie"), zeigt die Kamera deren wahre
+	-- Gestalt. Dazu passen nur Merkmale, die Bewegung oder Lage aendern.
+	local aiForm: string? = nil
+	if camTells and Characters.hasAiForm(ptype.Id) then
+		aiForm = ptype.Id .. "_Anomalie"
+		local MOTION = { Jitter = true, TwitchHead = true, Floating = true, Tall = true, LongArms = true, Turned = true, HeadBackwards = true, NoArm = true }
+		local kept: { Characters.Tell } = { "TwitchHead" }
+		for _, t in camTells do
+			if MOTION[t] and t ~= "TwitchHead" then
+				table.insert(kept, t)
+			end
+		end
+		camTells = kept
+	end
+	Characters.attachDouble(model, camTells, rng, aiForm)
 	return model, live
 end
 
@@ -765,6 +780,8 @@ local function spawnEncounter(spawnCf: CFrame, marker: BasePart?, forced: Forced
 
 	model:PivotTo(spawnCf)
 	model.Parent = folder
+	-- Gehen, Stehen, Sitzen. Anomalien bewegen sich leicht falsch (siehe NpcAnimate).
+	NpcAnimate.attach(model, if isAnomaly then "Anomaly" else "Normal")
 	if root:CanSetNetworkOwnership() then
 		root:SetNetworkOwner(nil)
 	end

@@ -1,0 +1,183 @@
+--!strict
+-- Animationen fuer Figuren ohne Spieler (Passagiere, Tankwarte, ...):
+-- Stehen (Atmen), Gehen, Rennen, Sitzen, Fallen.
+--
+-- Die IDs sind die Standard-Animationen von Roblox fuer R15. Sie gehoeren
+-- Roblox und laufen in jedem Spiel. Abgespielt wird auf dem Server, Roblox
+-- schickt die Bewegung an alle Spieler weiter.
+--
+-- Stil "Anomaly": Die Anomalie tut nur so, als waere sie ein Mensch.
+--   - Stehen: kein Atmen, sie steht voellig still (Animation fast eingefroren)
+--   - Gehen/Rennen: ruckartig, mal zu schnell, mal kurz stehengeblieben
+--   - Sitzen: regungslos, ohne Atmen
+-- Das ist ein leises Zeichen. Wer genau hinschaut, merkt es.
+
+local NpcAnimate = {}
+
+export type Style = "Normal" | "Anomaly"
+
+local IDS = {
+	idle = "rbxassetid://507766388",
+	walk = "rbxassetid://507777826",
+	run = "rbxassetid://507767714",
+	sit = "rbxassetid://2506281703",
+	fall = "rbxassetid://507767968",
+}
+
+-- Bei dieser Geschwindigkeit laufen die Standard-Animationen "passend"
+local WALK_BASE = 8
+local RUN_BASE = 16
+local RUN_FROM = 12
+
+local function load(animator: Animator, name: string, id: string, priority: Enum.AnimationPriority, looped: boolean): AnimationTrack?
+	local anim = Instance.new("Animation")
+	anim.Name = name
+	anim.AnimationId = id
+	local ok, track = pcall(function()
+		return animator:LoadAnimation(anim)
+	end)
+	if not ok then
+		warn("[NpcAnimate] Animation " .. name .. " nicht geladen: " .. tostring(track))
+		return nil
+	end
+	local t = track :: AnimationTrack
+	t.Priority = priority
+	t.Looped = looped
+	return t
+end
+
+-- Haengt die Animationen an eine Figur. Mehrfaches Aufrufen schadet nicht.
+function NpcAnimate.attach(model: Model, style: Style?)
+	if model:GetAttribute("Animated") then
+		return
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return
+	end
+	model:SetAttribute("Animated", true)
+	local anomaly = style == "Anomaly"
+
+	local animator = hum:FindFirstChildOfClass("Animator")
+	if not animator then
+		local a = Instance.new("Animator")
+		a.Parent = hum
+		animator = a
+	end
+	local an = animator :: Animator
+
+	local tracks: { [string]: AnimationTrack? } = {
+		idle = load(an, "Idle", IDS.idle, Enum.AnimationPriority.Idle, true),
+		walk = load(an, "Walk", IDS.walk, Enum.AnimationPriority.Movement, true),
+		run = load(an, "Run", IDS.run, Enum.AnimationPriority.Movement, true),
+		sit = load(an, "Sit", IDS.sit, Enum.AnimationPriority.Action, true),
+		fall = load(an, "Fall", IDS.fall, Enum.AnimationPriority.Movement, true),
+	}
+
+	local current: string? = nil
+	local moveSpeed = 0 -- gewuenschte Abspielgeschwindigkeit beim Gehen
+
+	local function play(name: string, fade: number?)
+		if current == name then
+			return
+		end
+		local f = fade or 0.2
+		for n, t in tracks do
+			if t and n ~= name and t.IsPlaying then
+				t:Stop(f)
+			end
+		end
+		local t = tracks[name]
+		if t then
+			t:Play(f)
+			if (name == "idle" or name == "sit") and anomaly then
+				-- kein Atmen, kein Wippen
+				t:AdjustSpeed(0.03)
+			end
+		end
+		current = name
+	end
+
+	local function onRunning(speed: number)
+		if hum.Sit then
+			return
+		end
+		if speed > 0.5 then
+			local name = if speed >= RUN_FROM then "run" else "walk"
+			play(name, 0.15)
+			moveSpeed = speed / (if name == "run" then RUN_BASE else WALK_BASE)
+			local t = tracks[name]
+			if t and not anomaly then
+				t:AdjustSpeed(moveSpeed)
+			end
+		else
+			moveSpeed = 0
+			play("idle", 0.25)
+		end
+	end
+
+	local conns: { RBXScriptConnection } = {}
+	table.insert(conns, hum.Running:Connect(onRunning))
+	table.insert(
+		conns,
+		hum.Seated:Connect(function(active: boolean)
+			if active then
+				play("sit", 0.3)
+			else
+				play("idle", 0.3)
+			end
+		end)
+	)
+	table.insert(
+		conns,
+		hum.StateChanged:Connect(function(_, new: Enum.HumanoidStateType)
+			if new == Enum.HumanoidStateType.Freefall then
+				play("fall", 0.2)
+			elseif new == Enum.HumanoidStateType.Landed then
+				play(if hum.MoveDirection.Magnitude > 0.1 then "walk" else "idle", 0.15)
+			elseif new == Enum.HumanoidStateType.Dead then
+				for _, t in tracks do
+					if t then
+						t:Stop(0.1)
+					end
+				end
+			end
+		end)
+	)
+
+	-- Anomalie: ruckartiges Gehen (Tempo springt, manchmal kurzer Stillstand)
+	if anomaly then
+		task.spawn(function()
+			local rng = Random.new()
+			while model.Parent and hum.Parent do
+				if current == "walk" or current == "run" then
+					local t = tracks[current :: string]
+					if t then
+						if rng:NextNumber() < 0.15 then
+							t:AdjustSpeed(0) -- kurz eingefroren
+						else
+							t:AdjustSpeed(math.max(moveSpeed, 0.6) * rng:NextNumber(0.35, 1.8))
+						end
+					end
+					task.wait(rng:NextNumber(0.15, 0.5))
+				else
+					task.wait(0.5)
+				end
+			end
+		end)
+	end
+
+	model.Destroying:Connect(function()
+		for _, c in conns do
+			c:Disconnect()
+		end
+	end)
+
+	if hum.Sit then
+		play("sit", 0)
+	else
+		play("idle", 0)
+	end
+end
+
+return NpcAnimate

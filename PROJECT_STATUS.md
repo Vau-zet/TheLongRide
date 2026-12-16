@@ -58,6 +58,15 @@ Getestet wurde nur der Start, nicht der Testplan unten:
   Hotbar zeigt Kanister-Anzahl.
 - Neues Server-System `Storage.luau`. Blender-Vorschau geprüft, Spiel in Studio **nicht** getestet.
 
+## Änderung 15.12.2026: Echte Figuren für Passagiere (Valentin/Claude)
+
+- Studio-Test: Spiel startet, Passagiere stehen da, Farben stimmen (T-37 behoben). Nils' Blender-Modelle laden nicht (Besitzer-Problem, T-38).
+- Passagiere nutzen jetzt KI-Figuren aus `ServerStorage.PassengerAvatars` (im Ort gespeichert). Fehlt eine, kommt die alte Klotzfigur.
+- `<Id>_Anomalie` = wahre Gestalt, die die Türkamera bei Anomalien zeigt.
+- Katalog-Version (`src/server/Builders/Avatars.luau`) vorhanden, aber ausgeschaltet.
+- Fertig (KI): 16 von 25 Menschen (Stand 15.12. abends). Offen: Jonas, Matteo, Ines, Wendt, Dima, Lore, Rocco, Roth, Kai und alle Anomalien (T-38).
+- Neu: Animationen für Figuren ohne Spieler (`NpcAnimate.luau`), Anomalien bewegen sich leicht falsch. Ungetestet.
+
 ## Was es gibt (geschrieben, größtenteils ungetestet)
 
 - Projektstruktur mit je einem Server- und Client-Einstiegspunkt.

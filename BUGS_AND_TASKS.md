@@ -265,3 +265,11 @@ Nur Code geprueft (Syntax), **nicht in Studio gesehen**. Bitte pruefen:
 - Schaerfer: 150 Pixel/Stud, 30 FPS, 1-px-Scanlines, weniger Gruenstich.
 - Mehr Grusel: Rauschen-Ausfall, Einfrieren, heller Blitz, Kamera-Ruckeln. Zufaellig (nachts oefter), verraten nichts ueber die Person. Zu viel/zu wenig? Werte in `render` (`chance`, `freezeUntil`, `flashUntil`).
 - Leistung: 2 Monitore + Vollbild rendern je eigene Kopie der Umgebung. Bei Rucklern SCENE_RANGE/SCENE_MAX senken.
+
+## T-39 Studio-Test 15.12.2026 + neue Figuren (Valentin/Claude)
+- **Getestet (Studio, Solo, per MCP):** Spiel startet, Passagiere stehen an den Haltestellen, jede Figur hat ihre eigene Haut- und Kleidungsfarbe (T-37 behoben).
+- **Bug (Nils):** Alle Blender-Modelle laden nicht („User is not authorized to access Asset“). Sie gehören Nils' Account, das Spiel gehört Valentin. Lösung: Spiel in die Gruppe „TheLongRide“ übertragen und die Modelle mit der Gruppe als Besitzer neu hochladen. Gruppe ist angelegt, Nils ist Mitglied, Übertragung noch offen.
+- **Katalog-Figuren (Avatars.luau):** gebaut und in Studio angesehen, Valentin fand sie zu kindlich → ausgeschaltet (Option `catalog`), Code bleibt.
+- **KI-Figuren:** Mit dem Roblox-KI-Tool erzeugt und im Ort unter `ServerStorage.PassengerAvatars` gespeichert (nicht auf GitHub, Rojo verwaltet ServerStorage nicht). Fertig: Mara, Lenz. Das Tool brach danach mehrfach mit „Failed to download 3D result“ ab. Offen: die anderen 23 Menschen und alle 25 Anomalien (`<Id>_Anomalie`).
+- **Ungetestet:** KI-Figur im Spiel (Skalierung 0.88, Sitzen, Laufen), Türkamera mit KI-Anomalie-Gestalt, ob die KI-Teile nach der Gruppen-Übertragung noch laden.
+- **Animationen (15.12., ungetestet):** Neu `src/server/Builders/NpcAnimate.luau`: Stehen, Gehen, Rennen, Sitzen, Fallen mit den Roblox-Standard-Animationen (R15). Anomalien: kein Atmen im Stehen/Sitzen, ruckartiges Gehen. Eingebaut in Passengers (alle Passagiere) und Npcs (Tankwart usw.). Noch in Studio prüfen: laufen die Animationen auf KI-Figuren und Klotzfiguren, sitzt die Figur richtig im Sitz, stört das Kopfzucken (Neck C0) nicht.
