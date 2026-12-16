@@ -227,7 +227,7 @@ local function loadTemplates()
 		})
 		found += 1
 	end
-	print(string.format("[World] %d Blender-Modelle fuer Baeume/Felsen geladen", found))
+	print(string.format("[World] %d Blender-Modelle für Bäume/Felsen geladen", found))
 end
 
 -- Fahrzeuge und Kulisse aus Blender (ServerStorage.Assets.Props) --------------------
@@ -1365,7 +1365,7 @@ local function buildStartArea()
 	spawn.Parent = area
 
 	lamp(area, Vector3.new(-14, 0.4, 30), Color3.fromRGB(255, 200, 140))
-	sign(area, CFrame.new(-40, 8, -5) * CFrame.Angles(0, math.rad(90), 0), "Nordstrasse  >  Tankstelle 1,2 km")
+	sign(area, CFrame.new(-40, 8, -5) * CFrame.Angles(0, math.rad(90), 0), "Nordstraße  >  Tankstelle 1,2 km")
 
 	-- Wohnmobil-Startpunkt: rechte Spur, Blick nach -Z
 	marker("RVSpawn", CFrame.new(7, 0.4, 10))
@@ -1663,8 +1663,8 @@ local function buildWorkshop(z0: number, index: number)
 			cf = CFrame.lookAt(Vector3.new(36, 3.4, z0 + 5), Vector3.new(0, 3.4, z0 + 5)),
 			hats = { "Cap" },
 			lines = {
-				"Reservekanister gibt's hier. Zwanzig Liter, fuenfundzwanzig Dollar.",
-				"Habt ihr eine Kamera ueber der Tuer? Gut. Schaut drauf, bevor ihr wen reinlasst.",
+				"Reservekanister gibt's hier. Zwanzig Liter, fünfundzwanzig Dollar.",
+				"Habt ihr eine Kamera über der Tür? Gut. Schaut drauf, bevor ihr wen reinlasst.",
 				"Mein Kollege hat die Werkstatt am Brandgebiet. Hatte. Fahrt da nicht rein.",
 			},
 		})
@@ -1904,13 +1904,13 @@ local function buildRestStop(z0: number, index: number)
 	})
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Tanken"
-	prompt.ObjectText = "Zapfsaeule"
+	prompt.ObjectText = "Zapfsäule"
 	prompt.HoldDuration = 1
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = pump
 	table.insert(World.gasPumpPrompts, prompt)
-	table.insert(World.supplyPrompts, promptHolder(stop, Vector3.new(40, 2, z0 + 6), "Vorraete kaufen", "Tankstellen-Shop", 0.8))
+	table.insert(World.supplyPrompts, promptHolder(stop, Vector3.new(40, 2, z0 + 6), "Vorräte kaufen", "Tankstellen-Shop", 0.8))
 	-- Blender-Zapfsaeule; die Graubox bleibt unsichtbar als Halter fuer den Prompt
 	if placeProp("GasPump", stop, CFrame.new(34, 0.4, z0) * CFrame.Angles(0, math.rad(90), 0)) then
 		pump.Transparency = 1
@@ -1966,12 +1966,12 @@ local function buildRestStop(z0: number, index: number)
 		hats = { "Cap" },
 		lines = if shabby
 			then {
-				"Volltanken? Hier tankt seit Wochen keiner mehr. Ausser euch.",
-				"Die Strasse hoert nicht auf. Sie hoert nie auf.",
-				"Ich seh blass aus, ich weiss. Schaut auf eure Kamera, wenn ihr mir nicht glaubt.",
+				"Volltanken? Hier tankt seit Wochen keiner mehr. Außer euch.",
+				"Die Straße hört nicht auf. Sie hört nie auf.",
+				"Ich seh blass aus, ich weiß. Schaut auf eure Kamera, wenn ihr mir nicht glaubt.",
 			}
 			else {
-				"Zapfsaeule ist offen. Bezahlt wird beim Zapfen.",
+				"Zapfsäule ist offen. Bezahlt wird beim Zapfen.",
 				"Nehmt nachts keine Fremden mit. Und wenn doch: erst auf den Bildschirm schauen.",
 				"Die Werkstatt weiter vorn verkauft Kanister. Falls euch der Sprit ausgeht.",
 			},
@@ -2764,7 +2764,7 @@ local function buildChunk(n: number)
 	restShabby = nil
 	if ok and not okF then
 		-- Boden und Strasse stehen; nur ein Ort fehlt
-		warn("[World] Chunk " .. n .. " unvollstaendig: " .. tostring(errF))
+		warn("[World] Chunk " .. n .. " unvollständig: " .. tostring(errF))
 	end
 	if not ok then
 		-- halb gebauten Chunk verwerfen, Listen zurueck auf den alten Stand

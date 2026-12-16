@@ -69,36 +69,36 @@ local TIMING: { [PassengerTypes.Gestalt]: { unrest: number, effect: number?, out
 }
 
 local DEFAULT_WARNING: { [PassengerTypes.Gestalt]: { string } } = {
-	Doppelgaenger = { "*Der Passagier wiederholt fluesternd alles, was ihr sagt.*" },
-	Zehrer = { "*Aus der Kueche kommt ein leises Schmatzen.*" },
-	Schlaefer = { "*Der Passagier dreht langsam den Kopf, wenn jemand gaehnt.*" },
-	Klette = { "*Die Fingernaegel des Passagiers kratzen langsam ueber den Sitz.*" },
+	Doppelgaenger = { "*Der Passagier wiederholt flüsternd alles, was ihr sagt.*" },
+	Zehrer = { "*Aus der Küche kommt ein leises Schmatzen.*" },
+	Schlaefer = { "*Der Passagier dreht langsam den Kopf, wenn jemand gähnt.*" },
+	Klette = { "*Die Fingernägel des Passagiers kratzen langsam über den Sitz.*" },
 	Irrlicht = { "*Die Innenbeleuchtung flackert, jedes Mal, wenn der Passagier spricht.*" },
-	Saboteur = { "*Unter dem Wohnmobil klappert etwas. Der Passagier laechelt.*" },
-	Blutsauger = { "*Der Passagier rueckt naeher. Er riecht nach Eisen.*" },
-	Fluesterer = { "*Der Passagier bewegt die Lippen, aber man hoert nichts.*" },
+	Saboteur = { "*Unter dem Wohnmobil klappert etwas. Der Passagier lächelt.*" },
+	Blutsauger = { "*Der Passagier rückt näher. Er riecht nach Eisen.*" },
+	Fluesterer = { "*Der Passagier bewegt die Lippen, aber man hört nichts.*" },
 }
 
 local DEFAULT_EFFECT: { [PassengerTypes.Gestalt]: { string } } = {
 	Zehrer = { "*Euer Magen knurrt, obwohl ihr gerade erst gegessen habt.*" },
-	Schlaefer = { "*Eine bleierne Muedigkeit legt sich ueber das Wohnmobil.*" },
+	Schlaefer = { "*Eine bleierne Müdigkeit legt sich über das Wohnmobil.*" },
 	Klette = { "*Irgendwer hat in die Kasse gegriffen. Niemand war es.*" },
-	Irrlicht = { "*Die Tankanzeige zittert. Draussen zieht derselbe Baum zum zweiten Mal vorbei.*" },
-	Saboteur = { "*Der Motor klingt ploetzlich anders. Rauer.*" },
+	Irrlicht = { "*Die Tankanzeige zittert. Draußen zieht derselbe Baum zum zweiten Mal vorbei.*" },
+	Saboteur = { "*Der Motor klingt plötzlich anders. Rauer.*" },
 	Blutsauger = { "*Jemand von euch ist auf einmal sehr blass.*" },
-	Fluesterer = { "*Ihr hoert Stimmen, die nicht da sein sollten.*" },
+	Fluesterer = { "*Ihr hört Stimmen, die nicht da sein sollten.*" },
 }
 
 -- Luegen, die der Fluesterer einzelnen Spielern zufluestert (%s = anderer Spieler)
 local WHISPERS = {
-	"*Eine Stimme in deinem Ohr: \"%s will dich hier draussen loswerden.\"*",
-	"*Jemand fluestert: \"%s hat das Geld genommen. Ich hab's gesehen.\"*",
+	"*Eine Stimme in deinem Ohr: \"%s will dich hier draußen loswerden.\"*",
+	"*Jemand flüstert: \"%s hat das Geld genommen. Ich hab's gesehen.\"*",
 	"*Eine Stimme: \"Schau dir %s auf der Kamera an. Schau genau hin.\"*",
 	"*Ganz nah an deinem Ohr: \"%s ist nicht mehr %s.\"*",
 }
 local WHISPERS_ALONE = {
 	"*Eine Stimme in deinem Ohr: \"Du bist ganz allein hier. Das warst du immer.\"*",
-	"*Jemand fluestert: \"Halt an. Steig aus. Nur kurz.\"*",
+	"*Jemand flüstert: \"Halt an. Steig aus. Nur kurz.\"*",
 	"*Eine Stimme: \"Der Tank ist fast leer. Schau nicht nach.\"*",
 }
 
@@ -188,7 +188,7 @@ local function effect(st: State, v: PassengerTypes.AnomalyVariant, api: Api, rng
 				end
 				folder:SetAttribute(attr, num(attr) - 1)
 				if attr == "StoredFood" then
-					api.say("*Im Kuechenschrank fehlt eine Dose. Keiner hat sie gegessen.*")
+					api.say("*Im Küchenschrank fehlt eine Dose. Keiner hat sie gegessen.*")
 				elseif attr == "StoredWater" then
 					api.say("*Im Schrank liegt eine leere Wasserflasche. Ausgeleckt.*")
 				elseif attr == "Food" then
@@ -209,7 +209,7 @@ local function effect(st: State, v: PassengerTypes.AnomalyVariant, api: Api, rng
 				if isResting(p) then
 					st.restSince[p] = st.restSince[p] or now
 					if now - (st.restSince[p] :: number) >= A.SleeperRestTime then
-						api.say(string.format("*%s steht ueber %s, waehrend er die Augen zu hat.*", api.name, p.DisplayName), true)
+						api.say(string.format("*%s steht über %s, während er die Augen zu hat.*", api.name, p.DisplayName), true)
 						api.hostile(p)
 						return
 					end
@@ -223,7 +223,7 @@ local function effect(st: State, v: PassengerTypes.AnomalyVariant, api: Api, rng
 			st.nextEffect = now + A.LeechMoneyInterval
 			local taken = GameState.takeMoney(A.LeechMoney)
 			if taken > 0 then
-				api.say(string.format("*Die Kasse ist %d $ leichter. %s hat die Haende im Schoss.*", taken, api.name))
+				api.say(string.format("*Die Kasse ist %d $ leichter. %s hat die Hände im Schoß.*", taken, api.name))
 			end
 		end
 	elseif g == "Irrlicht" then
@@ -238,13 +238,13 @@ local function effect(st: State, v: PassengerTypes.AnomalyVariant, api: Api, rng
 				local fuel = GameState.getFuel()
 				local liters = math.min(fuel, A.WispFuel)
 				GameState.setFuel(fuel - liters)
-				api.say("*Die Tankanzeige faellt. Einfach so. Kein Tropfen auf der Strasse.*")
+				api.say("*Die Tankanzeige fällt. Einfach so. Kein Tropfen auf der Straße.*")
 			elseif roll == 2 then
 				Vehicle.setHeadlights(false)
 				api.say("*Die Scheinwerfer gehen aus. Im Dunkeln leuchtet nur noch etwas auf dem Beifahrersitz.*")
 			else
 				GameState.addDistance(-math.min(GameState.getDistance(), A.WispDistance))
-				api.say("*Am Strassenrand zieht ein Kilometerstein vorbei. Den habt ihr schon gesehen.*")
+				api.say("*Am Straßenrand zieht ein Kilometerstein vorbei. Den habt ihr schon gesehen.*")
 			end
 		end
 	elseif g == "Saboteur" and st.stage >= 2 then

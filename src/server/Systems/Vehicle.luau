@@ -80,7 +80,7 @@ local function setDoor(open: boolean)
 	door:SetAttribute("Open", open)
 	local prompt = door:FindFirstChildOfClass("ProximityPrompt")
 	if prompt then
-		prompt.ActionText = if open then "Schliessen" else "Oeffnen"
+		prompt.ActionText = if open then "Schließen" else "Öffnen"
 	end
 end
 
@@ -120,7 +120,7 @@ local function setWindow(pane: BasePart, open: boolean)
 	end)
 	local prompt = windowPrompt(pane)
 	if prompt then
-		prompt.ActionText = if open then "Schliessen" else "Oeffnen"
+		prompt.ActionText = if open then "Schließen" else "Öffnen"
 	end
 end
 
@@ -152,7 +152,7 @@ local function setupWindows(parts: RVBuilder.RVParts)
 
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText = "Fenster"
-		prompt.ActionText = "Oeffnen"
+		prompt.ActionText = "Öffnen"
 		prompt.MaxActivationDistance = 7
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = holder
@@ -266,8 +266,8 @@ end
 
 local function setupDoor(parts: RVBuilder.RVParts)
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Tuer"
-	prompt.ActionText = "Oeffnen"
+	prompt.ObjectText = "Tür"
+	prompt.ActionText = "Öffnen"
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = parts.door
@@ -513,7 +513,7 @@ local function onRefuel(player: Player, pump: BasePart)
 		return
 	end
 	if (parts.chassis.Position - pump.Position).Magnitude > 35 then
-		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg von der Zapfsaeule.")
+		Net.fire(player, "Notify", "Das Wohnmobil steht zu weit weg von der Zapfsäule.")
 		return
 	end
 	local missing = math.floor(Config.FuelMax - GameState.getFuel())
@@ -545,7 +545,7 @@ local function onBuyCanister(player: Player, holder: BasePart)
 	end
 	local toRoof = Storage.canAddFuelCan()
 	if not toRoof and Config.FuelMax - GameState.getFuel() < 1 then
-		Net.fire(player, "Notify", "Tank und Dachtraeger sind voll.")
+		Net.fire(player, "Notify", "Tank und Dachträger sind voll.")
 		return
 	end
 	local price = Config.Passenger.CanisterPrice
@@ -562,7 +562,7 @@ local function onBuyCanister(player: Player, holder: BasePart)
 	GameState.setFuel(before + Config.Passenger.CanisterLiters)
 	Net.fireAll(
 		"Notify",
-		string.format("%s hat einen Kanister nachgefuellt (+%d Liter, -%d $).", player.DisplayName, math.floor(GameState.getFuel() - before), price)
+		string.format("%s hat einen Kanister nachgefüllt (+%d Liter, -%d $).", player.DisplayName, math.floor(GameState.getFuel() - before), price)
 	)
 end
 
@@ -598,7 +598,7 @@ local function onBuyTire(player: Player, holder: BasePart)
 		return
 	end
 	if not Storage.canAddSpareTire() then
-		Net.fire(player, "Notify", "Auf dem Dachtraeger ist kein Platz mehr fuer Reifen.")
+		Net.fire(player, "Notify", "Auf dem Dachträger ist kein Platz mehr für Reifen.")
 		return
 	end
 	local price = Config.Tires.SparePrice
@@ -679,7 +679,7 @@ function Vehicle.init()
 	end)
 	World.watch("gasPumpPrompts", function(prompt: ProximityPrompt)
 		local pump = prompt.Parent :: BasePart
-		prompt.ObjectText = string.format("Zapfsaeule (%d $ pro Liter)", Config.FuelPricePerLiter)
+		prompt.ObjectText = string.format("Zapfsäule (%d $ pro Liter)", Config.FuelPricePerLiter)
 		prompt.Triggered:Connect(function(player)
 			onRefuel(player, pump)
 		end)

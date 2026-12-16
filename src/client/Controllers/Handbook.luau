@@ -16,13 +16,13 @@ local PAGES = {
 	{
 		title = "WER STEIGT EIN?",
 		text = table.concat({
-			"Manche Leute am Strassenrand sind keine Leute.",
-			"Sie sehen genauso aus und heissen genauso wie echte Menschen. Nur Kleinigkeiten verraten sie.",
+			"Manche Leute am Straßenrand sind keine Leute.",
+			"Sie sehen genauso aus und heißen genauso wie echte Menschen. Nur Kleinigkeiten verraten sie.",
 			"",
 			"GRUNDREGEL: Ein komisches Detail kann Zufall sein. Zwei sind keiner.",
 			"",
 			"SICHERE BEWEISE (gibt es nur bei ihnen):",
-			"- Tuerkamera zeigt etwas anderes als das Fenster (rote Augen, kein Kopf, Grinsen ...)",
+			"- Türkamera zeigt etwas anderes als das Fenster (rote Augen, kein Kopf, Grinsen ...)",
 			"- wirft bei Tageslicht keinen Schatten",
 			"- kennt euren Namen, obwohl ihr euch nie vorgestellt habt",
 		}, "\n"),
@@ -37,19 +37,19 @@ local PAGES = {
 			"- Fliegen schwirren um den Kopf",
 			"- sagt 'Guten Morgen' um Mitternacht",
 			"- sagt alles doppelt",
-			"- stellt sich mit einem anderen Namen vor, als ueber dem Kopf steht",
-			"- Lampen in der Naehe flackern",
+			"- stellt sich mit einem anderen Namen vor, als über dem Kopf steht",
+			"- Lampen in der Nähe flackern",
 			"- wer stehen gelassen wurde, wartet weiter vorne wieder",
 			"",
-			"HARMLOS (auch echte Menschen): blass, nass, barfuss, dreckig, nervoes.",
+			"HARMLOS (auch echte Menschen): blass, nass, barfuß, dreckig, nervös.",
 		}, "\n"),
 	},
 	{
 		title = "WENN IHR EINEN MITGENOMMEN HABT",
 		text = table.concat({
-			"Erst wird es unruhig (komische Saetze, Geraeusche). Dann richtet er Schaden an:",
+			"Erst wird es unruhig (komische Sätze, Geräusche). Dann richtet er Schaden an:",
 			"Essen verschwindet, Sprit fehlt, der Motor klappert, jemand wird schwach,",
-			"Stimmen fluestern Luegen, wer schlaeft, wird angegriffen ...",
+			"Stimmen flüstern Lügen, wer schläft, wird angegriffen ...",
 			"Zum Schluss greift er an. Werft ihn vorher raus (anhalten, F halten)!",
 			"",
 			"Manche steigen immer wieder ein. Die wird man nur im hellen Licht",
@@ -67,7 +67,7 @@ local function render()
 	local p = PAGES[page]
 	titleLabel.Text = p.title
 	textLabel.Text = p.text
-	pageLabel.Text = string.format("Seite %d/%d   (H schliessen)", page, #PAGES)
+	pageLabel.Text = string.format("Seite %d/%d   (H schließen)", page, #PAGES)
 end
 
 local function toggle()

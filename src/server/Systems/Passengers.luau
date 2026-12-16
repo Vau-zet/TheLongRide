@@ -78,14 +78,14 @@ local folder: Folder
 local lastTick = os.clock()
 
 local GESTALT_NAME: { [PassengerTypes.Gestalt]: string } = {
-	Doppelgaenger = "Doppelgaenger",
+	Doppelgaenger = "Doppelgänger",
 	Zehrer = "Zehrer",
-	Schlaefer = "Schlaefer",
+	Schlaefer = "Schläfer",
 	Klette = "Klette",
 	Irrlicht = "Irrlicht",
 	Saboteur = "Saboteur",
 	Blutsauger = "Blutsauger",
-	Fluesterer = "Fluesterer",
+	Fluesterer = "Flüsterer",
 }
 
 local function pick<T>(list: { T }): T
@@ -390,7 +390,7 @@ end
 local function board(enc: Encounter, player: Player)
 	local rv = Vehicle.getRV()
 	if not rv or (rv.chassis.Position - enc.root.Position).Magnitude > 70 then
-		Net.fire(player, "Notify", "Das Wohnmobil ist zu weit weg. Fahrt naeher heran.")
+		Net.fire(player, "Notify", "Das Wohnmobil ist zu weit weg. Fahrt näher heran.")
 		return
 	end
 	local seat = freeSeat()
@@ -447,10 +447,10 @@ local function onDecision(player: Player, id: unknown, choice: unknown)
 		local near = playersNear(enc.root.Position, 40)
 		if enc.isAnomaly then
 			countStat("AnomaliesAvoided")
-			say(enc, pick(enc.ptype.Anomaly.DeclineLines or { "Schon gut. Dann warte ich auf den Naechsten." }), near)
+			say(enc, pick(enc.ptype.Anomaly.DeclineLines or { "Schon gut. Dann warte ich auf den Nächsten." }), near)
 			rememberRevenant(enc)
 		else
-			say(enc, "Schon gut. Dann warte ich auf den Naechsten.", near)
+			say(enc, "Schon gut. Dann warte ich auf den Nächsten.", near)
 		end
 		leave(enc)
 	end
@@ -493,7 +493,7 @@ local function updateClinging(enc: Encounter)
 		st.boardedAt = os.clock() - unrest
 		st.stage = 1
 	end
-	say(enc, "*Ein Sitz knarzt. " .. enc.name .. " sitzt wieder da. Als waere nichts gewesen.*", Players:GetPlayers())
+	say(enc, "*Ein Sitz knarzt. " .. enc.name .. " sitzt wieder da. Als wäre nichts gewesen.*", Players:GetPlayers())
 end
 
 local function onKick(enc: Encounter, player: Player)
@@ -522,7 +522,7 @@ local function onKick(enc: Encounter, player: Player)
 	if enc.isAnomaly then
 		countStat("AnomaliesRemoved")
 		if not wasHostile then
-			say(enc, "*" .. enc.name .. " laechelt. Steigt aus, ohne sich umzudrehen.*", Players:GetPlayers())
+			say(enc, "*" .. enc.name .. " lächelt. Steigt aus, ohne sich umzudrehen.*", Players:GetPlayers())
 		end
 	end
 	leave(enc)
@@ -607,14 +607,14 @@ local function arrive(enc: Encounter)
 		if ptype.Payment > 0 then
 			GameState.addMoney(ptype.Payment)
 		end
-		say(enc, string.format("*%s fuellt %d Liter nach, schraubt kurz am Motor (+%d %%) und steigt aus.*", enc.name, math.floor(liters), math.floor(fixed)), Players:GetPlayers())
+		say(enc, string.format("*%s füllt %d Liter nach, schraubt kurz am Motor (+%d %%) und steigt aus.*", enc.name, math.floor(liters), math.floor(fixed)), Players:GetPlayers())
 	elseif ptype.Perk == "Food" then
 		Storage.addSupply("Food")
 		Storage.addSupply("Water")
 		if ptype.Payment > 0 then
 			GameState.addMoney(ptype.Payment)
 		end
-		say(enc, string.format("*%s laesst Essen und Wasser da, zahlt %d $ und steigt aus.*", enc.name, ptype.Payment), Players:GetPlayers())
+		say(enc, string.format("*%s lässt Essen und Wasser da, zahlt %d $ und steigt aus.*", enc.name, ptype.Payment), Players:GetPlayers())
 	elseif ptype.Payment > 0 then
 		GameState.addMoney(ptype.Payment)
 		say(enc, string.format("*%s bezahlt %d $ und steigt aus.*", enc.name, ptype.Payment), Players:GetPlayers())

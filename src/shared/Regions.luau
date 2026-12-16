@@ -141,7 +141,7 @@ Regions.LIST = {
 	},
 	{
 		id = "Highlands",
-		name = "Kiefernhoehen",
+		name = "Kiefernhöhen",
 		startZ = -5000,
 		endZ = -6100,
 		groundColor = Color3.fromRGB(88, 84, 70),

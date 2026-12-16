@@ -221,7 +221,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		{ z0 = 0, z1 = 4, kind = "window" },
 		{ z0 = 11, z1 = 15, kind = "window" },
 	})
-	assert(door, "Tuer wurde nicht erzeugt")
+	assert(door, "Tür wurde nicht erzeugt")
 
 	-- Front mit Windschutzscheibe
 	local fz = -L / 2 + WALL / 2

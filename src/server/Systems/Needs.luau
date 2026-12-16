@@ -53,7 +53,7 @@ local function onUse(player: Player, kind: any)
 	end
 	local root, ch = rootPart(player), chassis()
 	if not root or not ch or (root.Position - ch.Position).Magnitude > N.UseRange then
-		Net.fire(player, "Notify", "Vorraete sind im Wohnmobil.")
+		Net.fire(player, "Notify", "Vorräte sind im Wohnmobil.")
 		return
 	end
 	local count = (state:GetAttribute(attr) :: number?) or 0
@@ -81,11 +81,11 @@ local function onBuy(player: Player, holder: BasePart)
 			and ((state:GetAttribute("Stored" .. attr) :: number?) or 0) >= Config.Storage.CabinetMax
 	end
 	if full("Food") and full("Water") then
-		Net.fire(player, "Notify", "Inventar und Schraenke sind voll.")
+		Net.fire(player, "Notify", "Inventar und Schränke sind voll.")
 		return
 	end
 	if not GameState.trySpend(N.SupplyPrice) then
-		Net.fire(player, "Notify", string.format("Vorraete kosten %d $. Zu wenig Geld.", N.SupplyPrice))
+		Net.fire(player, "Notify", string.format("Vorräte kosten %d $. Zu wenig Geld.", N.SupplyPrice))
 		return
 	end
 	local f = Storage.addSupply("Food")
@@ -119,7 +119,7 @@ local function tick(dt: number)
 
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 		if GameState.getRoundState() == "Playing" and (hunger <= 0 or thirst <= 0 or energy <= 0) then
-			local why = if hunger <= 0 then "verhungert" elseif thirst <= 0 then "verdurstet" else "vor Erschoepfung zusammengebrochen"
+			local why = if hunger <= 0 then "verhungert" elseif thirst <= 0 then "verdurstet" else "vor Erschöpfung zusammengebrochen"
 			if hum then
 				hum.Health = 0
 			end

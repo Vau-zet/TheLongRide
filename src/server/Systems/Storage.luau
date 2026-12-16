@@ -19,7 +19,7 @@ local state: Folder
 
 -- Schraenke in Boden-Koordinaten des Wohnmobils (wie tools/blender/build_rv.py)
 local CABINETS = {
-	{ tag = "R", name = "Kuechenschrank", pos = Vector3.new(2.6, 1.8, 3.4), size = Vector3.new(0.6, 3.4, 8.8) },
+	{ tag = "R", name = "Küchenschrank", pos = Vector3.new(2.6, 1.8, 3.4), size = Vector3.new(0.6, 3.4, 8.8) },
 	{ tag = "L", name = "Schrank", pos = Vector3.new(-2.9, 1.8, 4.5), size = Vector3.new(0.6, 3.4, 7) },
 }
 local OPEN_ANGLE = math.rad(100)
@@ -213,7 +213,7 @@ local function useFuelCan(player: Player)
 	setNum("FuelCans", getNum("FuelCans") - 1)
 	local before = GameState.getFuel()
 	GameState.setFuel(before + Config.Passenger.CanisterLiters)
-	Net.fireAll("Notify", string.format("%s hat einen Kanister vom Dach eingefuellt (+%d Liter).", player.DisplayName, math.floor(GameState.getFuel() - before)))
+	Net.fireAll("Notify", string.format("%s hat einen Kanister vom Dach eingefüllt (+%d Liter).", player.DisplayName, math.floor(GameState.getFuel() - before)))
 end
 
 -- Dachladung je nach Vorrat ein-/ausblenden
@@ -259,7 +259,7 @@ function Storage.attach(model: Model, chassis: BasePart, floorOffset: CFrame)
 	for _, cab in CABINETS do
 		local holder = holderPart("Storage_" .. cab.tag, chassis, floorOffset, cab.pos, cab.size, model)
 		local isOpen = false
-		local toggle = prompt(holder, "Oeffnen", Enum.KeyCode.E)
+		local toggle = prompt(holder, "Öffnen", Enum.KeyCode.E)
 		local put = prompt(holder, "Einlagern", Enum.KeyCode.R)
 		local take = prompt(holder, "Herausnehmen", Enum.KeyCode.Q)
 		put.Enabled, take.Enabled = false, false
@@ -277,7 +277,7 @@ function Storage.attach(model: Model, chassis: BasePart, floorOffset: CFrame)
 				return
 			end
 			isOpen = not isOpen
-			toggle.ActionText = if isOpen then "Schliessen" else "Oeffnen"
+			toggle.ActionText = if isOpen then "Schließen" else "Öffnen"
 			put.Enabled, take.Enabled = isOpen, isOpen
 			local doors = doorsByTag[cab.tag]
 			if doors then
@@ -294,11 +294,11 @@ function Storage.attach(model: Model, chassis: BasePart, floorOffset: CFrame)
 
 	-- Dachtraeger: Bedienung an der Leiter hinten rechts
 	local ladder = holderPart("RoofRack", chassis, floorOffset, Vector3.new(4.1, 3, 17.8), Vector3.new(2, 3, 1), model)
-	local pour = prompt(ladder, "Kanister einfuellen", Enum.KeyCode.E, 1.5)
+	local pour = prompt(ladder, "Kanister einfüllen", Enum.KeyCode.E, 1.5)
 	pour.MaxActivationDistance = 9
 	local tires, cans = collectRoof(visual)
 	local function refreshRoof()
-		pour.ObjectText = string.format("Dachtraeger (Reifen %d/%d, Kanister %d/%d)", GameState.getSpareTires(), S.RoofTires, getNum("FuelCans"), S.RoofCans)
+		pour.ObjectText = string.format("Dachträger (Reifen %d/%d, Kanister %d/%d)", GameState.getSpareTires(), S.RoofTires, getNum("FuelCans"), S.RoofCans)
 		showCount(tires, GameState.getSpareTires())
 		showCount(cans, getNum("FuelCans"))
 	end

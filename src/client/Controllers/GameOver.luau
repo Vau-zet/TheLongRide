@@ -122,7 +122,7 @@ function GameOver.init()
 	spectateBar = Ui.panel(gui, UDim2.new(0.4, 0, 0, 50), UDim2.new(0.3, 0, 1, -110))
 	spectateBar.Visible = false
 	spectateLabel = Ui.label(spectateBar, "", UDim2.new(0.68, 0, 1, -12), UDim2.new(0, 10, 0, 6))
-	local nextButton = Ui.button(spectateBar, "Naechster", UDim2.new(0.28, 0, 1, -12), UDim2.new(0.7, 0, 0, 6))
+	local nextButton = Ui.button(spectateBar, "Nächster", UDim2.new(0.28, 0, 1, -12), UDim2.new(0.7, 0, 0, 6))
 	nextButton.Modal = true
 	nextButton.Activated:Connect(function()
 		spectateIndex += 1

@@ -170,7 +170,7 @@ local function step(dt: number)
 		table.insert(creatures, makeCreature(Vector3.new(pos.X, 0, pos.Z)))
 		if not warned then
 			warned = true
-			Net.fireAll("Notify", "Da bewegt sich etwas zwischen den Baeumen ...")
+			Net.fireAll("Notify", "Da bewegt sich etwas zwischen den Bäumen ...")
 		end
 	end
 
@@ -230,7 +230,7 @@ local function step(dt: number)
 					if i == 1 then
 						Net.fireAll(
 							"Notify",
-							if broke then "Sie sind drin! FAHRT LOS!" else "Etwas haemmert gegen die Tuer!"
+							if broke then "Sie sind drin! FAHRT LOS!" else "Etwas hämmert gegen die Tür!"
 						)
 					end
 				end

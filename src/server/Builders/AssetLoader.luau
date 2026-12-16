@@ -64,7 +64,7 @@ function AssetLoader.ensure()
 		warn("[AssetLoader] Nicht geladen: " .. table.concat(failed, "; "))
 	end
 	if pending > 0 then
-		warn("[AssetLoader] Zeitueberschreitung, " .. pending .. " Modelle fehlen")
+		warn("[AssetLoader] Zeitüberschreitung, " .. pending .. " Modelle fehlen")
 	end
 end
 

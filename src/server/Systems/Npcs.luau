@@ -25,9 +25,9 @@ local rng = Random.new()
 local PHONE_LINES = {
 	"*Rauschen. Dann eine Kinderstimme: \"Ihr seid zu viert, oder?\"*",
 	"*Jemand atmet. Dann: \"Dreht euch nicht um.\" Aufgelegt.*",
-	"*Eine Ansage vom Band: \"Die Nordstrasse ist gesperrt. Die Nordstrasse ist gesperrt.\"*",
+	"*Eine Ansage vom Band: \"Die Nordstraße ist gesperrt. Die Nordstraße ist gesperrt.\"*",
 	"*Eure eigene Stimme sagt: \"Hallo? Hallo?\"*",
-	"*Nur das Freizeichen. Das Kabel des Hoerers ist durchgeschnitten.*",
+	"*Nur das Freizeichen. Das Kabel des Hörers ist durchgeschnitten.*",
 }
 
 local function despawn(a: Active)

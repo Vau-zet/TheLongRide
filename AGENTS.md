@@ -14,7 +14,7 @@ durch einen nächtlichen Wald und entscheiden, wen sie mitnehmen.
 - **Keine Testergebnisse erfinden.** Klar sagen, was nicht getestet wurde.
 - **Nichts Wichtiges löschen**, ohne es vorher anzusehen.
 - Nach jeder Änderung `PROJECT_STATUS.md` und `BUGS_AND_TASKS.md` aktualisieren.
-- Texte im Spiel und in den Dokumenten auf Deutsch.
+- Texte im Spiel und in den Dokumenten auf Deutsch, **mit echten Umlauten (ä, ö, ü, ß)** in allen Spieltexten. Nur Schlüssel/Ids bleiben ASCII.
 - Luau mit `--!strict`. Spielregeln entscheidet nur der Server, der Client zeigt an.
 - Neue Server-Systeme in `src/server/init.server.luau` (ORDER) eintragen,
   neue Client-Controller in `src/client/init.client.luau`.

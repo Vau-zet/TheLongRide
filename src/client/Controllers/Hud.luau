@@ -127,12 +127,12 @@ function Hud.init()
 	rpmFill = Instance.new("Frame")
 	rpmFill.BorderSizePixel = 0
 	rpmFill.Parent = rpmBar
-	hintLabel = Ui.label(drivePanel, "W/S Gas/Bremse  A/D Lenken  Q Handbremse  L Licht\nM Automatik/Manuell  Shift/Strg Gang +/-\nV Kamera  C Tuerkamera  Leertaste Aussteigen", UDim2.new(1, -20, 0, 56), UDim2.new(0, 10, 0, 50))
+	hintLabel = Ui.label(drivePanel, "W/S Gas/Bremse  A/D Lenken  Q Handbremse  L Licht\nM Automatik/Manuell  Shift/Strg Gang +/-\nV Kamera  C Türkamera  Leertaste Aussteigen", UDim2.new(1, -20, 0, 56), UDim2.new(0, 10, 0, 50))
 	hintLabel.TextScaled = false
 	hintLabel.TextSize = 14
 	hintLabel.TextWrapped = true
 	local KEY_HINT = hintLabel.Text
-	local PAD_HINT = "RT Gas  LT Bremse  Stick Lenken  X Handbremse  Y Licht\nSteuerkreuz hoch Getriebe  RB/LB Gang +/-\nR3 Kamera  Steuerkreuz runter Tuerkamera  A Aussteigen"
+	local PAD_HINT = "RT Gas  LT Bremse  Stick Lenken  X Handbremse  Y Licht\nSteuerkreuz hoch Getriebe  RB/LB Gang +/-\nR3 Kamera  Steuerkreuz runter Türkamera  A Aussteigen"
 	local function updateHint()
 		hintLabel.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then PAD_HINT else KEY_HINT
 	end

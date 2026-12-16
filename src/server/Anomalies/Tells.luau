@@ -76,22 +76,22 @@ Tells.HARMLESS = { "Pale", "Wet", "Barefoot", "Dirty", "Nervous" } :: { TellId }
 -- kommen moeglichst aus verschiedenen Bereichen.
 Tells.CHANNEL = {
 	Camera = "Kamera",
-	NoShadow = "Koerper",
-	KnowsNames = "Gespraech",
-	HeadTwitch = "Koerper",
-	GlowEyes = "Koerper",
+	NoShadow = "Körper",
+	KnowsNames = "Gespräch",
+	HeadTwitch = "Körper",
+	GlowEyes = "Körper",
 	Staring = "Verhalten",
-	NoBreath = "Koerper",
-	Flies = "Koerper",
-	WrongTime = "Gespraech",
-	Echo = "Gespraech",
-	WrongName = "Gespraech",
+	NoBreath = "Körper",
+	Flies = "Körper",
+	WrongTime = "Gespräch",
+	Echo = "Gespräch",
+	WrongName = "Gespräch",
 	Flicker = "Umgebung",
 	Returns = "Verhalten",
-	Pale = "Koerper",
-	Wet = "Koerper",
-	Barefoot = "Koerper",
-	Dirty = "Koerper",
+	Pale = "Körper",
+	Wet = "Körper",
+	Barefoot = "Körper",
+	Dirty = "Körper",
 	Nervous = "Verhalten",
 } :: { [TellId]: string }
 
@@ -469,16 +469,16 @@ local function isNight(): boolean
 end
 
 local WRONG_NIGHT = {
-	"Guten Morgen! Was fuer ein sonniger Tag heute.",
+	"Guten Morgen! Was für ein sonniger Tag heute.",
 	"Morgen! Die Sonne ist ja schon richtig warm.",
-	"Schoenen guten Morgen. Habt ihr schon gefruehstueckt?",
+	"Schönen guten Morgen. Habt ihr schon gefrühstückt?",
 }
 local WRONG_DAY = {
-	"Gute Nacht. Schlaft schoen, ihr alle.",
-	"So spaet noch unterwegs? Es ist doch stockdunkel.",
+	"Gute Nacht. Schlaft schön, ihr alle.",
+	"So spät noch unterwegs? Es ist doch stockdunkel.",
 	"Gute Nacht... oh. Ich meine: Hallo.",
 }
-local INTRO = { "Ich bin %s.", "Ich heisse %s, uebrigens.", "Ach so, ich bin %s." }
+local INTRO = { "Ich bin %s.", "Ich heiße %s, übrigens.", "Ach so, ich bin %s." }
 
 local function pick<T>(list: { T }, rng: Random): T
 	return list[rng:NextInteger(1, #list)]
@@ -501,7 +501,7 @@ export type DialogInput = {
 function Tells.dialogLines(tells: { TellId }, d: DialogInput, rng: Random): { string }
 	local lines: { string } = {}
 	if d.returning then
-		table.insert(lines, pick({ "Da seid ihr ja wieder.", "Ihr schon wieder. Wie schoen.", "Ich wusste, dass ihr zurueckkommt." }, rng))
+		table.insert(lines, pick({ "Da seid ihr ja wieder.", "Ihr schon wieder. Wie schön.", "Ich wusste, dass ihr zurückkommt." }, rng))
 	end
 	if Tells.has(tells, "WrongTime") then
 		table.insert(lines, pick(if isNight() then WRONG_NIGHT else WRONG_DAY, rng))
