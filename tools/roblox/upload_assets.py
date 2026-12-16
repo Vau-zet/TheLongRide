@@ -147,7 +147,24 @@ def main():
         with open(IDS_JSON, encoding="utf-8") as f:
             state = json.load(f)
 
-    todo = [(n, g, p) for n, g, p in files if force or state.get(n, {}).get("sha1") != sha1(p)]
+    # Besitzer merken: gehoert ein Modell noch einer anderen Person/Gruppe,
+    # wird es neu hochgeladen (auch ohne --force; ein Abbruch kann so einfach
+    # neu gestartet werden, schon Erledigtes wird uebersprungen).
+    owner_now = ""
+    if os.environ.get("ROBLOX_GROUP_ID", "").strip():
+        owner_now = "group:" + os.environ["ROBLOX_GROUP_ID"].strip()
+    elif os.environ.get("ROBLOX_USER_ID", "").strip():
+        owner_now = "user:" + os.environ["ROBLOX_USER_ID"].strip()
+
+    def needs(n, p):
+        e = state.get(n, {})
+        if force and e.get("owner") != owner_now:
+            return True
+        if owner_now and e.get("owner") != owner_now:
+            return True
+        return e.get("sha1") != sha1(p)
+
+    todo = [(n, g, p) for n, g, p in files if needs(n, p)]
     print(f"{len(files)} Dateien, davon {len(todo)} neu oder geaendert.")
     for n, g, p in todo:
         print(f"  {'(Probe) ' if dry else ''}{g + '/' if g else ''}{n}  ({os.path.getsize(p) // 1024} KB)")
@@ -164,7 +181,7 @@ def main():
     for i, (n, g, p) in enumerate(todo, 1):
         print(f"[{i}/{len(todo)}] {n} ...", flush=True)
         asset_id = upload(n, p, key, creator)
-        state[n] = {"group": g, "id": asset_id, "sha1": sha1(p)}
+        state[n] = {"group": g, "id": asset_id, "sha1": sha1(p), "owner": owner_now}
         print(f"    ok, Asset-ID {asset_id}")
         # nach jedem Erfolg speichern, damit ein Abbruch nichts verliert
         with open(IDS_JSON, "w", encoding="utf-8") as f:
