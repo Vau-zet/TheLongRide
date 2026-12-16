@@ -12,6 +12,11 @@
         "$path": "src/server"
       }
     },
+    "ServerStorage": {
+      "PassengerAvatars": {
+        "$path": "assets/PassengerAvatars.rbxm"
+      }
+    },
     "StarterPlayer": {
       "$properties": {
         "DevCameraOcclusionMode": "Zoom",
