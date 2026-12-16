@@ -369,3 +369,11 @@ Aufteilung: Nils macht Wohnmobil, Strecke, Bäume und Map. Valentin macht Passag
   Roblox Studio, keine Typpruefung mit Roblox-Typen.
 
 - 15.12.2026: Tuerkamera ueberarbeitet (echte Umgebung, Himmel, naeher am Gesicht, schaerfer, mehr Stoerungen). Siehe BUGS_AND_TASKS T-38. UNGETESTET in Studio.
+
+## Stimmen (16.12.2026)
+
+- Alle 25 Figuren sprechen per Roblox Text-to-Speech (kostenlos, kein Upload): `src/shared/Voices.luau` (Stimme, Tonhöhe, Tempo, Sätze DE/EN), `src/client/Controllers/Voice.luau` (räumlich aus dem Kopf), Remote `Voice`.
+- Sätze beim Mitnehmen und Stehenlassen pro Figur, Mensch und Anomalie, Deutsch und Englisch.
+- Anomalien: vor der Entscheidung kaum hörbar anders ("subtle"), beim Stehenlassen und ab Unruhe-Stufe "creepy" (tiefer, Verzerrung, Hall, zweite tiefe Stimme).
+- Getestet in Studio (Play): Rocco (normal) und Kowalski als Anomalie (creepy, 2 Stimmen) wurden erzeugt und abgespielt. Mitnehmen-Satz und Begrüßung noch nicht im Spiel getestet.
+- Begrüßung und Fahrtsätze werden nur auf Deutsch gesprochen, bis die Spieltexte übersetzt sind.
