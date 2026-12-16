@@ -220,19 +220,20 @@ Voices.LINES = {
 	},
 } :: { [string]: Lines }
 
-Voices.FALLBACK: Lines = {
+local FALLBACK: Lines = {
 	take = t("Danke. Wirklich.", "Thank you. Really."),
 	leave = t("Schon gut. Dann warte ich auf den Nächsten.", "It's fine. I'll wait for the next one."),
 	aTake = t("Danke. Danke.", "Thank you. Thank you."),
 	aLeave = t("Wir sehen uns wieder.", "We'll see each other again."),
 }
+Voices.FALLBACK = FALLBACK
 
 function Voices.profile(id: string?): Profile
 	return (id and Voices.PROFILES[id]) or Voices.DEFAULT
 end
 
 function Voices.lines(id: string?): Lines
-	return (id and Voices.LINES[id]) or Voices.FALLBACK
+	return (id and Voices.LINES[id]) or FALLBACK
 end
 
 return Voices
