@@ -12,7 +12,6 @@
 
 local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Voices = require(ReplicatedStorage.Shared.Voices)
@@ -158,9 +157,6 @@ local function speak(model: Model, id: string, text: string, mood: string)
 end
 
 function Voice.init()
-	if SoundService.DefaultListenerLocation == Enum.ListenerLocation.None then
-		warn("[Voice] SoundService.DefaultListenerLocation ist None, Stimmen sind nicht hörbar")
-	end
 	Remotes.get("Voice").OnClientEvent:Connect(function(payload: any)
 		if typeof(payload) ~= "table" or typeof(payload.model) ~= "Instance" or not payload.model:IsA("Model") then
 			return
