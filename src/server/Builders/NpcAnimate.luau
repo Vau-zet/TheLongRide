@@ -16,13 +16,41 @@ local NpcAnimate = {}
 
 export type Style = "Normal" | "Anomaly"
 
-local IDS = {
+-- Roblox-Standard (passt zu Klotz- und Katalogfiguren)
+local IDS_DEFAULT: { [string]: string } = {
 	idle = "rbxassetid://507766388",
 	walk = "rbxassetid://507777826",
 	run = "rbxassetid://507767714",
 	sit = "rbxassetid://2506281703",
 	fall = "rbxassetid://507767968",
 }
+
+-- KI-Figuren (Attribut "Avatar") haben ein anderes Skelett: die Standard-
+-- Animationen knicken dort die Knie ein (sieht aus wie Hocken). Darum eigene,
+-- mit dem Roblox-KI-Tool erzeugte Animationen. Fehlt eine, nimmt die Figur
+-- die Steh-Animation (lieber gleiten als hocken).
+-- Hinweis: Animationen muessen dem Spielbesitzer gehoeren. Nach dem Wechsel zur
+-- Gruppe muessen sie neu erzeugt bzw. hochgeladen werden.
+local IDS_AI: { [string]: string } = {
+	idle = "rbxassetid://115859132839273", -- aufrecht stehen, atmen (16.12.2026)
+}
+
+-- Alte Figuren: gebueckt (eigene Animationen folgen, bis dahin wie IDS_AI)
+local IDS_AI_OLD: { [string]: string } = {}
+local OLD: { [string]: boolean } = { Hilde = true }
+
+local function idsFor(model: Model): { [string]: string }
+	local avatar = model:GetAttribute("Avatar")
+	if typeof(avatar) ~= "string" then
+		return IDS_DEFAULT
+	end
+	local base = if OLD[avatar] then IDS_AI_OLD else IDS_AI
+	local out: { [string]: string } = {}
+	for _, n in { "idle", "walk", "run", "sit", "fall" } do
+		out[n] = base[n] or IDS_AI[n] or IDS_AI.idle
+	end
+	return out
+end
 
 -- Bei dieser Geschwindigkeit laufen die Standard-Animationen "passend"
 local WALK_BASE = 8
@@ -66,6 +94,7 @@ function NpcAnimate.attach(model: Model, style: Style?)
 	end
 	local an = animator :: Animator
 
+	local IDS = idsFor(model)
 	local tracks: { [string]: AnimationTrack? } = {
 		idle = load(an, "Idle", IDS.idle, Enum.AnimationPriority.Idle, true),
 		walk = load(an, "Walk", IDS.walk, Enum.AnimationPriority.Movement, true),
