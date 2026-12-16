@@ -1,7 +1,13 @@
-# Neu-Upload 2026-12-12: Modelle gehoeren jetzt dem Spielbesitzer.
-# Laedt neue/geaenderte Blender-Modelle (assets/**/*.fbx) automatisch zu Roblox hoch
-# und committet die Asset-IDs (src/shared/ModelIds.luau, assets/asset_ids.json) zurueck.
-# Benoetigte Repo-Secrets: ROBLOX_API_KEY und ROBLOX_USER_ID (oder ROBLOX_GROUP_ID).
+# Seit 2026-12-16 gehoert das Spiel der Gruppe TheLongRide-Studio (920408312).
+# Laedt neue/geaenderte Blender-Modelle (assets/**/*.fbx) automatisch zu Roblox hoch,
+# immer mit der Gruppe als Besitzer, und committet die Asset-IDs
+# (src/shared/ModelIds.luau, assets/asset_ids.json) zurueck.
+# Modelle, die noch einer Person gehoeren, werden automatisch neu hochgeladen.
+#
+# Benoetigtes Repo-Secret: ROBLOX_API_KEY = Gruppen-API-Schluessel (nur "Assets API",
+# Lesen + Schreiben). Das Repo ist oeffentlich: der Schluessel steht NUR im Secret.
+# Laeuft nur bei Pushes von Leuten mit Schreibrecht oder per Knopf (workflow_dispatch),
+# nie bei Pull Requests von Fremden.
 name: Upload Roblox-Modelle
 
 on:
@@ -28,11 +34,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Modelle hochladen
+      - name: Modelle hochladen (Besitzer = Gruppe 920408312)
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          ROBLOX_USER_ID: ${{ secrets.ROBLOX_USER_ID }}
-          ROBLOX_GROUP_ID: ${{ secrets.ROBLOX_GROUP_ID }}
+          ROBLOX_GROUP_ID: "920408312"
         run: python tools/roblox/upload_assets.py
 
       - name: Asset-IDs committen
@@ -43,6 +48,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Keine neuen IDs."
           else
-            git commit -m "Asset-IDs aktualisiert [skip ci]"
+            git commit -m "Asset-IDs aktualisiert (Gruppe) [skip ci]"
+            git pull --rebase
             git push
           fi

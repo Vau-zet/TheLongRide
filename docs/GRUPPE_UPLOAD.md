@@ -1,48 +1,49 @@
-# Modelle für die Gruppe neu hochladen (für Nils und seinen Claude)
+# Modelle für die Gruppe hochladen (Stand 16.12.2026)
 
-Stand 16.12.2026. Das Spiel (Universe `10784780001`, Place `98120097153259`)
-gehört jetzt der Gruppe **TheLongRide-Studio** (Gruppen-ID `920408312`).
-Valentin ist Besitzer der Gruppe, Nils hat die Rolle „Developer“.
+Das Spiel (Universe `10784780001`, Place `98120097153259`) gehört jetzt der
+Gruppe **TheLongRide-Studio** (Gruppen-ID `920408312`). Valentin ist Besitzer der
+Gruppe, Nils hat die Rolle „Developer“.
 
 Modelle, die einer Person gehören, laden im Gruppen-Spiel nicht
-(„User is not authorized to access Asset“). Deshalb werden alle Blender-Modelle
+(„User is not authorized to access Asset“). Darum werden alle Blender-Modelle
 einmal neu hochgeladen, diesmal mit der Gruppe als Besitzer.
 
-## Was Nils machen muss
+**Das Repo ist öffentlich. Der API-Schlüssel steht nirgends im Repo, nur im
+GitHub-Secret `ROBLOX_API_KEY`.**
 
-1. Den API-Schlüssel der Gruppe von Valentin bekommen (privat, nicht über GitHub).
-2. Seinem Claude den Auftrag unten geben.
-3. Wenn das Skript fragt, den Schlüssel einfügen und Enter drücken.
+## Weg 1: automatisch über GitHub (empfohlen)
 
-## Auftrag für Nils' Claude (Claude Code auf Nils' PC)
+Die Action `.github/workflows/upload-assets.yml` lädt Modelle hoch, sobald
+`.fbx`-Dateien gepusht werden, oder per Knopf. Besitzer ist immer die Gruppe
+920408312. Modelle, die noch einer Person gehören, lädt sie automatisch neu hoch.
 
-> Das Spiel gehört jetzt der Roblox-Gruppe 920408312. Bitte:
-> 1. `git fetch origin` und `origin/test/alles` in meinen aktuellen Branch mergen
->    (Konflikte nur in Doku-Dateien: beide Seiten behalten). Danach gibt es
->    `tools/roblox/gruppe_upload.ps1` und das neue `upload_assets.py`.
-> 2. Prüfen, dass Python installiert ist (`python --version`), sonst Bescheid sagen.
-> 3. `powershell -ExecutionPolicy Bypass -File tools\roblox\gruppe_upload.ps1`
->    starten. Das Skript fragt mich nach dem API-Schlüssel. Den gebe ich selbst ein,
->    du sollst ihn nie sehen, speichern oder committen.
-> 4. Bricht der Upload ab: Skript einfach neu starten, Erledigtes wird übersprungen.
-> 5. Zum Schluss prüfen, dass `src/shared/ModelIds.luau` und `assets/asset_ids.json`
->    committet und gepusht sind, und `PROJECT_STATUS.md` / `BUGS_AND_TASKS.md`
->    kurz aktualisieren (T-39: Modelle gehören jetzt der Gruppe).
-> 6. Ab jetzt neue oder geänderte Modelle immer mit `ROBLOX_GROUP_ID=920408312`
->    hochladen, nie mit `ROBLOX_USER_ID`.
+Einmalig (Valentin):
+1. Gruppen-API-Schlüssel anlegen (Creator Hub → Gruppe → API-Schlüssel →
+   „Gruppen-API-Schlüssel erstellen“, nur **Assets API** Lesen + Schreiben,
+   Ablaufdatum ~30 Tage).
+2. GitHub → Repo → Settings → Secrets and variables → Actions →
+   `ROBLOX_API_KEY` mit dem Gruppen-Schlüssel anlegen bzw. überschreiben.
+3. GitHub → Actions → „Upload Roblox-Modelle“ → **Run workflow** → Branch
+   `test/alles` → starten. Die Action committet die neuen IDs nach `test/alles`.
 
-## Was das Skript macht
+Danach (Nils' Claude):
+> `origin/test/alles` in meinen Branch mergen. Bei Konflikten in
+> `src/shared/ModelIds.luau` und `assets/asset_ids.json` die Version aus
+> `test/alles` nehmen (dort stehen die neuen Gruppen-IDs), bei Doku-Dateien
+> beide Seiten behalten. Danach pushen. Neue Modelle ab jetzt einfach als `.fbx`
+> pushen, die Action lädt sie für die Gruppe hoch.
 
-- fragt einmal nach dem Schlüssel (wird beim Tippen nicht angezeigt, nicht gespeichert)
-- Probe-Lauf: zeigt, welche Modelle hochgeladen werden
-- lädt alle Modelle für die Gruppe hoch (`upload_assets.py --force`); Modelle,
-  die schon der Gruppe gehören, werden übersprungen
-- committet und pusht die neuen IDs (`ModelIds.luau`, `asset_ids.json`)
-- löscht den Schlüssel am Ende wieder aus dem Fenster
+## Weg 2: vom eigenen PC (falls die Action nicht geht)
+
+`powershell -ExecutionPolicy Bypass -File tools\roblox\gruppe_upload.ps1`
+fragt nach dem Gruppen-Schlüssel (wird nicht gespeichert), lädt alles für die
+Gruppe hoch und pusht die neuen IDs.
 
 ## Sicherheit
 
 - Der Schlüssel darf nur „Assets API“ (Lesen/Schreiben). An Geld, Spieler,
   Rollen oder das Spiel selbst kommt man damit nicht.
-- Er gehört nie in eine Datei im Repo, in einen Commit oder in einen öffentlichen Chat.
-- Valentin kann ihn jederzeit unter Gruppe → API-Schlüssel sperren.
+- Er gehört nie in eine Datei, einen Commit, ein Issue oder einen öffentlichen Chat.
+- Die Action läuft nur bei Pushes (Schreibrecht nötig) oder per Knopf, nie bei
+  Pull Requests von Fremden.
+- Valentin kann den Schlüssel jederzeit unter Gruppe → API-Schlüssel sperren.
