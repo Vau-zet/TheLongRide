@@ -33,11 +33,18 @@ local IDS_DEFAULT: { [string]: string } = {
 -- Gruppe muessen sie neu erzeugt bzw. hochgeladen werden.
 local IDS_AI: { [string]: string } = {
 	idle = "rbxassetid://115859132839273", -- aufrecht stehen, atmen (16.12.2026)
+	walk = "rbxassetid://85476701968439", -- ruhig gehen, aufrecht (17.12.2026)
+	run = "rbxassetid://85476701968439", -- gleiche Gehanimation, schneller abgespielt
+	sit = "rbxassetid://111596307792238", -- entspannt sitzen, Rücken gerade (17.12.2026)
 }
 
--- Alte Figuren: gebueckt (eigene Animationen folgen, bis dahin wie IDS_AI)
-local IDS_AI_OLD: { [string]: string } = {}
-local OLD: { [string]: boolean } = { Hilde = true }
+-- Alte Figuren: gebückt stehen. Eine gebückte Gehanimation ließ sich noch nicht
+-- erzeugen (GenerationFailed), darum gehen sie mit der normalen, aber langsamer.
+local IDS_AI_OLD: { [string]: string } = {
+	idle = "rbxassetid://113121473667248", -- alt, gebückt, müde atmen (17.12.2026)
+}
+local OLD: { [string]: boolean } = { Hilde = true, Kowalski = true }
+local OLD_WALK_FACTOR = 0.7
 
 local function idsFor(model: Model): { [string]: string }
 	local avatar = model:GetAttribute("Avatar")
@@ -95,6 +102,13 @@ function NpcAnimate.attach(model: Model, style: Style?)
 	local an = animator :: Animator
 
 	local IDS = idsFor(model)
+	local avatar = model:GetAttribute("Avatar")
+	local isAi = typeof(avatar) == "string"
+	local isOld = isAi and OLD[avatar :: string] == true
+	-- Erzeugte Gehanimation passt bei etwa 6 Studs/s, die Standard-Animation bei 8
+	local walkBase = if isAi then 6 else WALK_BASE
+	local runBase = if isAi then 6 else RUN_BASE
+	local tempo = if isOld then OLD_WALK_FACTOR else 1
 	local tracks: { [string]: AnimationTrack? } = {
 		idle = load(an, "Idle", IDS.idle, Enum.AnimationPriority.Idle, true),
 		walk = load(an, "Walk", IDS.walk, Enum.AnimationPriority.Movement, true),
@@ -134,7 +148,7 @@ function NpcAnimate.attach(model: Model, style: Style?)
 		if speed > 0.5 then
 			local name = if speed >= RUN_FROM then "run" else "walk"
 			play(name, 0.15)
-			moveSpeed = speed / (if name == "run" then RUN_BASE else WALK_BASE)
+			moveSpeed = speed / (if name == "run" then runBase else walkBase) * tempo
 			local t = tracks[name]
 			if t and not anomaly then
 				t:AdjustSpeed(moveSpeed)
