@@ -82,7 +82,23 @@ local function onCharacterAdded(player: Player, character: Model)
 	if old then
 		old:Disconnect()
 	end
+	-- Kein Umfallen und Zerfallen: die Figur bleibt stehen und verblasst
+	hum.BreakJointsOnDeath = false
 	diedConnections[player] = hum.Died:Connect(function()
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			root.Anchored = true
+		end
+		task.spawn(function()
+			for i = 1, 20 do
+				task.wait(0.05)
+				for _, d in character:GetDescendants() do
+					if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
+						d.Transparency = math.max(d.Transparency, i / 20)
+					end
+				end
+			end
+		end)
 		setAlive(player, false)
 		Net.fireAll("Notify", player.DisplayName .. " ist gestorben.")
 		checkGameOver()

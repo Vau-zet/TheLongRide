@@ -200,6 +200,10 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 				door = body("Door", Vector3.new(WALL * 0.8, DOOR_HEIGHT, len), at(x, DOOR_HEIGHT / 2, zc), {
 					Color = COLORS.stripe,
 				})
+				-- Weld statt WeldConstraint: der Server schwenkt die Tür auf (Vehicle.setDoor)
+				if door then
+					door:SetAttribute("SwingDoor", true)
+				end
 				body("Wall", Vector3.new(WALL, H - DOOR_HEIGHT, len), at(x, (DOOR_HEIGHT + H) / 2, zc))
 			end
 			cursor = o.z1
@@ -421,12 +425,29 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		CollectionService:AddTag(screen, "DoorCamScreen")
 		return screen
 	end
-	-- an der Wand zwischen Tuer und Kuechenfenster, Blick nach innen (-X)
-	monitor("DoorCamScreen", at(W / 2 - WALL - 0.12, 5.6, -1.5) * CFrame.Angles(0, math.rad(90), 0), Vector2.new(2.5, 1.8))
+	-- unter der Decke direkt ueber der Tuer, nach innen (-X) und schraeg nach unten:
+	-- wer vor der Tuer steht, sieht Kamera und Tuer gleichzeitig (nichts verdeckt ihn)
+	monitor(
+		"DoorCamScreen",
+		at(W / 2 - WALL - 0.75, 7.95, doorZ) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(-30), 0, 0),
+		Vector2.new(2.3, 1.35)
+	)
 	-- auf dem Armaturenbrett, zum Fahrer gedreht
 	monitor("DashCamScreen", at(1.0, 3.75, -15.0) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(math.rad(-12), 0, 0), Vector2.new(1.7, 1.15))
+	-- Instrumente: Zifferblaetter fuer Tacho und Drehzahl (Zahlen und Nadeln zeichnet
+	-- client/Controllers/Cockpit). Sitzen direkt vor den Blender-Gehaeusen.
+	for _, g in { { "Speed", -3.15 }, { "RPM", -2.45 } } do
+		local face = keepPart("Gauge_" .. g[1], Vector3.new(0.66, 0.66, 0.02), at(g[2], 3.55, -14.43), {
+			Color = Color3.fromRGB(18, 18, 20),
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 1,
+		})
+		face:SetAttribute("GaugeKind", g[1])
+		CollectionService:AddTag(face, "Gauge")
+	end
+
 	-- Zettel neben dem Monitor
-	local note = keepPart("CamNote", Vector3.new(0.9, 0.9, 0.03), at(W / 2 - WALL - 0.04, 6.1, 0.2) * CFrame.Angles(0, math.rad(90), math.rad(4)), {
+	local note = keepPart("CamNote", Vector3.new(0.9, 0.9, 0.03), at(W / 2 - WALL - 0.04, 5.4, -2.0) * CFrame.Angles(0, math.rad(90), math.rad(4)), {
 		Color = Color3.fromRGB(240, 225, 120),
 	})
 	local noteGui = Instance.new("SurfaceGui")
@@ -440,7 +461,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 	noteText.TextScaled = true
 	noteText.Font = Enum.Font.PermanentMarker
 	noteText.TextColor3 = Color3.fromRGB(40, 30, 30)
-	noteText.Text = "ERST KAMERA, DANN TUER!\nSieht er da anders aus\nals im Fenster: NICHT\nreinlassen."
+	noteText.Text = "ERST KAMERA, DANN TÜR!\nSieht er da anders aus\nals im Fenster: NICHT\nreinlassen."
 	noteText.Parent = noteGui
 
 	-- Licht -------------------------------------------------------------------
@@ -494,13 +515,13 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 	end
 	for _, z in { -8, 3, 13 } do
 		local panel = body("CeilingLight", Vector3.new(2, 0.15, 2), at(0, H - 0.1, z), {
-			Color = Color3.fromRGB(255, 220, 170),
+			Color = Color3.fromRGB(200, 165, 120),
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 		})
 		local pl = Instance.new("PointLight")
-		pl.Range = 22
-		pl.Brightness = 0.8
+		pl.Range = 15
+		pl.Brightness = 0.4
 		pl.Color = Color3.fromRGB(255, 215, 170)
 		pl.Shadows = false
 		pl.Parent = panel
@@ -511,8 +532,8 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		local sl = Instance.new("SurfaceLight")
 		sl.Face = Enum.NormalId.Bottom
 		sl.Angle = 150
-		sl.Range = 14
-		sl.Brightness = 0.6
+		sl.Range = 11
+		sl.Brightness = 0.22
 		sl.Color = Color3.fromRGB(255, 220, 180)
 		sl.Shadows = false
 		sl.Parent = panel
@@ -530,7 +551,7 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 		})
 		local wlight = Instance.new("PointLight")
 		wlight.Range = wl[4]
-		wlight.Brightness = wl[5]
+		wlight.Brightness = wl[5] * 0.55
 		wlight.Color = Color3.fromRGB(255, 190, 120)
 		wlight.Shadows = false
 		wlight.Parent = lp
@@ -565,11 +586,11 @@ function RVBuilder.build(spawnCFrame: CFrame): RVParts
 			p.Massless = true
 		end
 		if p ~= chassis then
-			if p:GetAttribute("SlideWindow") then
+			if p:GetAttribute("SlideWindow") or p:GetAttribute("SwingDoor") then
 				-- Fenster haengen an einem Weld (kein WeldConstraint): nur so kann der
 				-- Server die Scheibe spaeter in die Wand schieben (Vehicle.setWindow).
 				local weld = Instance.new("Weld")
-				weld.Name = "WindowWeld"
+				weld.Name = if p:GetAttribute("SwingDoor") then "DoorWeld" else "WindowWeld"
 				weld.Part0 = chassis
 				weld.Part1 = p
 				weld.C0 = chassis.CFrame:Inverse() * p.CFrame
@@ -903,6 +924,18 @@ function RVBuilder.attachVisual(rv: RVParts): boolean
 		elseif string.sub(d.Name, 1, 10) == "Light_Tail" then
 			weldTo(rv.chassis, d)
 			table.insert(rv.tailParts, d)
+		elseif string.find(d.Name, "_Steer", 1, true) then
+			-- Lenkrad: Motor6D um die Lenksaeule, der Client dreht es (Transform)
+			local pivot = floorFrame * CFrame.new(-2.8, 3.9, -13.95) * CFrame.Angles(math.rad(-38), 0, 0)
+			local m = Instance.new("Motor6D")
+			m.Name = "SteerMotor"
+			m.Part0 = rv.chassis
+			m.Part1 = d
+			m.C0 = rv.chassis.CFrame:ToObjectSpace(pivot)
+			m.C1 = d.CFrame:ToObjectSpace(pivot)
+			m.Parent = d
+			d.Anchored = false
+			CollectionService:AddTag(d, "SteerWheelPart")
 		elseif string.sub(d.Name, 1, 5) == "Door_" then
 			weldTo(rv.door, d)
 			d:SetAttribute("BaseTransparency", d.Transparency)
@@ -919,7 +952,8 @@ function RVBuilder.attachVisual(rv: RVParts): boolean
 	-- mit, wenn der Server das Fenster oeffnet (Vehicle.setWindow).
 	for _, pane in rv.windows do
 		for _, d in visual:GetDescendants() do
-			if d:IsA("BasePart") and d.Name == "Glass" and not d:GetAttribute("WindowGlass") then
+			-- Seitenscheiben heissen "Glass_WinL1" usw. (aeltere Modelle: alles in "Glass")
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Glass" and not d:GetAttribute("WindowGlass") then
 				if (d.Position - pane.Position).Magnitude < 2.5 then
 					local old = d:FindFirstChildOfClass("WeldConstraint")
 					if old then

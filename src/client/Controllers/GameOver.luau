@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 local Ui = require(script.Parent.Ui)
 
 local GameOver = {}
@@ -22,6 +23,45 @@ local spectateBar: Frame
 local spectateLabel: TextLabel
 local spectateIndex = 1
 local isReady = false
+local deathScreen: Frame
+local deathText: TextLabel
+local deathButton: TextButton
+
+-- Roblox-Standard "Uhh" beim Tod stumm schalten (bei allen Figuren)
+local function muteDeathSound(char: Model)
+	task.spawn(function()
+		local root = char:WaitForChild("HumanoidRootPart", 10)
+		if not root then
+			return
+		end
+		local function mute(s: Instance)
+			if s:IsA("Sound") and (s.Name == "Died" or string.find(string.lower(s.SoundId), "uuhhh", 1, true)) then
+				s.Volume = 0
+			end
+		end
+		for _, c in root:GetChildren() do
+			mute(c)
+		end
+		root.ChildAdded:Connect(mute)
+	end)
+end
+
+-- Eigener Tod: sofort schwarz, dramatischer Ton, Menü (kein Blick auf den liegenden Körper)
+local function showDeath()
+	local s = Instance.new("Sound")
+	s.SoundId = SoundIds.Death
+	s.Volume = 0.9
+	s.Parent = Workspace.CurrentCamera
+	s:Play()
+	task.delay(20, function()
+		s:Destroy()
+	end)
+	deathScreen.Visible = true
+	deathScreen.BackgroundTransparency = 0
+	deathText.TextTransparency = 1
+	TweenService:Create(deathText, TweenInfo.new(1.2), { TextTransparency = 0 }):Play()
+	deathButton.Visible = #alivePlayers() > 0
+end
 
 local function alivePlayers(): { Player }
 	local list = {}
@@ -84,8 +124,8 @@ local function showGameOver(stats: any)
 	statsLabel.Text = reason .. string.format("Gemeinsam gereist: %.1f km\nGeld am Ende: %d $", km, money) .. anomalies
 	updateReady()
 	overlay.Visible = true
-	overlay.BackgroundTransparency = 1
-	TweenService:Create(overlay, TweenInfo.new(2.5), { BackgroundTransparency = 0.05 }):Play()
+	deathScreen.Visible = false
+	overlay.BackgroundTransparency = 0 -- ganz schwarz, nicht der liegende Körper
 end
 
 function GameOver.init()
@@ -99,6 +139,29 @@ function GameOver.init()
 	overlay.Visible = false
 	overlay.ZIndex = 10
 	overlay.Parent = gui
+
+	deathScreen = Instance.new("Frame")
+	deathScreen.Name = "DeathScreen"
+	deathScreen.BackgroundColor3 = Color3.new(0, 0, 0)
+	deathScreen.Size = UDim2.fromScale(1, 1)
+	deathScreen.Visible = false
+	deathScreen.ZIndex = 9
+	deathScreen.Parent = gui
+	deathText = Ui.label(deathScreen, "DU BIST TOT", UDim2.new(0.6, 0, 0.12, 0), UDim2.new(0.2, 0, 0.3, 0))
+	deathText.TextXAlignment = Enum.TextXAlignment.Center
+	deathText.TextColor3 = Color3.fromRGB(170, 30, 25)
+	deathText.TextScaled = true
+	deathText.ZIndex = 10
+	local sub = Ui.label(deathScreen, "Die anderen fahren ohne dich weiter.", UDim2.new(0.6, 0, 0.05, 0), UDim2.new(0.2, 0, 0.44, 0))
+	sub.TextXAlignment = Enum.TextXAlignment.Center
+	sub.ZIndex = 10
+	deathButton = Ui.button(deathScreen, "Den anderen zusehen", UDim2.new(0.3, 0, 0, 54), UDim2.new(0.35, 0, 0.56, 0))
+	deathButton.ZIndex = 10
+	deathButton.Modal = true
+	deathButton.Activated:Connect(function()
+		deathScreen.Visible = false
+		updateSpectate()
+	end)
 
 	local title = Ui.label(overlay, "DIE REISE IST ZU ENDE", UDim2.new(0.6, 0, 0.1, 0), UDim2.new(0.2, 0, 0.25, 0))
 	title.TextXAlignment = Enum.TextXAlignment.Center
@@ -135,6 +198,7 @@ function GameOver.init()
 		if name == "RoundState" then
 			if state:GetAttribute("RoundState") == "Playing" then
 				overlay.Visible = false
+				deathScreen.Visible = false
 			end
 			updateSpectate()
 		elseif name == "ReadyCount" or name == "ReadyTotal" then
@@ -142,8 +206,28 @@ function GameOver.init()
 		end
 	end)
 	player:GetAttributeChangedSignal("Alive"):Connect(function()
-		task.wait(2) -- kurz die eigene Todesszene zeigen
+		if player:GetAttribute("Alive") then
+			deathScreen.Visible = false
+		end
 		updateSpectate()
+	end)
+	local function watchCharacter(char: Model)
+		muteDeathSound(char)
+		if Players:GetPlayerFromCharacter(char) == player then
+			local hum = char:WaitForChild("Humanoid", 10)
+			if hum and hum:IsA("Humanoid") then
+				hum.Died:Connect(showDeath)
+			end
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			task.spawn(watchCharacter, p.Character)
+		end
+		p.CharacterAdded:Connect(watchCharacter)
+	end
+	Players.PlayerAdded:Connect(function(p)
+		p.CharacterAdded:Connect(watchCharacter)
 	end)
 	Players.PlayerRemoving:Connect(function()
 		task.defer(updateSpectate)

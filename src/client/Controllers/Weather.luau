@@ -7,6 +7,8 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Ambience = require(script.Parent.Ambience)
+
 local Weather = {}
 
 local holder: Part
@@ -68,6 +70,7 @@ local function update(dt: number)
 	local now = os.clock()
 	if current > 0.75 and now >= nextFlash then
 		nextFlash = now + math.random(12, 30)
+		Ambience.thunder()
 		local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 		if cc then
 			local base = cc.Brightness

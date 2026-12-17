@@ -5,7 +5,7 @@
 
 local Controllers = script:WaitForChild("Controllers")
 
-local ORDER = { "Ui", "CameraController", "DriveController", "Region", "DoorCam", "Weather", "Hud", "NeedsHud", "Hotbar", "Dialog", "Voice", "Handbook", "GameOver" }
+local ORDER = { "Ui", "CameraController", "DriveController", "Region", "DoorCam", "Ambience", "Cockpit", "Weather", "Hud", "NeedsHud", "Hotbar", "Dialog", "Voice", "Handbook", "GameOver" }
 
 local loaded: { { name: string, mod: any } } = {}
 for _, name in ORDER do

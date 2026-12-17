@@ -17,7 +17,7 @@ local LOOKS: { [string]: Look } = {
 	Light_Head = { color = Color3.fromRGB(255, 245, 215), material = Enum.Material.Neon },
 	Light_Tail = { color = Color3.fromRGB(170, 20, 20), material = Enum.Material.Neon },
 	Light_Amber = { color = Color3.fromRGB(230, 140, 30), material = Enum.Material.Neon },
-	Light_Ceiling = { color = Color3.fromRGB(255, 220, 170), material = Enum.Material.Neon },
+	Light_Ceiling = { color = Color3.fromRGB(205, 170, 125), material = Enum.Material.Neon },
 	Brass = { color = Color3.fromRGB(190, 150, 70), material = Enum.Material.Metal },
 	Rubber = { color = Color3.fromRGB(25, 25, 25), material = Enum.Material.Plastic },
 	Rust = { color = Color3.fromRGB(95, 55, 35), material = Enum.Material.CorrodedMetal },

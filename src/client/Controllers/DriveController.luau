@@ -79,6 +79,11 @@ local wetness = 0 -- 0 trocken .. 1 klatschnass (folgt dem Regen langsam)
 local lastFriction = -1
 local shiftRequest = 0 -- Schaltwunsch im manuellen Modus (+1/-1)
 
+-- Aktueller Lenkeinschlag -1..1 (nur gueltig, wenn man selbst faehrt)
+function DriveController.getSteer(): number
+	return steerSmooth
+end
+
 function DriveController.getState(): State
 	return state
 end
@@ -434,7 +439,13 @@ local function step(dt: number)
 		if state.gear < 0 then
 			v = approach(v, -cfg.MaxReverseSpeed, 14 * throttleSmooth * dt)
 		else
-			v = approach(v, top, 22 * throttleSmooth * dt)
+			-- schweres Fahrzeug: kraeftig anfahren, oben heraus zaeh
+			local frac = math.clamp(v / top, 0, 1)
+			local pull = cfg.Accel * math.max(cfg.AccelMinFactor, 1 - frac * frac)
+			if shiftTimer > 0 then
+				pull *= 0.15 -- beim Schalten kurz kaum Zug
+			end
+			v = approach(v, top, pull * throttleSmooth * dt)
 		end
 	else
 		v = approach(v, 0, 8 * dt)

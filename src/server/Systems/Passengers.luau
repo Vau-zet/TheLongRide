@@ -865,7 +865,7 @@ local function goToWindow(enc: Encounter)
 	enc.model:SetAttribute("AtWindow", true)
 	enc.talkPrompt.ActionText = "Antworten"
 	enc.talkPrompt.KeyboardKeyCode = Enum.KeyCode.T
-	Net.fireAll("Notify", "Jemand steht am Fenster. Vergleiche mit der Kamera (C), dann T.")
+	Net.fireAll("Notify", "Tipp: Jemand steht am Fenster. Vergleiche mit der Kamera (C), dann T.")
 end
 
 local function checkStop(enc: Encounter)

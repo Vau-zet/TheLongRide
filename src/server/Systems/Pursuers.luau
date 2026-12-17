@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local SoundFx = require(ReplicatedStorage.Shared.SoundFx)
+local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 local GameState = require(script.Parent.GameState)
 local Vehicle = require(script.Parent.Vehicle)
 local World = require(script.Parent.World)
@@ -183,6 +185,7 @@ local function shoot(c: Car, rvPos: Vector3)
 	c.lastShot = os.clock()
 	local gun = c.model:FindFirstChild("Gun") :: BasePart
 	local from = gun.Position
+	SoundFx.play(gun, SoundIds.Gunshot, 0.9, 0.95 + math.random() * 0.1, 3)
 	local target: Humanoid? = nil
 	local targetPos = rvPos + Vector3.new(0, 4, 0)
 	local best = P.ShootRange

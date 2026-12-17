@@ -135,7 +135,8 @@ def build(b, W, L, LEFT_WINDOWS, RIGHT_WINDOWS, DOOR):
             for k in range(4):  # Falten
                 zf = z_edge - side * 0.0 + side * 0.0 + (k - 1.5) * 0.3 * (-side) * -1
                 off = 0.08 if k % 2 else -0.08
-                bx("Fabric_Curtain", (x + sx * off, 5.2, zf), (0.17, 3.75 - 0.15 * (k % 2), 0.31), 0.07, 2)
+                # endet ueber Fensterbank und Arbeitsplatte (sonst ragt er in die Schraenke)
+                bx("Fabric_Curtain", (x + sx * off, 5.47, zf), (0.17, 3.2 - 0.15 * (k % 2), 0.31), 0.07, 2)
                 b.torus("Brass", (x, 7.12, zf), 0.1, 0.022, axis="z", seg=10, ring=4,
                         rot=ry(90) @ Matrix())
             bx("Fabric_Curtain", (x, 4.95, z_edge), (0.26, 0.2, 1.4), 0.08, 2)  # Raffung
@@ -197,27 +198,24 @@ def build(b, W, L, LEFT_WINDOWS, RIGHT_WINDOWS, DOOR):
     # Handschuhfach
     bx("Trim_Dark", (2.9, 1.9, -14.45), (2.3, 1.1, 0.14), 0.07, 2)
     dz("Chrome", 2.9, 2.2, -14.52, 0.5, 0.1, 1, 0.05, 0.04, 0.02)
-    # Instrumente links: Tacho und Drehzahl
-    for cx_, ang in ((-3.15, 40), (-2.45, -35)):
-        b.cyl("Trim_Dark", (cx_, 3.55, -14.55), 0.4, 0.16, axis="z", seg=20)
-        b.cyl("Plate", (cx_, 3.55, -14.46), 0.33, 0.08, axis="z", seg=20)
-        b.torus("Chrome", (cx_, 3.55, -14.47), 0.37, 0.04, axis="z", seg=20, ring=5)
-        bx("Rust", (cx_ + 0.07 * math.cos(math.radians(ang)), 3.55 + 0.07 * math.sin(math.radians(ang)), -14.42),
-           (0.26, 0.035, 0.05), 0.0, 1, rz(ang))
-        for k in range(7):
-            a = math.radians(210 - k * 40)
-            bx("Trim_Dark", (cx_ + 0.27 * math.cos(a), 3.55 + 0.27 * math.sin(a), -14.43), (0.05, 0.05, 0.05), 0, 1, rz(math.degrees(a)))
-    # Lenkrad (45 Grad geneigt) mit Speichen, Hupenpolster, Lenksaeule
+    # Instrumente links: Tacho und Drehzahl. Nur Gehaeuse und Ring: Zifferblatt,
+    # Zahlen und Nadeln zeichnet das Spiel (client/Controllers/Cockpit), damit sie sich bewegen.
+    for cx_ in (-3.15, -2.45):
+        b.cyl("Trim_Dark", (cx_, 3.55, -14.55), 0.4, 0.16, axis="z", seg=24)
+        b.cyl("Trim_Dark", (cx_, 3.55, -14.47), 0.34, 0.04, axis="z", seg=24)
+        b.torus("Chrome", (cx_, 3.55, -14.45), 0.37, 0.04, axis="z", seg=24, ring=6)
+    # Lenkrad (38 Grad geneigt) mit Speichen und Hupenpolster. Eigene Gruppen
+    # (*_Steer): das Spiel dreht sie um die Lenksaeule (Motor6D "SteerMotor").
     tilt = rx(-38)
     sw = Vector((-2.8, 3.9, -13.95))
-    b.torus("Dash", tuple(sw), 0.92, 0.12, axis="z", seg=40, ring=8, rot=tilt)
-    b.torus("Rubber", tuple(sw), 0.92, 0.135, axis="z", seg=40, ring=6, rot=tilt)
+    b.torus("Dash_Steer", tuple(sw), 0.92, 0.12, axis="z", seg=40, ring=8, rot=tilt)
+    b.torus("Rubber_Steer", tuple(sw), 0.92, 0.135, axis="z", seg=40, ring=6, rot=tilt)
     for k in range(3):
         rot = tilt @ rz(90 + k * 120)
         off = rot @ Vector((0.46, 0, 0))
-        bx("Dash", tuple(sw + off), (0.9, 0.13, 0.1), 0.03, 2, rot)
-    b.cyl("Chrome", tuple(sw), 0.26, 0.16, axis="z", seg=16, rot=tilt)
-    b.cyl("Trim_Dark", tuple(sw + tilt @ Vector((0, 0, -0.06))), 0.2, 0.1, axis="z", seg=16, rot=tilt)
+        bx("Dash_Steer", tuple(sw + off), (0.9, 0.13, 0.1), 0.03, 2, rot)
+    b.cyl("Chrome_Steer", tuple(sw), 0.26, 0.16, axis="z", seg=16, rot=tilt)
+    b.cyl("Trim_Dark_Steer", tuple(sw + tilt @ Vector((0, 0, -0.06))), 0.2, 0.1, axis="z", seg=16, rot=tilt)
     b.cyl("Dash", (-2.8, 3.1, -14.75), 0.2, 1.6, axis="z", seg=12, rot=tilt)
     b.cyl("Trim_Dark", (-2.8, 3.25, -14.6), 0.27, 0.5, axis="z", seg=12, rot=tilt)
     # Schalthebel und Handbremse
@@ -308,7 +306,8 @@ def build(b, W, L, LEFT_WINDOWS, RIGHT_WINDOWS, DOOR):
     b.cyl("Trim_Dark", (-4.0, 0.1, tz), 0.76, 0.1, axis="y", seg=20)
     # Tasse mit Henkel, Buch, Taschenlampe, Teller mit Brot
     b.lathe("Fridge", (-3.35, 3.32, tz + 0.5), [(0, 0), (0.17, 0.0), (0.2, 0.04), (0.21, 0.4), (0.18, 0.42), (0.0, 0.34)], axis="y", seg=14)
-    b.torus("Fridge", (-3.1, 3.5, tz + 0.5), 0.1, 0.03, axis="x", seg=10, ring=4)
+    # Henkel steht seitlich ab (Ring in der x-y-Ebene, innen leicht in der Wand)
+    b.torus("Fridge", (-3.35 + 0.21 + 0.07, 3.53, tz + 0.5), 0.1, 0.03, axis="z", seg=10, ring=4)
     bx("Wood_Dark", (-4.6, 3.34, tz - 0.4), (0.9, 0.12, 1.2), 0.03, 2, ry(-12))
     bx("Plate", (-4.6, 3.36, tz - 0.4), (0.78, 0.07, 1.08), 0.02, 1, ry(-12))
     b.cyl("Trim_Dark", (-4.8, 3.42, tz + 0.55), 0.09, 0.62, axis="z", seg=10)

@@ -22,8 +22,12 @@ local World = {}
 World.ROAD_START_Z = 80
 World.ROAD_END_Z = Regions.ENDLESS_START -- danach endlos (Chunks)
 World.ROAD_WIDTH = 28
-World.REST_STOPS = { -1200, -2250, -2950, -3800, -4950, -6700 } -- ab -3700 heruntergekommen
-World.WORKSHOPS = { -850, -1750, -3550, -4250, -7700 } -- ab -4000 verlassen
+-- Abstaende aus dem Verbrauch berechnet (Config.Vehicle.FuelPerStud = 0.012 L/Stud,
+-- Tank 80 L = 6667 Studs): eine Tankstelle etwa alle 2700 Studs (~32 L, gut 40 % Tank).
+-- Wer eine auslaesst, kommt mit vollem Tank noch zur uebernaechsten.
+-- Werkstaetten etwa alle 3000-6000 Studs (Platten im Schnitt alle 4500 Studs).
+World.REST_STOPS = { -2300, -5000, -7700 } -- ab -3700 heruntergekommen
+World.WORKSHOPS = { -3700, -6600 } -- ab -4000 verlassen
 World.CAMP_Z = -3300
 World.HUNTING_STAND_Z = -5300
 
@@ -2700,14 +2704,14 @@ local function buildChunk(n: number)
 
 	local ok, err = pcall(buildGroundAndRoad)
 	local okF, errF = pcall(function()
-	-- Versorgung im festen Takt (alle 3 Chunks Tankstelle, alle 5 Werkstatt),
-	-- dazwischen, was zur Gegend passt
-	if n % 3 == 1 then
+	-- Versorgung im festen Takt (alle 3 Chunks = 3600 Studs Tankstelle, alle 5 = 6000
+	-- Studs Werkstatt), dazwischen, was zur Gegend passt
+	if n % 3 == 2 then
 		restShabby = poor
 		buildRestStop(top - 220, 100 + n)
 		restShabby = nil
 		table.insert(World.REST_STOPS, top - 220)
-	elseif n % 5 == 3 then
+	elseif n % 5 == 4 then
 		workshopWorks = rng:NextNumber() < (if poor then 0.5 else 0.9)
 		buildWorkshop(top - 220, 100 + n)
 		workshopWorks = false

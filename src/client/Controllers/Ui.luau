@@ -118,9 +118,42 @@ function Ui.init()
 
 	Remotes.get("Notify").OnClientEvent:Connect(function(text: unknown)
 		if typeof(text) == "string" then
+			-- Tipps ("Tipp: ...") nur, wenn der Spieler sie am Anfang eingeschaltet hat
+			if string.sub(text, 1, 5) == "Tipp:" and not Ui.tipsOn() then
+				return
+			end
 			Ui.toast(text)
 		end
 	end)
+
+	-- Beim Start fragen: Tipps an oder aus? (Attribut "Tips" am eigenen Spieler)
+	local player = Players.LocalPlayer
+	player:SetAttribute("Tips", true)
+	local ask = Ui.panel(gui, UDim2.new(0, 420, 0, 150), UDim2.new(0.5, -210, 0.35, 0))
+	ask.ZIndex = 20
+	local q = Ui.label(ask, "Tipps oben einblenden?\n(z. B. „Vergleiche mit der Kamera (C), dann T“)", UDim2.new(1, -20, 0, 60), UDim2.new(0, 10, 0, 10))
+	q.TextXAlignment = Enum.TextXAlignment.Center
+	q.TextWrapped = true
+	q.ZIndex = 21
+	local on = Ui.button(ask, "Tipps an", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.03, 0, 1, -54))
+	local off = Ui.button(ask, "Tipps aus", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.52, 0, 1, -54))
+	on.ZIndex, off.ZIndex = 21, 21
+	on.Modal = true
+	on.BackgroundColor3 = Color3.fromRGB(45, 70, 45)
+	local function choose(v: boolean)
+		player:SetAttribute("Tips", v)
+		ask:Destroy()
+	end
+	on.Activated:Connect(function()
+		choose(true)
+	end)
+	off.Activated:Connect(function()
+		choose(false)
+	end)
+end
+
+function Ui.tipsOn(): boolean
+	return Players.LocalPlayer:GetAttribute("Tips") ~= false
 end
 
 return Ui

@@ -9,6 +9,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local SoundFx = require(ReplicatedStorage.Shared.SoundFx)
+local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 local GameState = require(script.Parent.GameState)
 local Net = require(script.Parent.Parent.Net)
 
@@ -123,14 +125,40 @@ local function collectDoors(visual: Instance?, chassis: BasePart, floor: CFrame)
 	return byTag
 end
 
-local function setDoors(chassis: BasePart, floorOffset: CFrame, doors: { Door }, open: boolean)
+-- amount: 0 = zu, 1 = ganz offen
+local function poseDoors(chassis: BasePart, floorOffset: CFrame, doors: { Door }, amount: number)
 	local floor = chassis.CFrame * floorOffset
 	for _, door in doors do
-		local move = if open then door.hinge * CFrame.Angles(0, door.angle, 0) * door.hinge:Inverse() else CFrame.identity
+		local move = door.hinge * CFrame.Angles(0, door.angle * amount, 0) * door.hinge:Inverse()
 		for _, dp in door.parts do
 			reweld(chassis, dp.part, floor * move * dp.closed)
 		end
 	end
+end
+
+-- Türen schwingen sichtbar auf/zu (statt zu springen)
+local doorAnim: { [{ Door }]: { token: number, amount: number } } = {}
+local function setDoors(chassis: BasePart, floorOffset: CFrame, doors: { Door }, open: boolean)
+	local st = doorAnim[doors] or { token = 0, amount = 0 }
+	doorAnim[doors] = st
+	st.token += 1
+	local token = st.token
+	local target = if open then 1 else 0
+	local first = doors[1] and doors[1].parts[1]
+	if first then
+		SoundFx.play(first.part, SoundIds.Cabinet, 0.45, if open then 1.15 else 1.3, 2)
+	end
+	task.spawn(function()
+		while st.amount ~= target do
+			local dt = task.wait()
+			if token ~= st.token or not chassis.Parent then
+				return
+			end
+			st.amount = if target > st.amount then math.min(target, st.amount + dt / 0.35) else math.max(target, st.amount - dt / 0.3)
+			local a = st.amount
+			poseDoors(chassis, floorOffset, doors, a * a * (3 - 2 * a))
+		end
+	end)
 end
 
 local function prompt(parent: Instance, action: string, key: Enum.KeyCode, hold: number?): ProximityPrompt

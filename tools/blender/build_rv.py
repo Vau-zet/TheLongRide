@@ -159,10 +159,15 @@ def exterior(b):
     b.box("Trim_Dark", (0, 9.7, -19.47), (5.4, 1.2, 0.05), bevel=0.2)
 
     # Scheiben und Gummirahmen ------------------------------------------------
+    win_count = {"L": 0, "R": 0}
+
     def window(x, zc, length, y0=3.5, y1=6.5):
         yc = (y0 + y1) / 2
         sx = 1 if x > 0 else -1
-        b.box("Glass", (x - sx * 0.2, yc, zc), (0.1, y1 - y0, length))
+        # jede Seitenscheibe ein eigenes Teil: das Spiel schiebt sie beim Oeffnen in die Wand
+        side = "R" if sx > 0 else "L"
+        win_count[side] += 1
+        b.box("Glass_Win%s%d" % (side, win_count[side]), (x - sx * 0.2, yc, zc), (0.1, y1 - y0, length))
         b.box("Trim_Dark", (x + sx * 0.03, y1 + 0.1, zc), (0.1, 0.2, length + 0.4))
         b.box("Trim_Dark", (x + sx * 0.03, y0 - 0.1, zc), (0.1, 0.2, length + 0.4))
         b.box("Trim_Dark", (x + sx * 0.03, yc, zc - length / 2 - 0.1), (0.1, y1 - y0 + 0.4, 0.2))
@@ -399,6 +404,8 @@ def main():
 
     rbxlib.export_fbx(os.path.join(out, "RV.fbx"), objs)
 
+    if os.environ.get("NO_PREVIEW"):
+        return
     visible = [o for o in objs if not o.name.startswith("Marker_")]
     # Blender-Raum: x = -Roblox x, y = Roblox z, z = Roblox y (vorne = -y)
     rbxlib.render_preview(os.path.join(out, "previews", "rv_front_right.png"), visible,

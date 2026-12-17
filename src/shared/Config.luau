@@ -19,6 +19,10 @@ Config.FuelMax = 80 -- Liter
 Config.Vehicle = {
 	MaxSpeed = 55, -- Studs/s (ca. 85 km/h), Hoechstgeschwindigkeit im 4. Gang
 	MaxReverseSpeed = 15,
+	-- Beschleunigung in Studs/s² bei Vollgas aus dem Stand (wird zur Hoechstgeschwindigkeit
+	-- hin immer kleiner). 0 auf 85 km/h dauert so etwa 18 s, wie bei einem schweren Wohnmobil.
+	Accel = 5.5,
+	AccelMinFactor = 0.25, -- auch kurz vor der Hoechstgeschwindigkeit noch etwas Zug
 	WheelRadius = 2.2,
 
 	-- Lenkung
@@ -137,7 +141,7 @@ Config.Engine = {
 Config.Tires = {
 	StartSpares = 1,
 	SparePrice = 35,
-	PuncturePerStud = 1 / 2500, -- Wahrscheinlichkeit pro Stud fuer einen Platten
+	PuncturePerStud = 1 / 4500, -- Wahrscheinlichkeit pro Stud fuer einen Platten (passt zum Werkstatt-Abstand)
 	CrashFlatChance = 0.5,
 	ChangeMaxSpeed = 2, -- Wechseln nur im Stand
 	DriveLossPerFlat = 0.2, -- weniger Antriebskraft pro Platten

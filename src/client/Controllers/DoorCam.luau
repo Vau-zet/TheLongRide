@@ -285,7 +285,7 @@ local function makeScreen(part: BasePart?): Screen
 	flash.ZIndex = 7
 	flash.Parent = vf
 
-	label(vf, "CAM 1  TUER", UDim2.fromScale(0.03, 0.03), Vector2.new(0, 0), Color3.fromRGB(220, 240, 220))
+	label(vf, "CAM 1  TÜR", UDim2.fromScale(0.03, 0.03), Vector2.new(0, 0), Color3.fromRGB(220, 240, 220))
 	local rec = label(vf, "● REC", UDim2.fromScale(0.97, 0.03), Vector2.new(1, 0), Color3.fromRGB(255, 60, 50))
 	local clock = label(vf, "", UDim2.fromScale(0.03, 0.97), Vector2.new(0, 1), Color3.fromRGB(220, 240, 220))
 

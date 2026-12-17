@@ -138,6 +138,12 @@ function Hud.init()
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateHint)
 	updateHint()
+	-- Tastenhilfe gehört zu den Tipps (Auswahl beim Start, siehe Ui)
+	local function updateTips()
+		hintLabel.Visible = Players.LocalPlayer:GetAttribute("Tips") ~= false
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal("Tips"):Connect(updateTips)
+	updateTips()
 
 	state.AttributeChanged:Connect(refresh)
 	Players.PlayerAdded:Connect(function(p)

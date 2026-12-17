@@ -13,6 +13,8 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(script.Parent.Parent.Net)
 local RVBuilder = require(script.Parent.Parent.Builders.RVBuilder)
+local SoundFx = require(ReplicatedStorage.Shared.SoundFx)
+local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 local GameState = require(script.Parent.GameState)
 local Storage = require(script.Parent.Storage)
 local World = require(script.Parent.World)
@@ -62,26 +64,65 @@ function Vehicle.isInside(pos: Vector3): boolean
 	return math.abs(p.X) < 6 and math.abs(p.Z) < 17 and p.Y > -1 and p.Y < 10
 end
 
-local function setDoor(open: boolean)
+-- Tür schwenkt um die vordere Kante nach außen (Weld "DoorWeld", siehe RVBuilder)
+local DOOR_ANGLE = math.rad(100)
+local doorClosedC0: CFrame? = nil
+local doorToken = 0
+
+local function setDoor(open: boolean, silent: boolean?)
 	if not rv then
 		return
 	end
 	local door = rv.door
-	door.CanCollide = not open
-	if #rv.doorVisuals > 0 then
-		-- Blender-Tuer sichtbar/unsichtbar, Greybox-Tuer bleibt unsichtbar
-		door.Transparency = 1
-		for _, v in rv.doorVisuals do
-			v.Transparency = if open then 1 else (v:GetAttribute("BaseTransparency") :: number? or 0)
-		end
-	else
-		door.Transparency = if open then 0.85 else 0
-	end
+	local was = door:GetAttribute("Open") == true
 	door:SetAttribute("Open", open)
 	local prompt = door:FindFirstChildOfClass("ProximityPrompt")
 	if prompt then
 		prompt.ActionText = if open then "Schließen" else "Öffnen"
 	end
+	local weld = door:FindFirstChild("DoorWeld")
+	if not weld or not weld:IsA("Weld") then
+		-- altes Verhalten ohne Gelenk: einfach durchlässig machen
+		door.CanCollide = not open
+		door.Transparency = if #rv.doorVisuals > 0 then 1 else (if open then 0.85 else 0)
+		for _, v in rv.doorVisuals do
+			v.Transparency = if open then 1 else (v:GetAttribute("BaseTransparency") :: number? or 0)
+		end
+		return
+	end
+	if #rv.doorVisuals > 0 then
+		door.Transparency = 1
+	end
+	local closed = doorClosedC0 or weld.C0
+	doorClosedC0 = closed
+	-- Scharnier: Außenkante, vorne (kleineres Z)
+	local hinge = CFrame.new(door.Size.X / 2, 0, -door.Size.Z / 2)
+	local openC0 = closed * hinge * CFrame.Angles(0, DOOR_ANGLE, 0) * hinge:Inverse()
+	local from = weld.C0
+	local to = if open then openC0 else closed
+	doorToken += 1
+	local token = doorToken
+	if open then
+		door.CanCollide = false
+	end
+	if not silent and was ~= open then
+		SoundFx.play(door, if open then SoundIds.DoorOpen else SoundIds.DoorClose, 0.7, 1, 3)
+	end
+	task.spawn(function()
+		local t = 0
+		local dur = if open then 0.55 else 0.45
+		while t < 1 do
+			t = math.min(1, t + task.wait() / dur)
+			if token ~= doorToken or not weld.Parent then
+				return
+			end
+			local a = if open then 1 - (1 - t) ^ 3 else t * t
+			weld.C0 = from:Lerp(to, a)
+		end
+		if not open and token == doorToken then
+			door.CanCollide = true
+		end
+	end)
 end
 
 local setupTirePrompt: (RVBuilder.RVParts) -> ()
@@ -163,6 +204,7 @@ local function setupWindows(parts: RVBuilder.RVParts)
 				return
 			end
 			setWindow(pane, not (pane:GetAttribute("Open") == true))
+			SoundFx.play(holder, SoundIds.Window, 0.5, 1.6, 2.5)
 		end)
 	end
 end
@@ -176,7 +218,7 @@ local function setInteriorLights(parts: RVBuilder.RVParts, on: boolean)
 	end
 	for _, p in parts.interiorPanels do
 		p.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		p.Color = if on then Color3.fromRGB(255, 220, 170) else Color3.fromRGB(85, 80, 72)
+		p.Color = if on then Color3.fromRGB(200, 165, 120) else Color3.fromRGB(85, 80, 72)
 	end
 	parts.model:SetAttribute("InteriorLights", on)
 	local sw = parts.lightSwitch
@@ -207,6 +249,7 @@ local function setupLightSwitch(parts: RVBuilder.RVParts)
 			return
 		end
 		setInteriorLights(parts, not interiorOn)
+		SoundFx.play(sw, SoundIds.LightSwitch, 0.7, 1, 2)
 	end)
 	setInteriorLights(parts, true)
 end
@@ -282,7 +325,8 @@ local function setupDoor(parts: RVBuilder.RVParts)
 			setDoor(not parts.door:GetAttribute("Open"))
 		end)
 	)
-	setDoor(false)
+	doorClosedC0 = nil
+	setDoor(false, true)
 end
 
 local function onDriverChanged(parts: RVBuilder.RVParts)
@@ -408,6 +452,9 @@ local function drive(dt: number)
 		local before = GameState.getEngine()
 		GameState.setEngine(before - (drop - Config.Engine.CrashMinSpeedDrop) * Config.Engine.CrashDamagePerStudPerSec)
 		Net.fireAll("Notify", string.format("Unfall! Motor bei %d %%.", math.floor(GameState.getEngine())))
+		if rv then
+			SoundFx.play(rv.chassis, SoundIds.Crash, 1, 0.9 + tireRng:NextNumber() * 0.2, 4)
+		end
 		if GameState.getFlatTires() < 4 and tireRng:NextNumber() < Config.Tires.CrashFlatChance then
 			GameState.setFlatTires(GameState.getFlatTires() + 1)
 			Net.fireAll("Notify", "Ein Reifen ist geplatzt!")
@@ -614,6 +661,10 @@ local function onChangeTire(player: Player)
 	if not rv or GameState.getRoundState() ~= "Playing" then
 		return
 	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") or Vehicle.isInside(root.Position) then
+		return -- nur von außen, nicht durch die Rückwand
+	end
 	if GameState.getFlatTires() <= 0 then
 		Net.fire(player, "Notify", "Alle Reifen sind heil.")
 		return
@@ -648,11 +699,27 @@ function setupTirePrompt(parts: RVBuilder.RVParts)
 	prompt.ActionText = "Reifen wechseln"
 	prompt.ObjectText = "Ersatzrad"
 	prompt.HoldDuration = 3
-	prompt.MaxActivationDistance = 10
+	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = holder
 	holder.Parent = parts.model
 	prompt.Triggered:Connect(onChangeTire)
+	-- Prompt nur zeigen, wenn man draußen steht (sonst sieht man es durch die Rückwand)
+	prompt.Enabled = false
+	task.spawn(function()
+		while holder.Parent do
+			local outsideNear = false
+			for _, p in Players:GetPlayers() do
+				local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if r and r:IsA("BasePart") and (r.Position - holder.Position).Magnitude < 12 and not Vehicle.isInside(r.Position) then
+					outsideNear = true
+					break
+				end
+			end
+			prompt.Enabled = outsideNear
+			task.wait(0.4)
+		end
+	end)
 end
 
 function Vehicle.init()
