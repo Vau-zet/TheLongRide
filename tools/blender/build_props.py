@@ -493,33 +493,77 @@ def trailer(b):
 
 
 def hunting_stand(b):
-    """Hochsitz, Fenster nach -x, Leiter vorne."""
+    """Hochsitz: Stuetzen mit Kreuzstreben, Bretterwaende, Fensterluke nach -x, Dach mit Ueberstand,
+    Leiter mit Podest vorne (-x), Bank, Auflage, Moos, Fundamentsteine."""
+    rng = random.Random(5)
     FY = 11.0
     for sx in (-1, 1):
         for sz in (-1, 1):
-            b.tube("Bark_Brown", [(sx * 2.7, 0, sz * 2.7), (sx * 2.0, FY + 4.0, sz * 2.0)], 0.28, seg=8,
-                   taper_to=0.22)
+            b.tube("Bark_Brown", [(sx * 2.7, 0, sz * 2.7), (sx * 2.0, FY + 4.0, sz * 2.0)], 0.28, seg=8, taper_to=0.22)
+            b.ico("Rock", (sx * 2.7, 0.15, sz * 2.7), 0.55, subdiv=1, jitter=0.12, rng=rng)
     for y0, y1 in ((1.5, 6.0), (6.0, 10.5)):
         for sx in (-1, 1):
-            b.tube("Bark_Brown", [(sx * (2.7 - 0.7 * y0 / 15), y0, -2.6), (sx * (2.7 - 0.7 * y1 / 15), y1, 2.6)],
-                   0.13, seg=6)
+            b.tube("Bark_Brown", [(sx * (2.7 - 0.7 * y0 / 15), y0, -2.6), (sx * (2.7 - 0.7 * y1 / 15), y1, 2.6)], 0.13, seg=6)
+            b.tube("Bark_Brown", [(sx * (2.7 - 0.7 * y0 / 15), y0, 2.6), (sx * (2.7 - 0.7 * y1 / 15), y1, -2.6)], 0.13, seg=6)
         b.tube("Bark_Brown", [(-2.6, y0, -2.5), (2.6, y1, -2.5)], 0.13, seg=6)
         b.tube("Bark_Brown", [(-2.6, y0, 2.5), (2.6, y1, 2.5)], 0.13, seg=6)
-    b.box("Wood", (0, FY, 0), (5.0, 0.3, 5.0))
-    b.box("Wood_Dark", (2.35, FY + 2.0, 0), (0.25, 4.0, 4.8))
+        b.tube("Bark_Brown", [(-2.6, y1, -2.5), (2.6, y0, -2.5)], 0.13, seg=6)
+        b.tube("Bark_Brown", [(-2.6, y1, 2.5), (2.6, y0, 2.5)], 0.13, seg=6)
+    for y in (1.5, 6.0, 10.5):
+        for sz in (-1, 1):
+            b.box("Wood", (0, y, sz * 2.4), (5.2, 0.22, 0.22))
+    # Boden aus Brettern
+    for i in range(10):
+        b.box("Wood" if i % 3 else "Wood_Dark", (-2.25 + i * 0.5, FY, 0), (0.46, 0.3, 5.2))
+    b.box("Wood_Dark", (0, FY - 0.25, 0), (5.2, 0.2, 0.3))
+    # Waende: senkrechte Bretter mit Fugen
+    def planks_z(z, x0, x1, y0, y1):
+        n = int((x1 - x0) / 0.45)
+        w = (x1 - x0) / n
+        for i in range(n):
+            h = (y1 - y0) * rng.uniform(0.96, 1.0)
+            b.box("Wood_Dark" if i % 2 else "Wood", (x0 + (i + 0.5) * w, y0 + h / 2, z), (w - 0.04, h, 0.2), seg=1)
     for z in (-2.35, 2.35):
-        b.box("Wood_Dark", (0, FY + 1.0, z), (4.8, 2.0, 0.25))
-        b.box("Wood_Dark", (1.6, FY + 2.9, z), (1.6, 1.8, 0.25))
+        planks_z(z, -2.4, 2.4, FY + 0.15, FY + 2.0)
+        planks_z(z, 0.8, 2.4, FY + 2.0, FY + 3.8)
+        b.box("Wood", (0, FY + 2.0, z), (4.9, 0.14, 0.3))
+        b.box("Wood", (0, FY + 3.85, z), (4.9, 0.14, 0.3))
+    # Rueckwand (+x) voll, Front (-x) mit Fensterluke
+    for i in range(9):
+        b.box("Wood_Dark" if i % 2 else "Wood", (2.35, FY + 2.0, -2.2 + i * 0.55), (0.22, 3.8, 0.5), seg=1)
     b.box("Wood_Dark", (-2.35, FY + 0.8, 0), (0.25, 1.6, 4.8))
     b.box("Wood_Dark", (-2.35, FY + 3.7, 0), (0.25, 0.6, 4.8))
-    b.box("Roof_Tar", (0, FY + 4.4, 0), (5.8, 0.25, 5.8), rot=Matrix.Rotation(math.radians(-10), 4, "Z"))
+    for z in (-2.3, 2.3):
+        b.box("Wood", (-2.35, FY + 2.2, z), (0.3, 1.6, 0.35))
+    b.box("Wood", (-2.4, FY + 1.7, 0), (0.45, 0.14, 4.8))                                   # Fensterbank
+    b.box("Wood", (-2.55, FY + 2.0, 1.5), (0.1, 1.4, 1.1), rot=Matrix.Rotation(math.radians(30), 4, "Z"))  # Klappladen offen
+    b.box("Wood_Dark", (-2.55, FY + 2.0, 1.5), (0.14, 1.4, 0.1), rot=Matrix.Rotation(math.radians(30), 4, "Z"))
+    # Dach: Teerpappe, Ueberstand, Firstbrett, Wasserflecken
+    b.box("Roof_Tar", (0, FY + 4.4, 0), (6.4, 0.25, 6.2), rot=Matrix.Rotation(math.radians(-10), 4, "Z"))
+    for z in (-3.05, 3.05):
+        b.box("Wood_Dark", (0, FY + 4.3, z), (6.3, 0.28, 0.12), rot=Matrix.Rotation(math.radians(-10), 4, "Z"))
+    for i in range(6):
+        b.box("Roof_Tar", (-2.4 + i * 1.0, FY + 4.57 - (i * 1.0 - 2.4) * 0.0 + 0.0, 0), (0.07, 0.04, 6.2), rot=Matrix.Rotation(math.radians(-10), 4, "Z"))
+    b.box("Moss", (1.0, FY + 4.55, 0.8), (1.6, 0.05, 1.4), rot=Matrix.Rotation(math.radians(-10), 4, "Z"))
+    # Innen: Bank, Gewehrauflage, Decke
     b.box("Wood", (1.4, FY + 1.1, 0), (1.0, 0.15, 3.0))
-    # Leiter vorne
+    b.box("Wood_Dark", (1.4, FY + 0.65, 1.3), (0.9, 0.9, 0.12))
+    b.box("Wood_Dark", (1.4, FY + 0.65, -1.3), (0.9, 0.9, 0.12))
+    b.box("Fabric_Blanket", (1.5, FY + 1.25, 0.3), (0.8, 0.12, 1.2), bevel=0.04)
+    b.box("Wood_Dark", (-2.1, FY + 2.0, 0), (0.5, 0.2, 2.2))
+    # Leiter: Holme, Sprossen, Podest, Handlauf, Fuss auf Steinen
     for z in (-0.8, 0.8):
         b.tube("Wood", [(-4.6, 0, z), (-2.4, FY + 0.2, z)], 0.12, seg=6)
     for i in range(1, 12):
         t = i / 12
         b.cyl("Wood", (-4.6 + 2.2 * t, FY * t, 0), 0.07, 1.7, axis="z", seg=6)
+    b.box("Wood", (-2.9, FY - 0.15, 0), (1.4, 0.2, 2.4))
+    for z in (-1.1, 1.1):
+        b.box("Wood_Dark", (-3.1, FY + 0.5, z), (0.14, 1.2, 0.14))
+    b.box("Wood_Dark", (-3.1, FY + 1.05, 0), (0.12, 0.12, 2.3))
+    b.ico("Rock", (-4.7, 0.15, 0), 0.5, subdiv=1, jitter=0.12, rng=rng)
+    b.box("Rust", (2.38, FY + 3.2, 0.9), (0.05, 0.3, 0.1))
+    b.box("Moss", (-2.2, 0.2, 2.2), (0.8, 0.05, 0.8))
 
 
 def power_pole(b):
@@ -556,15 +600,36 @@ def power_pole(b):
 
 
 def canister(b):
-    """Reservekanister (rot)."""
+    """Reservekanister (rot): Kreuzpraegung, Stege, Griff mit Gummigriff, Schraubdeckel mit Kette,
+    Ausgiesser, Dellen, Rost, Etikett."""
     b.box("Barrel_Red", (0, 0.85, 0), (0.75, 1.5, 1.2), bevel=0.08)
+    b.box("Barrel_Red", (0, 0.1, 0), (0.7, 0.2, 1.15), bevel=0.05)                      # Standrand
     for z in (-0.25, 0.0, 0.25):
         b.box("Barrel_Red", (0, 1.72, z), (0.2, 0.2, 0.12), bevel=0.03)
     b.box("Barrel_Red", (0, 1.83, 0), (0.22, 0.1, 0.7), bevel=0.03)
+    b.box("Trim_Dark", (0, 1.95, 0), (0.1, 0.1, 0.74), bevel=0.02)                       # Gummigriff
     b.cyl("Metal_Old", (0, 1.7, 0.48), 0.13, 0.3, axis="y", seg=10)
+    b.cyl("Trim_Dark", (0, 1.88, 0.48), 0.16, 0.08, axis="y", seg=10)                    # Deckel
+    b.tube("Cable", [(0.12, 1.86, 0.48), (0.25, 1.7, 0.4), (0.3, 1.55, 0.2)], 0.015, seg=4)
+    b.cyl("Metal_Old", (0, 1.85, -0.25), 0.07, 0.12, axis="y", seg=8)                    # Belueftung
     for s in (-1, 1):
-        b.box("Trim_Dark", (s * 0.39, 0.85, 0), (0.03, 1.1, 0.1), rot=Matrix.Rotation(math.radians(40), 4, "X"))
+        r = Matrix.Rotation(math.radians(40), 4, "X")
+        b.box("Trim_Dark", (s * 0.39, 0.85, 0), (0.03, 1.1, 0.1), rot=r)
         b.box("Trim_Dark", (s * 0.39, 0.85, 0), (0.03, 1.1, 0.1), rot=Matrix.Rotation(math.radians(-40), 4, "X"))
+        # umlaufende Stege und Randleiste
+        for y in (0.3, 1.4):
+            b.box("Trim_Dark", (s * 0.385, y, 0), (0.03, 0.05, 1.12))
+        b.box("Trim_Dark", (s * 0.385, 0.85, 0.0), (0.03, 1.3, 0.04))
+    for z in (-0.6, 0.6):
+        b.box("Trim_Dark", (0, 0.85, z), (0.78, 1.4, 0.03))
+    # Etikett und Zeichen
+    b.box("Paint_Yellow", (0.39, 0.95, 0.0), (0.02, 0.4, 0.5))
+    b.box("Trim_Dark", (0.4, 0.95, 0.0), (0.02, 0.06, 0.32))
+    b.box("Trim_Dark", (0.4, 0.95, 0.0), (0.02, 0.32, 0.06))
+    # Rost, Schmutz, Delle
+    b.box("Rust", (-0.39, 0.25, 0.3), (0.02, 0.35, 0.5))
+    b.box("Rust", (0.2, 0.05, 0.6), (0.3, 0.1, 0.02))
+    b.box("Rust", (0.0, 1.5, -0.45), (0.5, 0.02, 0.35))
 
 
 def pursuer(b):
