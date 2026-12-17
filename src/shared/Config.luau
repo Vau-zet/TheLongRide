@@ -213,4 +213,15 @@ Config.Storage = {
 Config.DayLengthMinutes = 16 -- Dauer eines kompletten Tag-Nacht-Zyklus
 Config.StartClockTime = 15 -- heller Nachmittag, nach rund 3 Minuten dunkel
 
+-- Gewissen: Wer Menschen stehen laesst (oder an ihnen vorbeifaehrt), verliert einen
+-- Punkt. Bei 0 holt euch etwas aus dem Wald (Runde vorbei). Anomalien stehen lassen
+-- kostet nichts, das war ja richtig. Wer einen Menschen sicher absetzt, bekommt einen
+-- Punkt zurueck.
+Config.Conscience = {
+	Max = 5,
+	PassBehind = 90, -- so weit muss das Wohnmobil vorbeigefahren sein (Studs)
+	SeenWithin = 160, -- ... nachdem es so nah dran war
+	DoomDelay = 6, -- Sekunden zwischen Warnung und Ende
+}
+
 return Config

@@ -25,6 +25,10 @@ local PAGES = {
 			"- Türkamera zeigt etwas anderes als das Fenster (rote Augen, kein Kopf, Grinsen ...)",
 			"- wirft bei Tageslicht keinen Schatten",
 			"- kennt euren Namen, obwohl ihr euch nie vorgestellt habt",
+			"",
+			"ABER: Jeden Menschen, den ihr stehen lasst oder an dem ihr vorbeifahrt,",
+			"kostet euch einen Punkt GEWISSEN (oben links). Bei null holt euch etwas.",
+			"Wer einen Menschen sicher ans Ziel bringt, bekommt einen Punkt zurück.",
 		}, "\n"),
 	},
 	{
