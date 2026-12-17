@@ -55,8 +55,8 @@ local WHEELS: { [number]: { number } } = {
 local TANK_X = 2.6
 local TURRET_PIVOT_Z = 0.5
 local TURRET_SPEED = 1.6 -- rad/s
-local BARREL_RECOIL = 1.6 -- Studs
-local HULL_ROCK = math.rad(1.3)
+local BARREL_RECOIL = 2.4 -- Studs
+local HULL_ROCK = math.rad(2.2)
 
 local cars: { Car } = {}
 local folder: Folder
@@ -98,11 +98,11 @@ local function buildCar(): (Model, PointLight, { AnimPart })
 	flashHolder.CanCollide = false
 	flashHolder.CanQuery = false
 	-- Kanonenmuendung des Panzer-Modells (Blender: build_props.py pursuer)
-	flashHolder.CFrame = CFrame.new(0, 3.7, -9.5)
+	flashHolder.CFrame = CFrame.new(0, 3.7, -12.95)
 	if World.placeProp("Pursuer", m, CFrame.new()) then
 		local flash = Instance.new("PointLight")
-		flash.Range = 30
-		flash.Brightness = 10
+		flash.Range = 45
+		flash.Brightness = 18
 		flash.Color = Color3.fromRGB(255, 200, 120)
 		flash.Enabled = false
 		flash.Parent = flashHolder
@@ -114,7 +114,7 @@ local function buildCar(): (Model, PointLight, { AnimPart })
 		smoke.Speed = NumberRange.new(6, 18)
 		smoke.SpreadAngle = Vector2.new(14, 14)
 		smoke.EmissionDirection = Enum.NormalId.Front
-		smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 5) })
+		smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(1, 10) })
 		smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
 		smoke.Color = ColorSequence.new(Color3.fromRGB(70, 70, 70))
 		smoke.LightEmission = 0.15
@@ -340,6 +340,132 @@ local function shockwave(from: Vector3, to: Vector3)
 	Debris:AddItem(ring, 0.4)
 end
 
+-- Kanonenschuss: Muendungsfeuer-Kegel, Funken, Rauch, Bodenstaub, fliegende Granate, Einschlag
+local function tankFireEffects(c: Car, from: Vector3, aim: Vector3)
+	local gun = c.model:FindFirstChild("Gun") :: BasePart
+	local smoke = gun:FindFirstChild("MuzzleSmoke") :: ParticleEmitter
+	smoke:Emit(30)
+	local dir = (aim - from).Unit
+	-- Feuerkegel (lang gezogene Kugel) und heller Kern
+	for _, spec in { { 4.5, 4.5, 16, 255, 150, 50, 0.12 }, { 2.4, 2.4, 9, 255, 245, 200, 0.07 } } do
+		local f = Instance.new("Part")
+		f.Name = "MuzzleFire"
+		f.Shape = Enum.PartType.Ball
+		f.Size = Vector3.new(spec[1], spec[2], spec[3])
+		f.Material = Enum.Material.Neon
+		f.Color = Color3.fromRGB(spec[4], spec[5], spec[6])
+		f.Anchored = true
+		f.CanCollide = false
+		f.CanQuery = false
+		f.CanTouch = false
+		f.CastShadow = false
+		f.CFrame = CFrame.lookAt(from, aim) * CFrame.new(0, 0, -spec[3] / 2)
+		f.Parent = Workspace
+		TweenService:Create(f, TweenInfo.new(spec[7], Enum.EasingStyle.Quad), { Transparency = 1, Size = Vector3.new(spec[1] * 0.4, spec[2] * 0.4, spec[3] * 1.4) }):Play()
+		Debris:AddItem(f, spec[7] + 0.05)
+	end
+	-- Funken und Bodenstaub
+	local fx = Instance.new("Part")
+	fx.Name = "MuzzleFx"
+	fx.Anchored = true
+	fx.CanCollide = false
+	fx.CanQuery = false
+	fx.Transparency = 1
+	fx.Size = Vector3.one
+	fx.CFrame = CFrame.lookAt(from, aim)
+	fx.Parent = Workspace
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Rate = 0
+	sparks.Lifetime = NumberRange.new(0.3, 0.7)
+	sparks.Speed = NumberRange.new(40, 90)
+	sparks.SpreadAngle = Vector2.new(20, 20)
+	sparks.Size = NumberSequence.new(0.35, 0)
+	sparks.LightEmission = 1
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 190, 80))
+	sparks.Acceleration = Vector3.new(0, -40, 0)
+	sparks.EmissionDirection = Enum.NormalId.Front
+	sparks.Parent = fx
+	sparks:Emit(40)
+	local dust = Instance.new("ParticleEmitter")
+	dust.Rate = 0
+	dust.Lifetime = NumberRange.new(1.5, 3)
+	dust.Speed = NumberRange.new(10, 26)
+	dust.SpreadAngle = Vector2.new(80, 80)
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 9) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+	dust.Color = ColorSequence.new(Color3.fromRGB(140, 120, 90))
+	dust.EmissionDirection = Enum.NormalId.Top
+	dust.Parent = fx
+	fx.CFrame = c.model:GetPivot() * CFrame.new(0, 0.5, -4)
+	dust:Emit(24)
+	Debris:AddItem(fx, 4)
+	-- Granate fliegt sichtbar zum Ziel, dann Einschlag mit Feuerball und Rauch
+	local shell = Instance.new("Part")
+	shell.Name = "Shell"
+	shell.Size = Vector3.new(0.5, 0.5, 2.4)
+	shell.Material = Enum.Material.Neon
+	shell.Color = Color3.fromRGB(255, 200, 110)
+	shell.Anchored = true
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.CFrame = CFrame.lookAt(from, aim)
+	shell.Parent = Workspace
+	local trail0 = Instance.new("Attachment")
+	trail0.Position = Vector3.new(0, 0, 1)
+	trail0.Parent = shell
+	local trail1 = Instance.new("Attachment")
+	trail1.Position = Vector3.new(0, 0, -1)
+	trail1.Parent = shell
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = trail0
+	trail.Attachment1 = trail1
+	trail.Lifetime = 0.35
+	trail.LightEmission = 1
+	trail.Color = ColorSequence.new(Color3.fromRGB(255, 170, 70))
+	trail.Transparency = NumberSequence.new(0.2, 1)
+	trail.WidthScale = NumberSequence.new(1, 0.2)
+	trail.Parent = shell
+	local flight = math.clamp((aim - from).Magnitude / 420, 0.08, 0.5)
+	TweenService:Create(shell, TweenInfo.new(flight, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(aim, aim + dir) }):Play()
+	Debris:AddItem(shell, flight + 0.05)
+	task.delay(flight, function()
+		local hitFx = Instance.new("Part")
+		hitFx.Name = "ShellImpact"
+		hitFx.Anchored = true
+		hitFx.CanCollide = false
+		hitFx.CanQuery = false
+		hitFx.Transparency = 1
+		hitFx.Size = Vector3.one
+		hitFx.Position = aim
+		hitFx.Parent = Workspace
+		local fire = Instance.new("ParticleEmitter")
+		fire.Rate = 0
+		fire.Lifetime = NumberRange.new(0.3, 0.7)
+		fire.Speed = NumberRange.new(8, 28)
+		fire.SpreadAngle = Vector2.new(180, 180)
+		fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 9) })
+		fire.LightEmission = 1
+		fire.Color = ColorSequence.new(Color3.fromRGB(255, 150, 50), Color3.fromRGB(120, 40, 10))
+		fire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+		fire.Parent = hitFx
+		fire:Emit(26)
+		local smk = Instance.new("ParticleEmitter")
+		smk.Rate = 0
+		smk.Lifetime = NumberRange.new(2, 4)
+		smk.Speed = NumberRange.new(4, 14)
+		smk.SpreadAngle = Vector2.new(60, 60)
+		smk.EmissionDirection = Enum.NormalId.Top
+		smk.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 16) })
+		smk.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+		smk.Color = ColorSequence.new(Color3.fromRGB(50, 48, 46))
+		smk.Parent = hitFx
+		smk:Emit(18)
+		boom(aim)
+		Debris:AddItem(hitFx, 5)
+	end)
+end
+
 -- Ziel: naechster lebender Spieler ausserhalb, sonst das Wohnmobil
 local function shoot(c: Car, rvPos: Vector3)
 	c.lastShot = os.clock()
@@ -367,26 +493,18 @@ local function shoot(c: Car, rvPos: Vector3)
 	c.shotAt = os.clock()
 	c.aimPos = targetPos
 	c.aimUntil = os.clock() + 1.5
-	tracer(from, aim, if isTank then 0.45 else nil)
 	if isTank then
-		shockwave(from, aim)
-		-- Kanonenschuss: Muendungsfeuer + Rauch, Einschlag mit Explosionseffekt (ohne Druck)
-		local smoke = gun:FindFirstChild("MuzzleSmoke") :: ParticleEmitter
-		smoke:Emit(18)
-		local fire = Instance.new("Part")
-		fire.Name = "MuzzleFire"
-		fire.Shape = Enum.PartType.Ball
-		fire.Size = Vector3.new(3.2, 3.2, 3.2)
-		fire.Material = Enum.Material.Neon
-		fire.Color = Color3.fromRGB(255, 170, 70)
-		fire.Anchored = true
-		fire.CanCollide = false
-		fire.CanQuery = false
-		fire.CanTouch = false
-		fire.CFrame = CFrame.lookAt(from, aim) * CFrame.new(0, 0, -1.6)
-		fire.Parent = Workspace
-		Debris:AddItem(fire, 0.1)
-		boom(aim)
+		-- aus der Naehe schiesst er schnell: die grossen Effekte hoechstens alle 0.6 s
+		local lastFx = c.model:GetAttribute("LastFx") :: number?
+		if not lastFx or os.clock() - lastFx > 0.6 then
+			c.model:SetAttribute("LastFx", os.clock())
+			shockwave(from, aim)
+			tankFireEffects(c, from, aim)
+		else
+			tracer(from, aim, 0.3)
+		end
+	else
+		tracer(from, aim, nil)
 	end
 	if rampage > 0 and not target then
 		breakPart()
