@@ -15,6 +15,7 @@ import random
 import sys
 
 import bpy
+import bmesh  # noqa: E402  (erst nach bpy verfuegbar)
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,19 +44,20 @@ def curve_points(start, direction, length, rng, bend=0.15, steps=6, gravity=0.0)
 
 
 def clump(b, group, center, size, rng, lumps=(4, 6), flat=0.75, stretch=1.0):
-    """Laubbueschel aus mehreren Ballen. Oben heller, unten dunkler
-    (wirkt wie Licht von oben und Schatten im Inneren der Krone)."""
+    """Laubbueschel aus vielen kleinen, unregelmaessigen Ballen (keine glatten Kugeln).
+    Oben heller, unten dunkler (Licht von oben, Schatten in der Krone). Aussen
+    sitzen kleine Blattbueschel, damit der Rand ausfranst statt rund zu sein."""
     c = Vector(center)
-    n = rng.randint(lumps[0] + 2, lumps[1] + 3)
+    n = rng.randint(lumps[0] + 2, lumps[1] + 4)
     for i in range(n):
         if i == 0:
             off = Vector((0, 0, 0))
-            r = size * 0.72
+            r = size * 0.62
         else:
             d = Vector((rng.uniform(-1, 1), rng.uniform(-0.6, 0.9), rng.uniform(-1, 1))).normalized()
-            off = d * size * rng.uniform(0.45, 0.8)
+            off = d * size * rng.uniform(0.4, 0.85)
             off.y *= flat * stretch
-            r = size * rng.uniform(0.38, 0.6)
+            r = size * rng.uniform(0.28, 0.48)
         h = off.y / max(size * flat * stretch, 0.01)
         roll = rng.random()
         if h > 0.2 and roll < 0.85:
@@ -64,8 +66,14 @@ def clump(b, group, center, size, rng, lumps=(4, 6), flat=0.75, stretch=1.0):
             g = group + "Dark"
         else:
             g = group
-        b.ico(g, tuple(c + off), r, scale=(1, flat * stretch, 1), subdiv=2 if i < 3 else 1, jitter=0.15, rng=rng,
-              rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
+        b.ico(g, tuple(c + off), r, scale=(1, flat * stretch * rng.uniform(0.8, 1.1), 1), subdiv=2 if i < 2 else 1,
+              jitter=0.28, rng=rng, rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
+    # ausgefranster Rand: kleine Bueschel auf der Oberflaeche
+    for _ in range(rng.randint(3, 6)):
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-0.3, 1.0), rng.uniform(-1, 1))).normalized()
+        p = c + Vector((d.x, d.y * flat * stretch, d.z)) * size * rng.uniform(0.85, 1.05)
+        b.ico(group + ("Light" if d.y > 0.3 else ""), tuple(p), size * rng.uniform(0.14, 0.24),
+              scale=(1, 0.7, 1), subdiv=1, jitter=0.3, rng=rng, rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
 
 
 def tone(group, t, rng):
@@ -157,9 +165,70 @@ def conifer(b, rng, h, base_r, bark, leaves, whorls, per, droop, gap=0.12, top_l
            taper_to=0.02)
 
 
+def skirt(b, group, center, r, height, rng, points=14, jag=0.38, droop=0.25, under=0.45, tilt=0.0):
+    """Zackiger Nadel-Kranz: von der Mitte schraeg nach unten, Rand mit Spitzen
+    (statt flacher Scheiben). Oben Spitze, unten eine flache Unterseite zum Stamm.
+    center = Spitze des Kranzes (Roblox-Raum)."""
+    bm = bmesh.new()
+    cx, cy, cz = center
+    top = bm.verts.new((cx, cy, cz))
+    rim = []
+    inner = []
+    n = points * 2
+    rot0 = rng.uniform(0, 2 * math.pi)
+    for i in range(n):
+        a = rot0 + 2 * math.pi * i / n + rng.uniform(-0.08, 0.08)
+        tip = i % 2 == 0
+        rr = r * (1.0 if tip else 1.0 - jag) * rng.uniform(0.86, 1.12)
+        # Spitzen haengen etwas tiefer als die Kerben
+        y = cy - height - (droop * height * rng.uniform(0.6, 1.3) if tip else 0.0)
+        y += math.cos(a) * tilt * r
+        rim.append(bm.verts.new((cx + math.cos(a) * rr, y, cz + math.sin(a) * rr)))
+        ri = rr * under
+        inner.append(bm.verts.new((cx + math.cos(a) * ri, cy - height * 0.62, cz + math.sin(a) * ri)))
+    bottom = bm.verts.new((cx, cy - height * 0.55, cz))
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((top, rim[j], rim[i]))
+        bm.faces.new((rim[i], rim[j], inner[j], inner[i]))
+        bm.faces.new((bottom, inner[i], inner[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    b.merge(group, bm)
+
+
+def tiered_conifer(b, rng, h, base_r, bark, leaves, tiers, width, droop=0.3, gap=0.14, points=13, jag=0.4,
+                   lean=0.0, slim=1.0):
+    """Nadelbaum aus uebereinanderliegenden, zackigen Kraenzen. Unten breit und dunkel,
+    oben schmal und heller, jeder Kranz leicht gedreht und unregelmaessig."""
+    trunk = curve_points((0, -0.5, 0), UP, h, rng, bend=0.02, steps=9)
+    b.tube(bark, [tuple(p) for p in trunk], base_r, seg=10, taper_to=0.12)
+    roots(b, bark, base_r, rng, count=5)
+    y0 = h * gap
+    span = h - y0
+    for i in range(tiers):
+        t = i / (tiers - 1)
+        # Kranz-Spitze sitzt etwas ueber der Mitte der Etage, Etagen ueberlappen
+        y = y0 + span * (t ** 0.92) + span / tiers * 0.9
+        r = (width * (1 - t) ** 0.9 * slim + 0.9) * rng.uniform(0.9, 1.08)
+        height = span / tiers * rng.uniform(1.55, 1.9)
+        off = Vector((rng.uniform(-0.25, 0.25), 0, rng.uniform(-0.25, 0.25))) * (1 - t)
+        g = tone(leaves, t, rng)
+        skirt(b, g, (off.x + lean * y, y, off.z), r, height, rng, points=max(7, int(points * (0.55 + 0.45 * (1 - t)))),
+              jag=jag, droop=droop)
+        # zweiter, kleinerer Kranz darunter versetzt: mehr Tiefe, keine Durchsicht
+        if t < 0.85:
+            skirt(b, tone(leaves, max(0.0, t - 0.25), rng), (off.x + lean * y, y - height * 0.45, off.z),
+                  r * 0.78, height * 0.8, rng, points=max(6, int(points * 0.7)), jag=jag * 0.9, droop=droop)
+    # Spitze
+    tip_y = y0 + span + span / tiers * 0.9
+    skirt(b, tone(leaves, 1.0, rng), (lean * tip_y, tip_y + 2.2, 0), 1.0, 3.2, rng, points=6, jag=0.45, droop=0.1)
+    b.tube(bark, [(lean * tip_y, tip_y, 0), (lean * tip_y, tip_y + 2.6, 0)], 0.12, seg=4, taper_to=0.03)
+
+
 def spruce(b, rng):
-    """Fichte: kegelfoermig, haengende Zweige, dunkel."""
-    conifer(b, rng, rng.uniform(30, 38), 0.95, "Bark_Brown", "Leaves_Spruce", whorls=20, per=8, droop=0.45)
+    """Fichte: kegelfoermig, viele zackige, leicht haengende Etagen, dunkel."""
+    tiered_conifer(b, rng, rng.uniform(30, 38), 0.95, "Bark_Brown", "Leaves_Spruce", tiers=rng.randint(11, 13),
+                   width=rng.uniform(8.5, 10.0), droop=0.42, gap=0.1, points=14, jag=0.42)
 
 
 def pine(b, rng):
@@ -181,10 +250,11 @@ def pine(b, rng):
         for p in pts[2:]:
             for _ in range(rng.randint(2, 3)):
                 c = p + Vector((rng.uniform(-1, 1), rng.uniform(0.1, 0.8), rng.uniform(-1, 1)))
-                b.ico(tone("Leaves_Pine", rng.uniform(0.3, 1.0), rng), tuple(c), rng.uniform(1.7, 2.4),
-                      scale=(1.2, 0.55, 1.2), subdiv=2, jitter=0.25, rng=rng,
-                      rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
-    clump(b, "Leaves_Pine", (0, h + 0.4, 0), 3.0, rng, lumps=(4, 6), flat=0.45)
+                # Nadelbueschel: zackige Schirmchen statt Kugeln
+                g = tone("Leaves_Pine", rng.uniform(0.3, 1.0), rng)
+                skirt(b, g, (c.x, c.y + 0.7, c.z), rng.uniform(1.8, 2.6), 1.3, rng, points=9, jag=0.5, droop=0.3)
+                skirt(b, g, (c.x, c.y + 0.2, c.z), rng.uniform(1.3, 1.9), 1.0, rng, points=7, jag=0.5, droop=0.3)
+    skirt(b, "Leaves_PineLight", (0, h + 1.6, 0), 3.0, 2.0, rng, points=10, jag=0.5, droop=0.25)
 
 
 def oak(b, rng):
@@ -244,8 +314,10 @@ def dead(b, rng):
         b.box("Bark_Grey", tuple(p), (0.1, rng.uniform(1.5, 3.5), 0.25), rot=Matrix.Rotation(-a, 4, "Y"))
 
 def fir(b, rng):
-    """Tanne: schmaler, waagrechte Etagen, Zweigspitzen nach oben."""
-    conifer(b, rng, rng.uniform(36, 44), 1.05, "Bark_Grey", "Leaves_Fir", whorls=22, per=7, droop=0.12, gap=0.18)
+    """Tanne: schlanker, waagrechte Etagen (wenig haengend), sehr dunkel."""
+    tiered_conifer(b, rng, rng.uniform(36, 44), 1.05, "Bark_Grey", "Leaves_Fir", tiers=rng.randint(13, 15),
+                   width=rng.uniform(7.0, 8.0), droop=0.15, gap=0.16, points=12, jag=0.38)
+
 
 def maple(b, rng):
     """Ahorn: breite, runde Krone mit vielen Blattbuescheln."""
@@ -458,20 +530,15 @@ def larch(b, rng):
             b.tube("Bark_Brown", [tuple(p0), tuple(p1)], 0.12, seg=4, taper_to=0.03)
             for u in (0.45, 0.8):
                 m = p0.lerp(p1, u)
-                b.ico(tone("Leaves_Larch", t, rng), tuple(m), reach * 0.28, scale=(1, 0.6, 1), subdiv=1, jitter=0.2, rng=rng)
+                skirt(b, tone("Leaves_Larch", t, rng), (m.x, m.y + 0.5, m.z), reach * 0.3, 1.0, rng, points=8,
+                      jag=0.45, droop=0.35)
 
 
 def cypress(b, rng):
-    """Zypresse/Wacholder: schmale dunkle Saeule."""
+    """Zypresse/Wacholder: schmale dunkle Saeule aus dichten, zackigen Kraenzen."""
     h = rng.uniform(16, 24)
-    b.tube("Bark_Dark", [(0, -0.4, 0), (0, h * 0.2, 0)], 0.6, seg=6, taper_to=0.5)
-    n = 9
-    for i in range(n):
-        t = i / (n - 1)
-        y = h * (0.1 + 0.88 * t)
-        r = (1 - t ** 1.6) * rng.uniform(2.6, 3.2) + 0.4
-        b.ico(tone("Leaves_Cypress", t, rng), (rng.uniform(-0.2, 0.2), y, rng.uniform(-0.2, 0.2)), r,
-              scale=(1, 1.7, 1), subdiv=2, jitter=0.12, rng=rng)
+    tiered_conifer(b, rng, h, 0.6, "Bark_Dark", "Leaves_Cypress", tiers=rng.randint(10, 12),
+                   width=rng.uniform(2.2, 2.8), droop=0.2, gap=0.06, points=10, jag=0.32, slim=1.0)
 
 
 def sapling(b, rng):
@@ -667,6 +734,8 @@ def main():
             o.name = name + "_" + o.name
         all_objs.append(objs)
 
+    if os.environ.get("NO_PREVIEW"):
+        return
     # Nahaufnahme der kleinen Teile (Straeucher, Felsen, Staemme)
     small = [(name, group) for (name, _, _), group in zip(trees, all_objs)
              if name.split("_")[0] in ("Bush", "Rock", "Log", "Stump", "Grass", "Fern", "Flowers", "Corn", "Wheat", "Bones", "Scarecrow")]
