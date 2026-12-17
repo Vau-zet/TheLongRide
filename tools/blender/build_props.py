@@ -729,8 +729,8 @@ def pursuer(b):
             b.cyl(n("Rubber", "Track"), (x, 1.62, -3.6 + k * 2.4), 0.28, 0.7, axis="x", seg=10)
     # ---- Wanne -----------------------------------------------------------------------------
     b.box(n("Trim_Dark", H), (0, 1.45, 0.1), (3.7, 1.7, 13.6), bevel=0.15)
-    b.box(n("Camo_Green", H), (0, 2.5, 0.8), (6.2, 0.32, 12.4), bevel=0.08)                     # Oberdeck
-    b.box(n("Camo_Green", H), (0, 2.1, -6.5), (6.0, 0.42, 3.2), bevel=0.06, rot=rot(-26, "X")) # Bugpanzer
+    b.box(n("Camo_Green", H), (0, 2.47, 0.8), (6.2, 0.32, 12.4), bevel=0.08)                     # Oberdeck
+    b.box(n("Camo_Green", H), (0, 2.073, -6.487), (6.0, 0.42, 3.2), bevel=0.06, rot=rot(-26, "X")) # Bugpanzer
     b.box(n("Camo_Green", H), (0, 2.25, -7.3), (6.0, 0.8, 0.12), rot=rot(-26, "X"))
     b.box(n("Trim_Dark", H), (0, 1.5, 7.3), (6.0, 2.0, 0.3), bevel=0.06)                        # Heck
     b.box(n("Camo_Green", H), (0, 2.5, 7.15), (6.2, 0.5, 0.35), bevel=0.05)
@@ -746,14 +746,14 @@ def pursuer(b):
     for sx in (-1, 1):
         for k in range(5):
             z = -4.3 + k * 2.55
-            b.box(n("Camo_Green", H), (sx * 3.42, 2.12, z), (0.14, 0.95, 2.4), bevel=0.03, seg=1)
+            b.box(n("Camo_Green", H), (sx * 3.385, 2.12, z), (0.14, 0.95, 2.4), bevel=0.03, seg=1)
             b.box(n("Trim_Dark", H), (sx * 3.5, 2.3, z - 1.1), (0.06, 0.12, 0.12))
             b.box(n("Trim_Dark", H), (sx * 3.5, 2.0, z + 0.9), (0.08, 0.5, 0.06))
-        b.box(n("Camo_Green", H), (sx * 3.42, 2.12, -6.1), (0.14, 0.9, 1.4), bevel=0.03, rot=rot(sx * 0, "Z"))
+        b.box(n("Camo_Green", H), (sx * 3.385, 2.12, -6.1), (0.14, 0.9, 1.4), bevel=0.03, rot=rot(sx * 0, "Z"))
         b.box(n("Trim_Dark", H), (sx * 3.35, 2.58, 0.8), (0.12, 0.06, 12.0))                    # Oberkante
     # Fahrerluke (offen), Winkelspiegel, Lueftergitter am Heck
     b.cyl(n("Camo_Green", H), (0, 2.85, -4.3), 0.55, 0.3, axis="y", seg=12)
-    b.box(n("Camo_Green", H), (0.0, 3.15, -4.0), (0.95, 0.08, 0.95), rot=rot(-60, "X"))
+    b.cyl(n("Camo_Green", H), (0, 3.02, -4.3), 0.6, 0.08, axis="y", seg=12)
     for k in (-1, 0, 1):
         b.box(n("Glass", H), (k * 0.33, 3.0, -4.75), (0.22, 0.12, 0.1))
     for k in range(7):
@@ -784,14 +784,14 @@ def pursuer(b):
     # ---- Turm -----------------------------------------------------------------------------
     TY = 2.7
     b.cyl(n("Trim_Dark", T), (0, TY + 0.1, 0.5), 2.0, 0.25, axis="y", seg=24)
-    b.box(n("Camo_Green", T), (0, TY + 0.95, 0.5), (3.9, 1.5, 4.7), bevel=0.18, seg=2)          # Rumpf
-    b.box(n("Camo_Green", T), (0, TY + 1.78, 0.2), (3.6, 0.2, 4.2), bevel=0.08)                 # Dach
+    b.box(n("Camo_Green", T), (0, TY + 0.95, 0.5), (3.84, 1.5, 4.7), bevel=0.18, seg=2)          # Rumpf
+    b.box(n("Camo_Green", T), (0, TY + 1.75, 0.2), (3.6, 0.2, 4.2), bevel=0.08)                 # Dach
     for sx in (-1, 1):                                                                           # Keilfront (Pfeilform)
         b.box(n("Camo_Green", T), (sx * 1.45, TY + 0.95, -2.1), (2.2, 1.5, 0.45), bevel=0.1, rot=rot(sx * -36, "Y"))
         b.box(n("Camo_Green", T), (sx * 1.1, TY + 1.7, -1.85), (1.5, 0.3, 1.2), bevel=0.06, rot=rot(sx * -20, "Y") @ rot(8, "X"))
     b.box(n("Trim_Dark", T), (0, TY + 0.95, -2.55), (1.7, 1.4, 0.4), bevel=0.1)
     b.box(n("Camo_Green", T), (0, TY + 1.1, -2.9), (2.0, 1.25, 0.5), bevel=0.12)                # Blende
-    b.box(n("Camo_Green", T), (0, TY + 1.05, 3.4), (3.7, 1.6, 2.0), bevel=0.14)                 # Turmheck/Bunker
+    b.box(n("Camo_Green", T), (0, TY + 1.05, 3.4), (3.64, 1.6, 2.0), bevel=0.14)                 # Turmheck/Bunker
     b.box(n("Trim_Dark", T), (0, TY + 1.0, 4.45), (3.6, 1.3, 0.12))
     # Ersatzboxen/Frachtkorb am Heck des Turms
     bz = 5.15
@@ -829,15 +829,11 @@ def pursuer(b):
     b.torus(n("Trim_Dark", T), (cx, TY + 2.4, cz), 0.62, 0.05, axis="y", seg=14, ring=5)
     b.cyl(n("Metal_Old", T), (cx - 0.35, TY + 2.55, cz - 0.4), 0.05, 1.0, axis="z", seg=6)
     _soldier(b, T, cx, TY + 2.3, cz, leader=True)
-    # Ladeluke links mit MG und Lader
+    # Ladeluke links: geschlossen (der Lader sitzt im Turm und ist nicht zu sehen)
     b.cyl(n("Camo_Green", T), (-1.0, TY + 1.9, 1.5), 0.5, 0.2, axis="y", seg=12)
-    b.box(n("Camo_Green", T), (-1.5, TY + 2.2, 1.5), (0.9, 0.07, 0.9), rot=rot(55, "Z"))
-    b.cyl(n("Metal_Old", T), (-0.9, TY + 2.2, 0.8), 0.05, 1.3, axis="z", seg=6)
-    b.box(n("Trim_Dark", T), (-0.9, TY + 2.15, 1.45), (0.25, 0.25, 0.5))
-    _soldier(b, T, -1.0, TY + 2.0, 1.55, leader=False)
-    # Zwei Mitfahrer sitzen seitlich auf dem Hinterdeck, Gewehre quer
-    for sx in (-1, 1):
-        _rider(b, H, sx * 2.55, 2.66, 3.7, sx)
+    b.cyl(n("Camo_Green", T), (-1.0, TY + 2.03, 1.5), 0.54, 0.08, axis="y", seg=12)
+    b.torus(n("Trim_Dark", T), (-1.0, TY + 2.08, 1.5), 0.5, 0.03, axis="y", seg=12, ring=4)
+    b.box(n("Metal_Old", T), (-1.0, TY + 2.14, 1.5), (0.5, 0.05, 0.08))
     # Richtschuetzen-Optik (Turm), Laser
     b.box(n("Camo_Green", T), (-0.9, TY + 2.35, -0.5), (0.9, 1.0, 0.9), bevel=0.08)
     b.box(n("Trim_Dark", T), (-0.9, TY + 2.95, -0.5), (0.95, 0.12, 0.95))
@@ -890,7 +886,7 @@ def pursuer(b):
             return "Camo_Black"
         if brown > 0.55:
             return "Camo_Brown"
-        return None
+        return "Camo_Green"
 
     def tiles(part, mp, u0, u1, v0, v1, sd, cell=0.11, skip=None):
         """mp(u, v) -> Roblox-Punkt auf der Flaeche (inkl. Abstand nach aussen)."""
@@ -913,7 +909,7 @@ def pursuer(b):
                         _bm.ops.recalc_face_normals(bm, faces=bm.faces)
                         b.merge(n(run, part), bm)
                     run, start = col, i
-    OFF = 0.012
+    OFF = 0.0
     # Seitenschuerzen, Segmente fortlaufend gemustert
     segs = [(-6.8, -5.4)] + [(-4.3 + k * 2.55 - 1.17, -4.3 + k * 2.55 + 1.17) for k in range(5)]
     for sx in (-1, 1):
@@ -935,9 +931,7 @@ def pursuer(b):
         ly = 0.21 + OFF
         return (u, 2.1 + ly * cg - v * sg, -6.5 + ly * sg + v * cg)
     tiles(H, glacis, -2.85, 2.85, -1.45, 1.45, 61)
-    # Rostspuren und Staub
-    for i in range(10):
-        b.box(n("Rust", H), (rng.uniform(-2.5, 2.5), 2.69, rng.uniform(-5, 6)), (rng.uniform(0.3, 0.9), 0.02, rng.uniform(0.3, 1.0)))
+    # (keine Rostflaechen auf dem Deck: alles Farbige liegt buendig in der Oberflaeche)
 
 
 def _gunman(b, x, y, z, aim_x=0.0):
@@ -2069,6 +2063,8 @@ PROPS = [
 ]
 
 # Gebaeude zeigen nach -x; fuer die Vorschau zur Kamera drehen (Grad um die Hochachse)
+PREVIEW_TURN_F = {"props_tank_side.png": 90, "props_tank_close.png": 90}
+PREVIEW_DISTF = {"props_tank_side.png": 1.15, "props_tank_close.png": 0.55}
 PREVIEW_TURN = {"GasShop": -90, "Workshop": -90, "Camp": -90, "HuntingStand": -90, "PhoneBooth": -90, "Trailer": 145, "Pursuer": 35, "Boat": 40}
 
 # Vorschaubilder: welche Modelle zusammen auf ein Bild kommen
@@ -2083,6 +2079,8 @@ PREVIEWS = [
     ("props_roadside.png", ["WaterTower", "Billboard", "Fence", "Mailbox"]),
     ("props_town.png", ["House_A", "House_B", "House_Ruin"]),
     ("props_cars2.png", ["Pursuer"]),
+    ("props_tank_side.png", ["Pursuer"]),
+    ("props_tank_close.png", ["Pursuer"]),
     ("props_boat.png", ["Boat"]),
 ]
 
@@ -2126,7 +2124,7 @@ def main():
             built[name](b)
             objs = b.build_objects(prefix=name + "_")
             for o in objs:
-                o.rotation_euler.z += math.radians(PREVIEW_TURN.get(name, 0))
+                o.rotation_euler.z += math.radians(PREVIEW_TURN_F.get(fname, PREVIEW_TURN.get(name, 0)))
             bpy.context.view_layer.update()
             pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
             x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
@@ -2137,7 +2135,7 @@ def main():
             shown += objs
         width = x - 3.0
         cx = width / 2
-        dist = max(width * 1.05, top * 2.4) * (1.55 if names == ["Pursuer"] else 1.0)
+        dist = max(width * 1.05, top * 2.4) * PREVIEW_DISTF.get(fname, 1.55 if names == ["Pursuer"] else 1.0)
         rbxlib.render_preview(os.path.join(out, "previews", fname), shown,
                               cam_loc=(cx - dist * 0.25, -dist * 0.95, top * 0.5 + dist * 0.2),
                               look_at=(cx, 0, top * 0.35), lens=32, size=(1400, 700),
