@@ -350,27 +350,53 @@ def workshop(b):
 
 
 def phone_booth(b):
+    """Telefonzelle: Rahmen mit Sprossenfenstern, Dach mit Schild, Telefon, Buch, Regal, Tuer offen."""
     b.box("Concrete", (0, 0.15, 0), (3.8, 0.3, 3.8), bevel=0.05)
+    b.box("Trim_Dark", (0, 0.33, 0), (3.5, 0.06, 3.5))
     for x in (-1.55, 1.55):
         for z in (-1.55, 1.55):
-            b.box("Sign_Blue", (x, 4.0, z), (0.25, 7.4, 0.25))
-    for x, z, sx, sz in ((1.55, 0, 0.1, 2.9), (0, -1.55, 2.9, 0.1), (0, 1.55, 2.9, 0.1)):
-        b.box("Glass", (x, 4.2, z), (sx, 5.6, sz))
+            b.box("Sign_Blue", (x, 4.0, z), (0.28, 7.4, 0.28), bevel=0.04)
+    def pane(x, z, sx, sz):
+        b.box("Glass", (x, 4.4, z), (sx, 5.2, sz))
         b.box("Sign_Blue", (x, 0.9, z), (max(sx, 0.15), 1.0, max(sz, 0.15)))
-    # Tuer vorne (-x), leicht offen
-    b.box("Glass", (-1.7, 4.2, -0.3), (0.1, 5.6, 2.7), rot=Matrix.Rotation(math.radians(-12), 4, "Y"))
-    b.box("Sign_Blue", (-1.7, 4.2, -0.3), (0.15, 6.0, 2.9), rot=Matrix.Rotation(math.radians(-12), 4, "Y"))
-    b.box("Sign_Blue", (0, 7.95, 0), (3.7, 0.5, 3.7), bevel=0.1)
-    for x, z, sx, sz in ((0, -1.86, 2.6, 0.05), (0, 1.86, 2.6, 0.05), (-1.86, 0, 0.05, 2.6)):
-        b.box("Light_Ceiling", (x, 7.95, z), (sx, 0.32, sz))
-    b.box("Light_Ceiling", (0, 7.6, 0), (1.0, 0.08, 1.0))
+        b.box("Sign_Blue", (x, 6.95, z), (max(sx, 0.18), 0.22, max(sz, 0.18)))
+        for yy in (3.0, 4.4, 5.8):
+            b.box("Sign_Blue", (x, yy, z), (max(sx, 0.12) if sx > sz else 0.12, 0.1, max(sz, 0.12) if sz > sx else 0.12))
+        for off in (-0.95, 0.0, 0.95):
+            if sx > sz:
+                b.box("Sign_Blue", (x + off, 4.4, z), (0.1, 5.2, 0.12))
+            else:
+                b.box("Sign_Blue", (x, 4.4, z + off), (0.12, 5.2, 0.1))
+    pane(1.55, 0, 0.1, 2.9); pane(0, -1.55, 2.9, 0.1); pane(0, 1.55, 2.9, 0.1)
+    # Tuer vorn (-x), offen
+    r = Matrix.Rotation(math.radians(-70), 4, "Y")
+    b.box("Glass", (-2.1, 4.2, -2.1), (0.1, 5.4, 2.6), rot=r)
+    b.box("Sign_Blue", (-2.1, 4.2, -2.1), (0.15, 5.8, 2.8), rot=r)
+    b.box("Chrome", (-1.8, 3.8, -0.85), (0.15, 0.5, 0.08), rot=r)
+    # Dach: Kasten + flache Haube + Schild
+    b.box("Sign_Blue", (0, 7.75, 0), (3.7, 0.4, 3.7), bevel=0.1)
+    b.box("Sign_Blue", (0, 8.2, 0), (3.1, 0.5, 3.1), bevel=0.15)
+    b.box("Roof_Tar", (0, 8.55, 0), (2.6, 0.2, 2.6), bevel=0.08)
+    for x, z, sx, sz in ((0, -1.88, 2.6, 0.05), (0, 1.88, 2.6, 0.05), (-1.88, 0, 0.05, 2.6)):
+        b.box("Light_Ceiling", (x, 7.75, z), (sx, 0.28, sz))
+    b.box("Light_Ceiling", (0, 7.5, 0), (1.0, 0.08, 1.0))
     # Telefon an der Rueckwand
     b.box("Metal_Old", (1.35, 4.6, 0), (0.3, 1.8, 1.1), bevel=0.06)
     b.box("Trim_Dark", (1.18, 5.0, 0), (0.12, 0.6, 0.6))
-    b.box("Trim_Dark", (1.12, 4.3, 0.45), (0.18, 1.1, 0.25), bevel=0.06)
-    b.tube("Cable", [(1.15, 3.75, 0.45), (1.0, 3.0, 0.3), (1.1, 2.8, 0.0), (1.2, 3.9, -0.2)], 0.04, seg=5)
+    for i in range(3):
+        for j in range(3):
+            b.box("Chrome", (1.17, 4.55 - i * 0.2, -0.3 + j * 0.3), (0.06, 0.12, 0.12))
+    b.box("Chrome", (1.17, 3.9, 0.0), (0.08, 0.35, 0.7))
+    b.box("Trim_Dark", (1.12, 4.3, 0.55), (0.18, 1.0, 0.22), bevel=0.06)
+    b.box("Trim_Dark", (1.12, 4.8, 0.55), (0.2, 0.2, 0.3), bevel=0.05)
+    b.box("Trim_Dark", (1.12, 3.8, 0.55), (0.2, 0.2, 0.3), bevel=0.05)
+    b.tube("Cable", [(1.15, 3.75, 0.55), (1.0, 3.0, 0.4), (1.1, 2.8, 0.0), (1.2, 3.9, -0.2)], 0.04, seg=5)
     b.box("Metal_Old", (1.2, 2.6, 0), (0.6, 0.1, 1.4))
     b.box("Poster", (1.2, 2.75, 0), (0.45, 0.2, 1.0))
+    b.box("Poster", (1.0, 2.9, -0.55), (0.1, 0.3, 0.1))
+    b.box("Poster", (1.15, 5.9, 0), (0.05, 1.2, 1.4))   # Hinweisschild
+    b.box("Rust", (1.45, 1.5, 0.9), (0.06, 1.0, 0.5))
+    b.box("Rust", (-1.5, 0.45, 0.8), (0.3, 0.25, 0.7))
 
 
 def camp(b):
@@ -498,14 +524,35 @@ def hunting_stand(b):
 
 def power_pole(b):
     """Holzmast mit Querträger. Drahtpunkte (Roblox-Raum): (-3.2, 22.3, 0), (3.2, 22.3, 0), (0, 24.5, 0)."""
-    b.cyl("Bark_Grey", (0, 12.0, 0), 0.42, 24.0, axis="y", seg=10, radius2=0.32)
-    b.box("Wood_Dark", (0, 21.6, 0), (8.0, 0.5, 0.45))
+    b.cyl("Concrete", (0, 0.2, 0), 0.9, 0.4, axis="y", seg=10)
+    b.cyl("Bark_Grey", (0, 12.0, 0), 0.46, 24.0, axis="y", seg=10, radius2=0.3)
+    # Querträger doppelt, mit Streben
+    b.box("Wood_Dark", (0, 21.6, 0.28), (8.0, 0.5, 0.2))
+    b.box("Wood_Dark", (0, 21.6, -0.28), (8.0, 0.5, 0.2))
     for s in (-1, 1):
-        b.tube("Metal_Old", [(0, 19.6, 0.1), (s * 2.6, 21.4, 0.1)], 0.06, seg=5)
+        b.tube("Metal_Old", [(0, 19.6, 0.42), (s * 2.6, 21.35, 0.42)], 0.07, seg=5)
+        b.tube("Metal_Old", [(0, 19.6, -0.42), (s * 2.6, 21.35, -0.42)], 0.07, seg=5)
         b.cyl("Ceramic", (s * 3.2, 22.05, 0), 0.18, 0.5, axis="y", seg=8)
-        b.cyl("Ceramic", (s * 3.2, 21.95, 0), 0.26, 0.08, axis="y", seg=8)
+        for dy in (21.85, 22.0, 22.15):
+            b.cyl("Ceramic", (s * 3.2, dy, 0), 0.28, 0.06, axis="y", seg=8)
+        b.cyl("Metal_Old", (s * 3.2, 21.55, 0), 0.07, 0.3, axis="y", seg=6)
     b.cyl("Ceramic", (0, 24.25, 0), 0.18, 0.5, axis="y", seg=8)
+    for dy in (24.05, 24.2, 24.35):
+        b.cyl("Ceramic", (0, dy, 0), 0.28, 0.06, axis="y", seg=8)
+    b.cyl("Wood_Dark", (0, 23.6, 0), 0.1, 1.2, axis="y", seg=6)
+    # Trafo
+    b.cyl("Metal_Old", (0.95, 17.6, 0), 0.7, 1.8, axis="y", seg=12)
+    b.cyl("Trim_Dark", (0.95, 18.6, 0), 0.72, 0.15, axis="y", seg=12)
+    b.cyl("Ceramic", (0.95, 18.9, 0), 0.12, 0.4, axis="y", seg=6)
+    b.box("Metal_Old", (0.6, 17.6, 0), (0.3, 0.2, 1.2))
+    # Steigeisen und Erdungskabel
+    for i in range(6):
+        y = 4.0 + i * 1.4
+        b.box("Metal_Old", (0, y, 0.55 if i % 2 else -0.55), (0.12, 0.12, 0.35))
+    b.tube("Cable", [(-0.4, 20.0, 0.0), (-0.5, 10.0, 0.0), (-0.5, 0.4, 0.0)], 0.04, seg=5)
     b.box("Plate", (-0.45, 9.0, 0), (0.05, 0.6, 0.4))
+    b.box("Poster", (0.0, 8.0, 0.45), (0.3, 0.35, 0.03))
+    b.box("Rust", (0, 5.0, 0.4), (0.4, 0.05, 0.05))
 
 
 def canister(b):
