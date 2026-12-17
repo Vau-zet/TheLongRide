@@ -144,6 +144,26 @@ local function speak(model: Model, id: string, text: string, mood: string)
 
 	main.Ended:Once(stop)
 	task.delay(MAX_SECONDS, stop)
+
+	-- Mund bewegt sich mit (KI-Köpfe haben FaceControls)
+	local face = model:FindFirstChildWhichIsA("FaceControls", true)
+	if face then
+		task.spawn(function()
+			local fc = face :: any
+			while not done and face.Parent do
+				local open = if math.random() < 0.2 then 0 else math.random() * (if mood == "creepy" then 0.9 else 0.55)
+				pcall(function()
+					fc.JawDrop = open
+					fc.Funneler = math.random() * 0.3
+				end)
+				task.wait(0.07 + math.random() * 0.07)
+			end
+			pcall(function()
+				fc.JawDrop = 0
+				fc.Funneler = 0
+			end)
+		end)
+	end
 	for _, v in voices do
 		task.spawn(function()
 			pcall(function()

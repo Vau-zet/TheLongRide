@@ -27,6 +27,8 @@ local Tells = require(script.Parent.Parent.Anomalies.Tells)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PassengerTypes = require(ReplicatedStorage.Shared.PassengerTypes)
 local Voices = require(ReplicatedStorage.Shared.Voices)
+local SoundFx = require(ReplicatedStorage.Shared.SoundFx)
+local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 local Net = require(script.Parent.Parent.Net)
 local GameState = require(script.Parent.GameState)
 local Storage = require(script.Parent.Storage)
@@ -63,6 +65,8 @@ type Encounter = {
 	hostileTarget: Player?,
 	marker: BasePart?,
 	seenNear: boolean?, -- Wohnmobil war schon nah dran (für "vorbeigefahren")
+	pose: string?, -- laufende Handlung beim Warten (NpcAnimate.ACTIONS)
+	atDoor: boolean?, -- steht unten vor der Tür und klopft
 	abandoned: boolean?, -- schon vom Gewissen abgezogen
 }
 
@@ -410,6 +414,11 @@ local function onTalk(enc: Encounter, player: Player)
 	end
 	-- Begrüßung laut vorlesen (vorerst nur Deutsch, englische Texte fehlen noch)
 	voice(enc, table.concat(lines, " "), nil, audience)
+	-- Gesten beim Reden (Anomalien: keine, sie stehen still)
+	if not enc.isAnomaly then
+		NpcAnimate.stopAction(enc.model)
+		NpcAnimate.action(enc.model, "talk")
+	end
 end
 
 local function sitDown(enc: Encounter, seat: Seat)
@@ -434,7 +443,24 @@ local function board(enc: Encounter, player: Player)
 	enc.talkPrompt.Enabled = false
 	enc.kickPrompt.Enabled = true
 	enc.humanoid.AutoRotate = true
-	sitDown(enc, seat)
+	enc.atDoor = false
+	NpcAnimate.stopAction(enc.model)
+	-- echt einsteigen: zur Tür gehen, kurz verschwinden, dann auf dem Sitz
+	task.spawn(function()
+		local rvNow = Vehicle.getRV()
+		if rvNow then
+			local inFront = rvNow.door.Position + rvNow.chassis.CFrame.RightVector * 1.2
+			enc.humanoid.WalkSpeed = 6
+			enc.humanoid:MoveTo(Vector3.new(inFront.X, enc.root.Position.Y, inFront.Z))
+			local t = 0
+			while t < 1.6 and enc.state == "Riding" and (enc.root.Position - inFront).Magnitude > 2.5 do
+				t += task.wait(0.1)
+			end
+		end
+		if enc.state == "Riding" and seat.Parent then
+			sitDown(enc, seat)
+		end
+	end)
 	enc.rideStartDistance = GameState.getDistance()
 	local range = enc.ptype.RideDistance
 	enc.rideTarget = rng:NextNumber(range[1], range[2])
@@ -450,6 +476,10 @@ local function board(enc: Encounter, player: Player)
 	local line = if enc.isAnomaly then vl.aTake else vl.take
 	say(enc, line.de, Players:GetPlayers(), line.en)
 end
+
+local creepAt: { [string]: number } = {}
+local watchThenLeave: (Encounter) -> ()
+local mirrorGhost: (Encounter) -> ()
 
 -- Gewissen --------------------------------------------------------------------
 -- Menschen stehen lassen oder an ihnen vorbeifahren kostet einen Punkt (Config.Conscience).
@@ -558,11 +588,12 @@ local function onDecision(player: Player, id: unknown, choice: unknown)
 			local de = if custom then pick(custom) else vl.aLeave.de
 			say(enc, de, near, vl.aLeave.en, "creepy")
 			rememberRevenant(enc)
+			mirrorGhost(enc)
 		else
 			say(enc, vl.leave.de, near, vl.leave.en, "normal")
 			abandon(enc)
 		end
-		leave(enc)
+		watchThenLeave(enc)
 	end
 end
 
@@ -909,6 +940,220 @@ local function spawnAtMarker(m: BasePart)
 	end
 end
 
+-- Verhalten an der Strasse ------------------------------------------------------
+
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+
+-- Bodenhoehe unter einem Punkt (Wohnmobil und Figuren ignoriert)
+local function groundAt(pos: Vector3): Vector3
+	local ignore: { Instance } = { folder }
+	local rv = Vehicle.getRV()
+	if rv then
+		table.insert(ignore, rv.model)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	groundParams.FilterDescendantsInstances = ignore
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 25, 0), Vector3.new(0, -80, 0), groundParams)
+	return if hit then hit.Position else pos
+end
+
+local function faceToward(enc: Encounter, point: Vector3, snap: boolean?)
+	local p = enc.root.Position
+	local want = CFrame.lookAt(p, Vector3.new(point.X, p.Y, point.Z))
+	local cf = if snap then want else enc.root.CFrame:Lerp(want, 0.25)
+	local offset = enc.root.CFrame:ToObjectSpace(enc.model:GetPivot())
+	enc.model:PivotTo(cf * offset)
+end
+
+-- Laufende Warte-Handlung wechseln (Anhalter, geblendet, frieren, Handy ...)
+local ACTIVITY: { [string]: string } = {
+	Tobias = "radio",
+	Jonas = "phone",
+	Elif = "photo",
+	Kai = "phone",
+	Rocco = "phone",
+	Kalle = "lean",
+	Wendt = "lean",
+	Ines = "lean",
+	Svea = "shiver",
+}
+local function setPose(enc: Encounter, pose: string?)
+	if enc.pose == pose then
+		return
+	end
+	if enc.pose then
+		NpcAnimate.stopAction(enc.model, enc.pose)
+	end
+	enc.pose = pose
+	if pose then
+		NpcAnimate.action(enc.model, pose, true, if enc.isAnomaly then 0.6 else 1)
+	end
+end
+
+local function updatePose(enc: Encounter, rv: any, rvPos: Vector3?)
+	if greeted[enc.id] or enc.atDoor then
+		return
+	end
+	local pose: string? = ACTIVITY[enc.ptype.Id]
+	if (Lighting:GetAttribute("Rain") :: number? or 0) > 0.4 then
+		pose = "shiver"
+	end
+	if rv and rvPos then
+		local rel = enc.root.Position - rvPos
+		local ahead = rel:Dot(rv.chassis.CFrame.LookVector)
+		local dist = rel.Magnitude
+		if ahead > 0 and dist < 170 then
+			pose = "hitch" -- Daumen raus, das Wohnmobil kommt
+			local night = Lighting.ClockTime >= 18.5 or Lighting.ClockTime < 6
+			if night and dist < 55 and rv.model:GetAttribute("Headlights") ~= false then
+				pose = "shield" -- geblendet von den Scheinwerfern
+			end
+		end
+	end
+	setPose(enc, pose)
+end
+
+-- Klopfen an der Tür: Menschen unregelmäßig, Anomalien zu gleichmäßig und zu lange
+local function knock(enc: Encounter)
+	task.spawn(function()
+		local rounds = if enc.isAnomaly then 6 else 2
+		for r = 1, rounds do
+			local rv = Vehicle.getRV()
+			if not rv or enc.state ~= "Waiting" or not enc.atDoor then
+				return
+			end
+			NpcAnimate.action(enc.model, "knock")
+			local count = if enc.isAnomaly then 4 else rng:NextInteger(2, 3)
+			for _ = 1, count do
+				SoundFx.play(rv.door, SoundIds.Knock, 0.8, if enc.isAnomaly then 1 else rng:NextNumber(0.92, 1.1), 2)
+				task.wait(if enc.isAnomaly then 0.5 else rng:NextNumber(0.22, 0.38))
+			end
+			task.wait(if enc.isAnomaly then 2.0 else rng:NextNumber(5, 8))
+			if r >= 2 and not enc.isAnomaly then
+				return
+			end
+		end
+	end)
+end
+
+-- Unten vor die Tür gehen (statt auf Fensterhöhe zu schweben)
+local function walkToDoor(enc: Encounter, rv: any): boolean
+	local right = rv.chassis.CFrame.RightVector
+	local gap = if enc.isAnomaly and enc.ptype.Anomaly.Gestalt == "Klette" then 0.9 else 2.4
+	local spot = rv.door.Position + right * (rv.door.Size.X / 2 + gap)
+	spot = groundAt(spot)
+	enc.root.Anchored = false
+	enc.humanoid.WalkSpeed = if enc.isAnomaly then 9 else 7
+	enc.humanoid:MoveTo(spot)
+	local t = 0
+	while t < 7 and enc.state == "Waiting" do
+		local flat = (enc.root.Position - spot) * Vector3.new(1, 0, 1)
+		if flat.Magnitude < 1.2 then
+			break
+		end
+		t += task.wait(0.1)
+	end
+	if enc.state ~= "Waiting" or not enc.root.Parent then
+		return false
+	end
+	local flat = (enc.root.Position - spot) * Vector3.new(1, 0, 1)
+	if flat.Magnitude > 3 then
+		-- nicht angekommen (Hindernis): direkt hinstellen, Füße auf den Boden
+		local h = enc.humanoid.HipHeight + enc.root.Size.Y / 2
+		enc.model:PivotTo(enc.model:GetPivot() + (spot + Vector3.new(0, h, 0) - enc.root.Position))
+	end
+	faceToward(enc, rv.door.Position, true)
+	enc.root.Anchored = true
+	return true
+end
+
+-- Abgelehnt: Mensch schaut euch enttäuscht nach, Anomalie starrt (und dreht sich zu weit mit)
+function watchThenLeave(enc: Encounter)
+	enc.talkPrompt.Enabled = false
+	enc.atDoor = false
+	setPose(enc, if enc.isAnomaly then nil else "sad")
+	task.spawn(function()
+		local t = 0
+		while t < 9 and enc.root.Parent and enc.state == "Waiting" do
+			local rv = Vehicle.getRV()
+			if rv then
+				if enc.isAnomaly then
+					-- dreht sich ruckartig immer weiter mit, auch wenn es zu weit ist
+					faceToward(enc, rv.chassis.Position, true)
+				else
+					faceToward(enc, rv.chassis.Position, false)
+				end
+			end
+			t += task.wait(if enc.isAnomaly then 0.4 else 0.15)
+		end
+		if not enc.isAnomaly then
+			NpcAnimate.action(enc.model, "wave")
+		end
+		leave(enc)
+	end)
+end
+
+-- Stehengelassene Anomalie taucht später kurz hinter dem Wohnmobil auf der Straße auf
+function mirrorGhost(enc: Encounter)
+	local ghost = enc.model:Clone()
+	for _, d in ghost:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("ProximityPrompt") or d:IsA("Sound") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		elseif d:IsA("Humanoid") then
+			d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+	end
+	ghost.Name = "Ghost"
+	task.delay(rng:NextNumber(25, 70), function()
+		local rv = Vehicle.getRV()
+		if not rv or GameState.getRoundState() ~= "Playing" or math.abs(Vehicle.getForwardSpeed()) < 5 then
+			ghost:Destroy()
+			return
+		end
+		local back = rv.chassis.Position - rv.chassis.CFrame.LookVector * 45
+		local g = groundAt(back)
+		local h = enc.humanoid.HipHeight + enc.root.Size.Y / 2
+		ghost:PivotTo(CFrame.lookAt(g + Vector3.new(0, h, 0), Vector3.new(rv.chassis.Position.X, g.Y + h, rv.chassis.Position.Z)))
+		ghost.Parent = Workspace
+		task.delay(2.2, function()
+			ghost:Destroy()
+		end)
+	end)
+end
+
+-- Anomalie vor der Tür rückt näher, wenn gerade keiner hinschaut
+local function creepIfUnwatched(enc: Encounter, rv: any)
+	local watched = false
+	for _, p in Players:GetPlayers() do
+		local head = p.Character and p.Character:FindFirstChild("Head")
+		if head and head:IsA("BasePart") then
+			local to = (enc.root.Position - head.Position)
+			if to.Magnitude < 90 and head.CFrame.LookVector:Dot(to.Unit) > 0.55 then
+				watched = true
+				break
+			end
+		end
+	end
+	if watched then
+		return
+	end
+	local toDoor = (rv.door.Position - enc.root.Position) * Vector3.new(1, 0, 1)
+	if toDoor.Magnitude > rv.door.Size.X / 2 + 1.0 then
+		local step = toDoor.Unit * math.min(0.8, toDoor.Magnitude - rv.door.Size.X / 2 - 0.9)
+		enc.model:PivotTo(enc.model:GetPivot() + step)
+	end
+end
+
 -- Wagen haelt neben jemandem: Halt-Szene mit Gespraech fuer alle im Wagen
 local function goToWindow(enc: Encounter)
 	local rv = Vehicle.getRV()
@@ -919,27 +1164,20 @@ local function goToWindow(enc: Encounter)
 	while t < 6 and (t < 0.8 or math.abs(Vehicle.getForwardSpeed()) > 1.5) do
 		t += task.wait(0.1)
 	end
-	local chassis = rv.chassis
-	local window: BasePart? = nil
-	local bestZ = math.huge
-	for _, p in rv.model:GetChildren() do
-		if p:IsA("BasePart") and p.Name == "Window" then
-			local rel = chassis.CFrame:PointToObjectSpace(p.Position)
-			if rel.X > 0 and rel.Z < bestZ then
-				window, bestZ = p, rel.Z
-			end
-		end
-	end
-	if not window or enc.state ~= "Waiting" or not enc.root.Parent then
+	if enc.state ~= "Waiting" or not enc.root.Parent then
 		return
 	end
-	local pos = window.Position + chassis.CFrame.RightVector * 1.8 - Vector3.new(0, 1.4, 0)
-	enc.root.Anchored = true
-	enc.model:PivotTo(CFrame.lookAt(pos, Vector3.new(window.Position.X, pos.Y, window.Position.Z)))
-	enc.model:SetAttribute("AtWindow", true)
+	setPose(enc, nil)
+	-- kommt zur Tür gelaufen und klopft (Schweben am Fenster gibt es nicht mehr)
+	if not walkToDoor(enc, rv) then
+		return
+	end
+	enc.atDoor = true
+	enc.model:SetAttribute("AtWindow", true) -- Türkamera zeigt diese Person
 	enc.talkPrompt.ActionText = "Antworten"
 	enc.talkPrompt.KeyboardKeyCode = Enum.KeyCode.T
-	Net.fireAll("Notify", "Tipp: Jemand steht am Fenster. Vergleiche mit der Kamera (C), dann T.")
+	knock(enc)
+	Net.fireAll("Notify", "Tipp: Jemand klopft an die Tür. Vergleiche mit der Kamera (C), dann T.")
 end
 
 local function checkStop(enc: Encounter)
@@ -1048,6 +1286,11 @@ function Passengers.start()
 					local standing = enc.model:GetAttribute("AtWindow") ~= true
 					Tells.update(enc.model, enc.tells, enc.live, rng, rvPos, standing, stage)
 					checkStop(enc)
+					updatePose(enc, rv, rvPos)
+					if enc.isAnomaly and enc.atDoor and rv and now >= (creepAt[enc.id] or 0) then
+						creepAt[enc.id] = now + 2.5
+						creepIfUnwatched(enc, rv)
+					end
 					-- Vorbeigefahren? (erst nah dran, dann weit dahinter)
 					if rv and rvPos and not enc.abandoned then
 						local rel = enc.root.Position - rvPos

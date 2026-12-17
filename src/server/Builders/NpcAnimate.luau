@@ -223,4 +223,70 @@ function NpcAnimate.attach(model: Model, style: Style?)
 	end
 end
 
+-- Einzelne Handlungen (Klopfen, Daumen raus, Augen abschirmen ...). Erzeugt mit dem
+-- Roblox-KI-Tool fuer KI-Figuren. Fehlt eine Id, passiert einfach nichts.
+NpcAnimate.ACTIONS = {
+	knock = nil :: string?, -- an die Tuer klopfen
+	hitch = nil :: string?, -- Anhalter: Daumen raus
+	shield = nil :: string?, -- Hand vor die Augen (Scheinwerfer)
+	talk = nil :: string?, -- Gesten beim Reden
+	wave = nil :: string?, -- winken
+	sad = nil :: string?, -- enttaeuscht, Arme haengen, Kopf runter
+	shiver = nil :: string?, -- frieren, Arme verschraenkt
+	phone = nil :: string?, -- aufs Handy schauen
+	radio = nil :: string?, -- ins Funkgeraet sprechen
+	photo = nil :: string?, -- Kamera vors Auge
+	lean = nil :: string?, -- angelehnt stehen
+}
+
+local actionTracks: { [Model]: { [string]: AnimationTrack } } = {}
+
+-- Spielt eine Handlung (looped = bis stopAction). Gibt den Track zurueck oder nil.
+function NpcAnimate.action(model: Model, name: string, looped: boolean?, speed: number?): AnimationTrack?
+	local id = (NpcAnimate.ACTIONS :: any)[name]
+	if typeof(id) ~= "string" or id == "" then
+		return nil
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local an = hum and hum:FindFirstChildOfClass("Animator")
+	if not an then
+		return nil
+	end
+	local list = actionTracks[model]
+	if not list then
+		list = {}
+		actionTracks[model] = list
+		model.Destroying:Connect(function()
+			actionTracks[model] = nil
+		end)
+	end
+	local track = list[name]
+	if not track then
+		track = load(an, "Act_" .. name, id, Enum.AnimationPriority.Action2, looped == true)
+		if not track then
+			return nil
+		end
+		list[name] = track
+	end
+	local t = track :: AnimationTrack
+	t.Looped = looped == true
+	t:Play(0.25)
+	if speed then
+		t:AdjustSpeed(speed)
+	end
+	return t
+end
+
+function NpcAnimate.stopAction(model: Model, name: string?)
+	local list = actionTracks[model]
+	if not list then
+		return
+	end
+	for n, t in list do
+		if name == nil or n == name then
+			t:Stop(0.3)
+		end
+	end
+end
+
 return NpcAnimate
