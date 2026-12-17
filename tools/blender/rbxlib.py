@@ -152,6 +152,9 @@ COLORS.update({
     "Barn_Red": (128, 44, 36),
     "Barn_RedDark": (104, 36, 30),
     "Roof_Metal": (112, 116, 118),
+    "Camo_Green": (66, 80, 52),
+    "Camo_Brown": (108, 82, 54),
+    "Camo_Black": (30, 32, 29),
 })
 
 # Zu jedem Laub zwei Farbtoene (heller und dunkler), damit Kronen lebendig wirken.

@@ -8,6 +8,7 @@
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -21,7 +22,41 @@ local P = Config.Pursuit
 
 local Pursuers = {}
 
-type Car = { model: Model, x: number, z: number, lastShot: number, flash: PointLight }
+-- Animierte Panzerteile (Blender: build_props.py pursuer): "*_Turret" dreht sich mit dem Turm,
+-- "*_Barrel" zusaetzlich mit Rueckstoss, "*_W<L|R><1-9>" sind Laufrollen/Antriebsrad/Leitrad.
+type AnimPart = { part: BasePart, rel: CFrame, kind: string, axis: CFrame?, radius: number }
+
+type Car = {
+	model: Model,
+	x: number,
+	z: number,
+	lastShot: number,
+	flash: PointLight,
+	parts: { AnimPart },
+	yaw: number, -- Turmdrehung relativ zur Wanne (rad)
+	spin: number, -- zurueckgelegte Strecke fuer die Rollen
+	shotAt: number,
+	aimPos: Vector3?,
+	aimUntil: number,
+}
+
+-- Laufwerk: z, y, Radius je Index (gleich wie TANK_WHEELS in build_props.py), x = +-TANK_X
+local WHEELS: { [number]: { number } } = {
+	[1] = { -4.65, 0.85, 0.8 },
+	[2] = { -3.1, 0.85, 0.8 },
+	[3] = { -1.55, 0.85, 0.8 },
+	[4] = { 0, 0.85, 0.8 },
+	[5] = { 1.55, 0.85, 0.8 },
+	[6] = { 3.1, 0.85, 0.8 },
+	[7] = { 4.65, 0.85, 0.8 },
+	[8] = { 6.45, 1.15, 0.95 },
+	[9] = { -6.35, 1.0, 0.85 },
+}
+local TANK_X = 2.6
+local TURRET_PIVOT_Z = 0.5
+local TURRET_SPEED = 1.6 -- rad/s
+local BARREL_RECOIL = 1.6 -- Studs
+local HULL_ROCK = math.rad(1.3)
 
 local cars: { Car } = {}
 local folder: Folder
@@ -52,7 +87,7 @@ local function piece(m: Model, name: string, size: Vector3, cf: CFrame, color: C
 end
 
 -- Schwarzer Wagen, Front zeigt nach -Z (Fahrtrichtung), Unterkante bei y = 0
-local function buildCar(): (Model, PointLight)
+local function buildCar(): (Model, PointLight, { AnimPart })
 	local m = Instance.new("Model")
 	m.Name = "Pursuer"
 	local flashHolder = Instance.new("Part")
@@ -63,7 +98,7 @@ local function buildCar(): (Model, PointLight)
 	flashHolder.CanCollide = false
 	flashHolder.CanQuery = false
 	-- Kanonenmuendung des Panzer-Modells (Blender: build_props.py pursuer)
-	flashHolder.CFrame = CFrame.new(0, 4.4, -9.4)
+	flashHolder.CFrame = CFrame.new(0, 3.7, -9.5)
 	if World.placeProp("Pursuer", m, CFrame.new()) then
 		local flash = Instance.new("PointLight")
 		flash.Range = 30
@@ -86,7 +121,46 @@ local function buildCar(): (Model, PointLight)
 		smoke.Parent = flashHolder
 		flashHolder.Parent = m
 		m.WorldPivot = CFrame.new()
-		return m, flash
+		-- Auspuff: leichter dunkler Rauch am Heck
+		local exhaust = Instance.new("Part")
+		exhaust.Name = "Exhaust"
+		exhaust.Size = Vector3.new(0.3, 0.3, 0.3)
+		exhaust.Transparency = 1
+		exhaust.Anchored = true
+		exhaust.CanCollide = false
+		exhaust.CanQuery = false
+		exhaust.CFrame = CFrame.new(1.2, 3.0, 7.7)
+		local ex = Instance.new("ParticleEmitter")
+		ex.Rate = 7
+		ex.Lifetime = NumberRange.new(1, 2)
+		ex.Speed = NumberRange.new(3, 6)
+		ex.SpreadAngle = Vector2.new(12, 12)
+		ex.EmissionDirection = Enum.NormalId.Back
+		ex.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 2.4) })
+		ex.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		ex.Color = ColorSequence.new(Color3.fromRGB(45, 45, 45))
+		ex.Parent = exhaust
+		exhaust.Parent = m
+		local parts: { AnimPart } = {}
+		for _, d in m:GetDescendants() do
+			if not d:IsA("BasePart") then
+				continue
+			end
+			local nm = d.Name
+			if nm == "Gun" or string.sub(nm, -7) == "_Barrel" then
+				table.insert(parts, { part = d, rel = d.CFrame, kind = "barrel", radius = 1 })
+			elseif string.sub(nm, -7) == "_Turret" then
+				table.insert(parts, { part = d, rel = d.CFrame, kind = "turret", radius = 1 })
+			else
+				local side, idx = string.match(nm, "_W([LR])(%d)$")
+				local w = idx and WHEELS[tonumber(idx) :: number]
+				if side and w then
+					local axis = CFrame.new((if side == "L" then -TANK_X else TANK_X), w[2], w[1])
+					table.insert(parts, { part = d, rel = d.CFrame, kind = "wheel", axis = axis, radius = w[3] })
+				end
+			end
+		end
+		return m, flash, parts
 	end
 	local black = Color3.fromRGB(22, 22, 25)
 	local glass = Color3.fromRGB(15, 18, 22)
@@ -120,7 +194,7 @@ local function buildCar(): (Model, PointLight)
 	flash.Enabled = false
 	flash.Parent = gun
 	m.WorldPivot = CFrame.new()
-	return m, flash
+	return m, flash, {}
 end
 
 local function clearAll()
@@ -132,8 +206,20 @@ local function clearAll()
 end
 
 local function spawnCar(z: number, x: number)
-	local m, flash = buildCar()
-	local c: Car = { model = m, x = x, z = z, lastShot = os.clock(), flash = flash }
+	local m, flash, parts = buildCar()
+	local c: Car = {
+		model = m,
+		x = x,
+		z = z,
+		lastShot = os.clock(),
+		flash = flash,
+		parts = parts,
+		yaw = 0,
+		spin = 0,
+		shotAt = -10,
+		aimPos = nil,
+		aimUntil = 0,
+	}
 	m:PivotTo(CFrame.new(RoadShape.x(c.z) + c.x, 0.4 + RoadShape.y(c.z), c.z))
 	m.Parent = folder
 	table.insert(cars, c)
@@ -194,6 +280,66 @@ local function boom(pos: Vector3)
 	e.Parent = Workspace
 end
 
+-- Turm dreht zum Ziel, Rohr und Wanne reagieren auf den Schuss, Rollen drehen mit der Fahrt
+local function animate(c: Car, base: CFrame, dt: number, rvPos: Vector3)
+	local now = os.clock()
+	local t = now - c.shotAt
+	local recoil = 0
+	if t < 0.06 then
+		recoil = t / 0.06
+	elseif t < 1.3 then
+		local k = (t - 0.06) / 1.24
+		recoil = (1 - k) * (1 - k)
+	end
+	local root = base * CFrame.Angles(HULL_ROCK * recoil, 0, 0)
+	c.model:PivotTo(root)
+	if #c.parts == 0 then
+		return
+	end
+	local aim = if c.aimPos and c.aimUntil > now then c.aimPos else rvPos
+	local lp = base:PointToObjectSpace(aim)
+	local want = math.atan2(-lp.X, -lp.Z)
+	local diff = (want - c.yaw + math.pi) % (2 * math.pi) - math.pi
+	c.yaw += math.clamp(diff, -TURRET_SPEED * dt, TURRET_SPEED * dt)
+	c.spin += P.Speed * dt
+	local pivot = CFrame.new(0, 0, TURRET_PIVOT_Z)
+	local turretCF = pivot * CFrame.Angles(0, c.yaw, 0) * pivot:Inverse()
+	local barrelCF = turretCF * CFrame.new(0, 0, BARREL_RECOIL * recoil)
+	for _, a in c.parts do
+		if a.kind == "turret" then
+			a.part.CFrame = root * turretCF * a.rel
+		elseif a.kind == "barrel" then
+			a.part.CFrame = root * barrelCF * a.rel
+		else
+			local axis = a.axis :: CFrame
+			a.part.CFrame = root * axis * CFrame.Angles(-c.spin / a.radius, 0, 0) * axis:Inverse() * a.rel
+		end
+	end
+end
+
+-- Druckwelle an der Muendung
+local function shockwave(from: Vector3, to: Vector3)
+	local ring = Instance.new("Part")
+	ring.Name = "MuzzleWave"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.3, 2, 2)
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(255, 220, 170)
+	ring.Transparency = 0.35
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -1) * CFrame.Angles(0, math.rad(90), 0)
+	ring.Parent = Workspace
+	TweenService:Create(ring, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.3, 16, 16),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(ring, 0.4)
+end
+
 -- Ziel: naechster lebender Spieler ausserhalb, sonst das Wohnmobil
 local function shoot(c: Car, rvPos: Vector3)
 	c.lastShot = os.clock()
@@ -218,8 +364,12 @@ local function shoot(c: Car, rvPos: Vector3)
 	local hit = rng:NextNumber() < 0.6
 	local aim = if hit then targetPos else targetPos + Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-1, 4), rng:NextNumber(-6, 6))
 	local isTank = gun:FindFirstChild("MuzzleSmoke") ~= nil
+	c.shotAt = os.clock()
+	c.aimPos = targetPos
+	c.aimUntil = os.clock() + 1.5
 	tracer(from, aim, if isTank then 0.45 else nil)
 	if isTank then
+		shockwave(from, aim)
 		-- Kanonenschuss: Muendungsfeuer + Rauch, Einschlag mit Explosionseffekt (ohne Druck)
 		local smoke = gun:FindFirstChild("MuzzleSmoke") :: ParticleEmitter
 		smoke:Emit(18)
@@ -318,7 +468,7 @@ function Pursuers.start()
 			c.x += (laneX - c.x) * math.min(dt * 0.8, 1)
 			local steer = math.atan2(-(laneX - c.x) * 0.3, 8)
 			local cx, cy = RoadShape.x(c.z) + c.x, 0.4 + RoadShape.y(c.z)
-			c.model:PivotTo(CFrame.new(cx, cy, c.z) * RoadShape.tilt(c.z) * CFrame.Angles(0, steer, 0))
+			animate(c, CFrame.new(cx, cy, c.z) * RoadShape.tilt(c.z) * CFrame.Angles(0, steer, 0), dt, rvPos)
 			local gap = c.z - rvPos.Z
 			nearest = math.min(nearest, gap)
 			local close = gap < P.CatchDistance

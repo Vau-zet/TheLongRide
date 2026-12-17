@@ -632,81 +632,241 @@ def canister(b):
     b.box("Rust", (0.0, 1.5, -0.45), (0.5, 0.02, 0.35))
 
 
+# Laufwerk des Panzers: Index 1-7 Laufrollen, 8 Antriebsrad (hinten), 9 Leitrad (vorne).
+# Dieselben Werte stehen in Pursuers.luau (WHEELS) fuer die Drehanimation.
+TANK_X = 2.6
+TANK_WHEELS = {i: (-4.65 + (i - 1) * 1.55, 0.85, 0.8) for i in range(1, 8)}
+TANK_WHEELS[8] = (6.45, 1.15, 0.95)
+TANK_WHEELS[9] = (-6.35, 1.0, 0.85)
+
+
 def pursuer(b):
-    """Verfolger-Panzer (schwarz), Front -z, Unterkante y = 0 (Spiel: Pursuers.luau).
-    Kanonenmuendung bei (0, 4.0, -9.0): dort sitzt im Spiel das Muendungsfeuer."""
-    rng = random.Random(7)
-    L = 14.4
-    F = -L / 2
-    # Ketten: Laufwerk mit Rollen, Leitrad, Antriebsrad, Stollen
+    """Kampfpanzer (Leopard-2-Anmutung, Flecktarn). Front -z, Unterkante y = 0.
+    Teilnamen: *_Hull fest, *_Turret dreht sich, *_Barrel dreht sich + Rueckstoss, *_W<L|R><1-9> Rollen drehen.
+    Muendung bei (0, 3.7, -9.5): dort sitzt im Spiel das Muendungsfeuer (Pursuers.luau)."""
+    rng = random.Random(17)
+    H, T, B = "Hull", "Turret", "Barrel"
+    def n(mat, part):
+        return mat + "_" + part
+    rot = lambda a, ax: Matrix.Rotation(math.radians(a), 4, ax)
+
+    # ---- Laufwerk -------------------------------------------------------------------------
+    for si, sx in enumerate((-1, 1)):
+        side = "L" if sx < 0 else "R"
+        x = sx * TANK_X
+        for i, (z, y, r) in TANK_WHEELS.items():
+            w = 0.5 if i <= 7 else 0.7
+            b.cyl(n("Rubber", f"W{side}{i}"), (x, y, z), r, w + 0.05, axis="x", seg=18)
+            b.cyl(n("Steel_Grey", f"W{side}{i}"), (x + sx * (w / 2 + 0.01), y, z), r * 0.62, 0.06, axis="x", seg=14)
+            b.cyl(n("Steel_Grey", f"W{side}{i}"), (x + sx * (w / 2 + 0.06), y, z), r * 0.22, 0.1, axis="x", seg=8)
+            for k in range(6 if i <= 7 else 10):
+                a = k / (6 if i <= 7 else 10) * math.tau
+                b.cyl(n("Steel_Grey", f"W{side}{i}"), (x + sx * (w / 2 + 0.05), y + math.sin(a) * r * 0.42, z + math.cos(a) * r * 0.42),
+                      0.05, 0.06, axis="x", seg=5)
+            if i == 8:                                                  # Zahnkranz des Antriebsrads
+                for k in range(18):
+                    a = k / 18 * math.tau
+                    b.box(n("Steel_Grey", f"W{side}{i}"), (x, y + math.sin(a) * (r + 0.05), z + math.cos(a) * (r + 0.05)), (0.4, 0.22, 0.22),
+                          rot=rot(-math.degrees(a), "X"))
+        # Kette: obere/untere Bahn, Wickel um Rad vorne/hinten, Kettenglieder (Querstege)
+        b.box(n("Rubber", "Track"), (x, 1.8, 0.05), (1.5, 0.16, 13.0))
+        b.box(n("Rubber", "Track"), (x, 0.1, 0.0), (1.5, 0.2, 12.6))
+        for zc, r in ((6.45, 1.15), (-6.35, 1.0)):
+            b.cyl(n("Rubber", "Track"), (x, 0.95 if zc < 0 else 1.0, zc), r + 0.1, 1.5, axis="x", seg=18)
+        for k in range(38):
+            z = -6.2 + k * 0.33
+            b.box(n("Trim_Dark", "Track"), (x, 0.0, z), (1.55, 0.1, 0.22), seg=1)
+            b.box(n("Trim_Dark", "Track"), (x + sx * 0.8, 0.92, z), (0.08, 1.7, 0.05), seg=1) if abs(z) > 5.5 else None
+        for k in range(4):                                              # Stuetzrollen oben
+            b.cyl(n("Rubber", "Track"), (x, 1.62, -3.6 + k * 2.4), 0.28, 0.7, axis="x", seg=10)
+    # ---- Wanne -----------------------------------------------------------------------------
+    b.box(n("Trim_Dark", H), (0, 1.45, 0.1), (3.7, 1.7, 13.6), bevel=0.15)
+    b.box(n("Camo_Green", H), (0, 2.5, 0.8), (6.2, 0.32, 12.4), bevel=0.08)                     # Oberdeck
+    b.box(n("Camo_Green", H), (0, 2.1, -6.5), (6.0, 0.42, 3.2), bevel=0.06, rot=rot(-26, "X")) # Bugpanzer
+    b.box(n("Camo_Green", H), (0, 2.25, -7.3), (6.0, 0.8, 0.12), rot=rot(-26, "X"))
+    b.box(n("Trim_Dark", H), (0, 1.5, 7.3), (6.0, 2.0, 0.3), bevel=0.06)                        # Heck
+    b.box(n("Camo_Green", H), (0, 2.5, 7.15), (6.2, 0.5, 0.35), bevel=0.05)
+    for sx in (-1, 1):                                                                           # Frontkotfluegel + Schmutzfaenger
+        b.box(n("Camo_Green", H), (sx * 2.75, 2.45, -6.5), (1.9, 0.12, 2.6), bevel=0.04, rot=rot(-12, "X"))
+        b.box(n("Rubber", H), (sx * 2.75, 1.95, -7.65), (1.9, 0.9, 0.1))
+        b.box(n("Rubber", H), (sx * 2.75, 2.0, 7.4), (1.9, 0.9, 0.1))
+        b.box(n("Lamp_Glass", H), (sx * 2.4, 2.75, -6.35), (0.5, 0.35, 0.3), bevel=0.05)      # Scheinwerfer
+        b.box(n("Trim_Dark", H), (sx * 2.4, 2.75, -6.5), (0.62, 0.42, 0.3), bevel=0.05)
+        b.box(n("Light_Tail", H), (sx * 2.7, 2.6, 7.4), (0.5, 0.25, 0.1))                    # Ruecklichter
+        b.cyl(n("Steel_Grey", H), (sx * 1.35, 1.6, 7.5), 0.3, 0.3, axis="z", seg=10)         # Abschleppoese
+    # Seitenschuerzen (Segmente mit Spalt) + Haltegriffe
     for sx in (-1, 1):
-        x = sx * 2.6
-        b.box("Rubber", (x, 1.0, 0), (1.7, 1.9, L - 1.0), bevel=0.45, seg=3)
-        b.box("Trim_Dark", (x, 2.2, 0), (2.0, 0.22, L - 0.6), bevel=0.08)            # Kettenschuerze
-        b.box("Trim_Dark", (x, 2.0, F + 0.5), (2.0, 0.3, 1.8), bevel=0.1, rot=Matrix.Rotation(math.radians(-25), 4, "X"))
-        for i in range(7):
-            z = -5.4 + i * 1.8
-            b.cyl("Steel_Grey", (x + sx * 0.78, 0.85, z), 0.75, 0.25, axis="x", seg=14)
-            b.cyl("Trim_Dark", (x + sx * 0.9, 0.85, z), 0.3, 0.1, axis="x", seg=8)
-        b.cyl("Steel_Grey", (x + sx * 0.8, 1.35, F + 0.4), 0.85, 0.3, axis="x", seg=14)   # Antriebsrad
-        b.cyl("Steel_Grey", (x + sx * 0.8, 1.35, -F - 0.4), 0.85, 0.3, axis="x", seg=14)  # Leitrad
-        for i in range(24):
-            z = F + 0.4 + i * (L - 0.8) / 23
-            b.box("Trim_Dark", (x + sx * 0.84, 1.0, z), (0.1, 2.0, 0.45), bevel=0.03, seg=1)
-        b.box("Trim_Dark", (x, 0.1, 0), (1.7, 0.2, L - 0.6), bevel=0.05)
-    # Wanne
-    b.box("Trim_Dark", (0, 1.7, 0.2), (3.6, 1.1, L - 1.6), bevel=0.2)
-    b.box("Trim_Dark", (0, 2.7, 1.2), (4.6, 0.9, L - 3.4), bevel=0.25, seg=3)
-    b.box("Trim_Dark", (0, 2.4, -5.7), (4.2, 0.7, 2.8), bevel=0.15, rot=Matrix.Rotation(math.radians(-32), 4, "X"))  # Bugpanzer
-    b.box("Metal_Old", (0, 2.5, -6.9), (0.9, 0.6, 0.2))                                        # Fahrerluke
-    b.box("Trim_Dark", (0, 3.35, -4.6), (1.6, 0.3, 1.2), bevel=0.1)
-    b.box("Glass", (0, 3.45, -5.15), (1.2, 0.14, 0.06))                                        # Sehschlitz
-    # Heck: Motordeck mit Gitter, Auspuff, Abschleppseil
-    b.box("Trim_Dark", (0, 3.1, 5.6), (4.2, 0.3, 3.2), bevel=0.1)
-    for i in range(6):
-        b.box("Metal_Old", (0, 3.28, 4.5 + i * 0.4), (3.0, 0.05, 0.18))
+        for k in range(5):
+            z = -4.3 + k * 2.55
+            b.box(n("Camo_Green", H), (sx * 3.42, 2.12, z), (0.14, 0.95, 2.4), bevel=0.03, seg=1)
+            b.box(n("Trim_Dark", H), (sx * 3.5, 2.3, z - 1.1), (0.06, 0.12, 0.12))
+            b.box(n("Trim_Dark", H), (sx * 3.5, 2.0, z + 0.9), (0.08, 0.5, 0.06))
+        b.box(n("Camo_Green", H), (sx * 3.42, 2.12, -6.1), (0.14, 0.9, 1.4), bevel=0.03, rot=rot(sx * 0, "Z"))
+        b.box(n("Trim_Dark", H), (sx * 3.35, 2.58, 0.8), (0.12, 0.06, 12.0))                    # Oberkante
+    # Fahrerluke (offen), Winkelspiegel, Lueftergitter am Heck
+    b.cyl(n("Camo_Green", H), (0, 2.85, -4.3), 0.55, 0.3, axis="y", seg=12)
+    b.box(n("Camo_Green", H), (0.0, 3.15, -4.0), (0.95, 0.08, 0.95), rot=rot(-60, "X"))
+    for k in (-1, 0, 1):
+        b.box(n("Glass", H), (k * 0.33, 3.0, -4.75), (0.22, 0.12, 0.1))
+    for k in range(7):
+        b.box(n("Steel_Grey", H), (0, 2.72, 4.9 + k * 0.28), (3.6, 0.06, 0.14))
+    b.box(n("Trim_Dark", H), (0, 2.68, 5.7), (3.8, 0.06, 2.2))
     for sx in (-1, 1):
-        b.cyl("Metal_Old", (sx * 1.5, 2.6, -F + 0.9), 0.3, 1.2, axis="z", seg=8)
-        b.cyl("Rust", (sx * 1.5, 2.6, -F + 1.55), 0.22, 0.2, axis="z", seg=8)
-        b.box("Trim_Dark", (sx * 2.7, 2.65, -F - 0.9), (0.9, 0.55, 1.1), bevel=0.06)          # Staukasten
-    b.tube("Cable", [(-2.0, 2.5, F + 0.1), (-1.5, 2.0, F - 0.4), (1.5, 2.0, F - 0.4), (2.0, 2.5, F + 0.1)], 0.1, seg=5)
-    b.box("Rust", (0, 2.65, 6.2), (3.2, 0.04, 1.0))
-    # Turm
-    b.cyl("Trim_Dark", (0, 3.95, 0.5), 2.15, 0.2, axis="y", seg=20)                            # Drehkranz
-    b.cyl("Trim_Dark", (0, 4.55, 0.5), 1.9, 1.2, axis="y", seg=20, radius2=1.65)
-    b.box("Trim_Dark", (0, 4.5, 1.9), (3.2, 1.1, 2.0), bevel=0.3, seg=3)                      # Turmheck
-    b.box("Trim_Dark", (0, 4.5, -1.0), (2.8, 1.2, 1.4), bevel=0.3, rot=Matrix.Rotation(math.radians(-12), 4, "X"))
-    b.box("Metal_Old", (0, 4.4, -1.9), (1.7, 1.4, 0.9), bevel=0.12)                           # Blendenrahmen
-    # Kanone: Rohr, Absaugung, Muendungsbremse, Schutzmantel
-    b.cyl("Metal_Old", (0, 4.4, -5.6), 0.27, 7.0, axis="z", seg=12)
-    b.cyl("Metal_Old", (0, 4.4, -2.6), 0.42, 1.6, axis="z", seg=12)
-    b.cyl("Trim_Dark", (0, 4.4, -4.6), 0.4, 0.9, axis="z", seg=12)
-    b.cyl("Metal_Old", (0, 4.4, -8.75), 0.38, 0.9, axis="z", seg=12)
-    b.cyl("Trim_Dark", (0, 4.4, -9.0), 0.3, 0.4, axis="z", seg=12)
+        b.cyl(n("Steel_Grey", H), (sx * 1.2, 2.75, 7.0), 0.28, 0.5, axis="y", seg=8)
+    # Abschleppseile vorne am Bugpanzer, Reserveglieder
     for sx in (-1, 1):
-        b.box("Trim_Dark", (sx * 0.4, 4.4, -8.75), (0.1, 0.3, 0.6))
-    b.cyl("Light_Tail", (0, 4.4, -9.22), 0.12, 0.04, axis="z", seg=8)                          # Glut im Rohr
-    # Kommandantenkuppel mit Hut und Maschinengewehr
-    b.cyl("Trim_Dark", (0.95, 5.35, 1.2), 0.62, 0.4, axis="y", seg=12)
-    b.cyl("Metal_Old", (0.95, 5.58, 1.2), 0.68, 0.1, axis="y", seg=12)
-    b.sphere("Trim_Dark", (0.95, 5.95, 1.2), 0.38)
-    b.sphere("Trim_White", (0.95, 5.93, 1.0), 0.28, scale=(1, 1.1, 0.7))
-    b.cyl("Trim_Dark", (0.95, 6.3, 1.2), 0.5, 0.08, axis="y", seg=10)
-    b.cyl("Trim_Dark", (0.95, 6.42, 1.2), 0.3, 0.22, axis="y", seg=10)
-    b.cyl("Metal_Old", (0.4, 5.65, 0.4), 0.06, 1.6, axis="z", seg=6)
-    # Luke Lader, Antennen, Nebelwerfer, Scheinwerfer, Rost
-    b.cyl("Trim_Dark", (-0.9, 5.2, 1.5), 0.5, 0.15, axis="y", seg=10)
-    b.tube("Metal_Old", [(-1.3, 5.0, 2.3), (-1.4, 8.0, 2.6)], 0.04, seg=4)
-    for z in (-0.6, 0.0, 0.6):
-        b.cyl("Metal_Old", (1.6, 4.7, z + 0.5), 0.1, 0.4, axis="x", seg=6)
+        b.tube(n("Cable", H), [(sx * 2.4, 2.9, -6.0), (sx * 2.5, 3.0, -4.9), (sx * 2.4, 2.85, -3.8), (sx * 2.2, 2.7, -4.9), (sx * 2.4, 2.9, -6.0)], 0.09, seg=5)
+        b.cyl(n("Steel_Grey", H), (sx * 2.4, 2.6, -7.4), 0.14, 0.2, axis="z", seg=8)
+    for k in range(9):
+        b.box(n("Trim_Dark", H), (-1.8 + k * 0.45, 2.25 - k * 0.0, -6.7), (0.4, 0.14, 0.3), rot=rot(-26, "X"))
+    # ---- Fracht auf dem Hinterdeck ----------------------------------------------------------
+    for z in (5.0, 6.1):
+        b.cyl(n("Camo_Green", H), (2.1, 3.2, z), 0.45, 1.1, axis="y", seg=12, radius2=0.42)
+        for yy in (2.85, 3.5):
+            b.cyl(n("Steel_Grey", H), (2.1, yy, z), 0.47, 0.07, axis="y", seg=12)
+        b.cyl(n("Steel_Grey", H), (2.1, 3.77, z), 0.38, 0.04, axis="y", seg=10)
+    for i in range(2):                                                                           # Munitionskisten
+        b.box(n("Wood_Dark", H), (-1.9, 3.0 + i * 0.55, 5.3), (1.3, 0.5, 0.9), bevel=0.04, rot=rot(i * 7, "Y"))
+        b.box(n("Metal_Old", H), (-1.9, 3.25 + i * 0.55, 5.3), (0.14, 0.04, 0.95), rot=rot(i * 7, "Y"))
+    b.box(n("Tent_Fabric", H), (-1.9, 3.95, 5.4), (1.5, 0.08, 1.1), rot=rot(5, "Z"))
+    for z in (5.0, 5.8):
+        b.tube(n("Rope", H), [(-2.7, 2.6, z), (-1.9, 4.0, z), (-1.0, 2.6, z)], 0.04, seg=4)
+    for k in range(5):                                                                           # Sandsaecke am Heck
+        b.sphere(n("Fabric_Blanket", H), (-0.2 + k * 0.5, 2.9, 6.9), 0.28, scale=(1.0, 0.7, 1.2), seg=8, rings=5)
+    # ---- Turm -----------------------------------------------------------------------------
+    TY = 2.7
+    b.cyl(n("Trim_Dark", T), (0, TY + 0.1, 0.5), 2.0, 0.25, axis="y", seg=24)
+    b.box(n("Camo_Green", T), (0, TY + 0.95, 0.5), (3.9, 1.5, 4.7), bevel=0.18, seg=2)          # Rumpf
+    b.box(n("Camo_Green", T), (0, TY + 1.78, 0.2), (3.6, 0.2, 4.2), bevel=0.08)                 # Dach
+    for sx in (-1, 1):                                                                           # Keilfront (Pfeilform)
+        b.box(n("Camo_Green", T), (sx * 1.45, TY + 0.95, -2.1), (2.2, 1.5, 0.45), bevel=0.1, rot=rot(sx * -36, "Y"))
+        b.box(n("Camo_Green", T), (sx * 1.1, TY + 1.7, -1.85), (1.5, 0.3, 1.2), bevel=0.06, rot=rot(sx * -20, "Y") @ rot(8, "X"))
+    b.box(n("Trim_Dark", T), (0, TY + 0.95, -2.55), (1.7, 1.4, 0.4), bevel=0.1)
+    b.box(n("Camo_Green", T), (0, TY + 1.1, -2.9), (2.0, 1.25, 0.5), bevel=0.12)                # Blende
+    b.box(n("Camo_Green", T), (0, TY + 1.05, 3.4), (3.7, 1.6, 2.0), bevel=0.14)                 # Turmheck/Bunker
+    b.box(n("Trim_Dark", T), (0, TY + 1.0, 4.45), (3.6, 1.3, 0.12))
+    # Ersatzboxen/Frachtkorb am Heck des Turms
+    bz = 5.15
+    b.box(n("Metal_Old", T), (0, TY + 0.25, bz), (3.5, 0.1, 1.2))
     for sx in (-1, 1):
-        b.box("Light_Head", (sx * 2.0, 3.4, F + 0.45), (0.5, 0.4, 0.3), bevel=0.05)
-        b.box("Metal_Old", (sx * 2.0, 3.2, F + 0.5), (0.7, 0.2, 0.5))
+        b.box(n("Metal_Old", T), (sx * 1.7, TY + 1.0, bz), (0.08, 1.5, 1.2))
+        b.box(n("Metal_Old", T), (sx * 1.7, TY + 1.75, bz), (0.08, 0.08, 1.2))
+    b.box(n("Metal_Old", T), (0, TY + 1.75, bz + 0.6), (3.5, 0.08, 0.08))
+    for k in range(5):
+        b.box(n("Metal_Old", T), (0, TY + 0.4 + k * 0.32, bz + 0.6), (3.5, 0.05, 0.05))
+    b.cyl(n("Fabric_Blanket", T), (0.0, TY + 0.8, bz - 0.1), 0.5, 2.7, axis="x", seg=12)          # Tarnnetz-Rolle
+    for k in range(3):
+        b.cyl(n("Rope", T), (-1.0 + k * 1.0, TY + 0.8, bz - 0.1), 0.52, 0.06, axis="x", seg=12)
+    b.sphere(n("Camo_Green", T), (-1.0, TY + 1.55, bz - 0.2), 0.5, scale=(1.1, 0.8, 1.3), seg=10, rings=6)   # Seesack
+    b.sphere(n("Fabric_Blanket", T), (0.4, TY + 1.5, bz - 0.1), 0.45, scale=(1.2, 0.75, 1.2), seg=10, rings=6)
+    for sx in (-1, 1):                                                                           # Kanister
+        b.box(n("Camo_Green", T), (sx * 1.35, TY + 1.25, bz + 0.1), (0.55, 0.75, 0.3), bevel=0.05)
+        b.box(n("Trim_Dark", T), (sx * 1.35, TY + 1.7, bz + 0.1), (0.3, 0.08, 0.15))
+        b.box(n("Metal_Old", T), (sx * 1.35, TY + 1.25, bz + 0.27), (0.2, 0.45, 0.02))
+    b.box(n("Wood_Dark", T), (-0.5, TY + 0.55, bz + 0.2), (0.9, 0.5, 0.6), bevel=0.04)          # Kiste
+    b.tube(n("Rope", T), [(-1.3, TY + 1.9, bz + 0.5), (0.0, TY + 2.0, bz + 0.5), (1.3, TY + 1.9, bz + 0.5)], 0.04, seg=4)
+    # Nebelwurfbecher (2 x 4 Rohre je Seite)
+    for sx in (-1, 1):
+        for k in range(4):
+            b.cyl(n("Trim_Dark", T), (sx * 2.05, TY + 1.15, -1.6 + k * 0.28), 0.1, 0.55, axis="y", seg=8,
+                  rot=rot(sx * -28, "Z"))
+            b.cyl(n("Steel_Grey", T), (sx * 2.22, TY + 1.42, -1.6 + k * 0.28), 0.085, 0.04, axis="y", seg=8, rot=rot(sx * -28, "Z"))
+        b.box(n("Trim_Dark", T), (sx * 2.0, TY + 0.95, -1.2), (0.12, 0.4, 1.3))
+    # Kommandantenkuppel mit Periskopen und MG-Ring, Kopf mit Hut
+    cx, cz = 0.95, 0.95
+    b.cyl(n("Camo_Green", T), (cx, TY + 2.05, cz), 0.62, 0.4, axis="y", seg=14)
+    for k in range(8):
+        a = k / 8 * math.tau
+        b.box(n("Glass", T), (cx + math.cos(a) * 0.62, TY + 2.28, cz + math.sin(a) * 0.62), (0.16, 0.14, 0.16), rot=rot(-math.degrees(a), "Y"))
+    b.torus(n("Trim_Dark", T), (cx, TY + 2.4, cz), 0.62, 0.05, axis="y", seg=14, ring=5)
+    b.cyl(n("Metal_Old", T), (cx - 0.35, TY + 2.55, cz - 0.4), 0.05, 1.0, axis="z", seg=6)
+    b.sphere(n("Trim_Dark", T), (cx, TY + 2.65, cz), 0.34)
+    b.sphere(n("Trim_White", T), (cx, TY + 2.62, cz - 0.15), 0.25, scale=(1, 1.1, 0.7))
+    b.cyl(n("Trim_Dark", T), (cx, TY + 2.95, cz), 0.45, 0.07, axis="y", seg=10)
+    b.cyl(n("Trim_Dark", T), (cx, TY + 3.07, cz), 0.27, 0.22, axis="y", seg=10)
+    # Ladeluke links mit MG, Richtschuetzen-Optik, Laser
+    b.cyl(n("Camo_Green", T), (-1.0, TY + 1.9, 1.5), 0.5, 0.2, axis="y", seg=12)
+    b.box(n("Camo_Green", T), (-1.45, TY + 2.25, 1.5), (0.9, 0.07, 0.9), rot=rot(55, "Z"))
+    b.cyl(n("Metal_Old", T), (-0.9, TY + 2.2, 1.0), 0.05, 1.2, axis="z", seg=6)
+    b.box(n("Trim_Dark", T), (-0.9, TY + 1.95, -0.55), (0.7, 0.45, 0.7), bevel=0.06)
+    b.box(n("Glass", T), (-0.9, TY + 1.97, -0.92), (0.45, 0.28, 0.05))
+    b.box(n("Trim_Dark", T), (0.0, TY + 1.95, -1.9), (0.6, 0.3, 0.3), bevel=0.04)               # Laser vorn
+    b.box(n("Glass", T), (0.0, TY + 1.97, -2.06), (0.4, 0.18, 0.04))
+    # Antennen, Turmschild, Rost
+    for sx in (-1, 1):
+        b.cyl(n("Trim_Dark", T), (sx * 1.6, TY + 1.9, 3.0), 0.16, 0.25, axis="y", seg=8)
+        b.tube(n("Metal_Old", T), [(sx * 1.6, TY + 2.0, 3.0), (sx * 1.65, TY + 4.6, 3.1)], 0.035, seg=4)
+    b.box(n("Plate", T), (-1.96, TY + 0.9, 0.9), (0.04, 0.45, 0.7))
+    b.box(n("Rust", T), (0.0, TY + 1.9, 2.4), (1.4, 0.02, 0.8))
+    # ---- Kanone ---------------------------------------------------------------------------
+    GY = TY + 1.0
+    b.cyl(n("Trim_Dark", B), (0, GY, -5.7), 0.25, 7.0, axis="z", seg=14)                        # Rohr
+    b.cyl(n("Camo_Green", B), (0, GY, -3.9), 0.38, 2.4, axis="z", seg=14)                       # Waermeschutz
+    for z in (-3.1, -3.6, -4.1, -4.6):
+        b.cyl(n("Trim_Dark", B), (0, GY, z), 0.4, 0.06, axis="z", seg=14)
+    b.cyl(n("Camo_Green", B), (0, GY, -6.6), 0.42, 1.1, axis="z", seg=14)                       # Absaugung
+    b.cyl(n("Trim_Dark", B), (0, GY, -9.0), 0.31, 0.5, axis="z", seg=14)                        # Muendungsstueck
+    b.cyl(n("Light_Tail", B), (0, GY, -9.28), 0.13, 0.04, axis="z", seg=10)
+    b.cyl(n("Trim_Dark", B), (0, GY, -2.9), 0.5, 0.5, axis="z", seg=14)                         # Rohrwiege in Blende
+    b.box(n("Trim_Dark", B), (0, GY + 0.0, -2.7), (1.4, 0.9, 0.4), bevel=0.08)
+    # ---- Tarnflecken: flache Ellipsoide in Braun und Schwarz ---------------------------------------
+    import bmesh as _bm
+
+    def blob(mat, part, plane, u, v, ru, rv, ang):
+        """Flacher, eckiger Tarnfleck direkt auf der Flaeche (nur 2 cm dick, liegt buendig auf dem Gruen)."""
+        k = rng.randint(8, 10)
+        pts = []
+        ca, sa = math.cos(ang), math.sin(ang)
+        for q in range(k):
+            a = q / k * math.tau + rng.uniform(-0.12, 0.12)
+            r = rng.uniform(0.85, 1.0)
+            lu, lv = math.cos(a) * ru * r, math.sin(a) * rv * r
+            pts.append((u + lu * ca - lv * sa, v + lu * sa + lv * ca))
+        bm = _bm.new()
+        top, bot = [], []
+        for (pu, pv) in pts:
+            if plane[0] == "x":
+                top.append(bm.verts.new((plane[1] + plane[2] * 0.02, pv, pu)))
+                bot.append(bm.verts.new((plane[1] - plane[2] * 0.004, pv, pu)))
+            else:
+                top.append(bm.verts.new((pu, plane[1] + 0.02, pv)))
+                bot.append(bm.verts.new((pu, plane[1] - 0.004, pv)))
+        bm.faces.new(top)
+        bm.faces.new(bot[::-1])
+        for q in range(k):
+            bm.faces.new((top[q], bot[q], bot[(q + 1) % k], top[(q + 1) % k]))
+        _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+        b.merge(n(mat, part), bm)
+
+    def region(part, plane, u0, u1, v0, v1, brown, black, rumax=1.3, rvmax=0.5):
+        """Verteilt Flecken ohne Ueberlappung und ohne ueber den Rand der Flaeche zu ragen."""
+        placed = []
+        for idx in range(brown + black):
+            m = "Camo_Brown" if idx < brown else "Camo_Black"
+            for _ in range(40):
+                f = 0.7 if m == "Camo_Black" else 1.0
+                ru, rv = rng.uniform(0.5, rumax) * f, rng.uniform(0.18, rvmax) * f
+                ang = rng.uniform(-0.2, 0.2)
+                eu, ev = ru + rv * 0.25, rv + ru * 0.25
+                if u1 - u0 < 2 * eu or v1 - v0 < 2 * ev:
+                    continue
+                u = rng.uniform(u0 + eu, u1 - eu)
+                v = rng.uniform(v0 + ev, v1 - ev)
+                if any(abs(u - pu) < eu + peu and abs(v - pv) < ev + pev for pu, pv, peu, pev in placed):
+                    continue
+                placed.append((u, v, eu, ev))
+                blob(m, part, plane, u, v, ru, rv, ang)
+                break
+    for sx in (-1, 1):
+        for k in range(5):
+            zc = -4.3 + k * 2.55
+            region(H, ("x", sx * 3.49, sx), zc - 1.1, zc + 1.1, 1.7, 2.55, 3, 2, 1.0, 0.42)
+        region(T, ("x", sx * 1.95, sx), -1.6, 2.7, TY + 0.25, TY + 1.65, 6, 4, 1.2, 0.55)
+        region(T, ("x", sx * 1.85, sx), 2.6, 4.3, TY + 0.3, TY + 1.7, 3, 2, 0.8, 0.5)
+        region(H, ("y", 2.66), 0.8 * sx if sx > 0 else -2.85, 2.85 if sx > 0 else -0.8, -5.0, 4.3, 7, 4, 1.2, 1.0)
+    # Rostspuren und Staub
     for i in range(10):
-        b.box("Rust", (rng.uniform(-2, 2), 3.2 + rng.uniform(0, 0.1), rng.uniform(-6, 5)),
-              (rng.uniform(0.3, 0.8), 0.04, rng.uniform(0.3, 0.8)))
-    b.box("Rust", (0, 4.4, -0.4), (2.0, 0.04, 1.2))
-    b.box("Rust", (-2.65, 0.9, 0), (0.04, 0.5, 6.0))
+        b.box(n("Rust", H), (rng.uniform(-2.5, 2.5), 2.69, rng.uniform(-5, 6)), (rng.uniform(0.3, 0.9), 0.02, rng.uniform(0.3, 1.0)))
 
 
 def _gunman(b, x, y, z, aim_x=0.0):
@@ -1906,7 +2066,7 @@ def main():
             shown += objs
         width = x - 3.0
         cx = width / 2
-        dist = max(width * 1.05, top * 2.4)
+        dist = max(width * 1.05, top * 2.4) * (1.25 if names == ["Pursuer"] else 1.0)
         rbxlib.render_preview(os.path.join(out, "previews", fname), shown,
                               cam_loc=(cx - dist * 0.25, -dist * 0.95, top * 0.5 + dist * 0.2),
                               look_at=(cx, 0, top * 0.35), lens=32, size=(1400, 700),
