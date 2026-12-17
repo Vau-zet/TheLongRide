@@ -888,27 +888,59 @@ def pursuer(b):
             return "Camo_Brown"
         return "Camo_Green"
 
-    def tiles(part, mp, u0, u1, v0, v1, sd, cell=0.11, skip=None):
-        """mp(u, v) -> Roblox-Punkt auf der Flaeche (inkl. Abstand nach aussen)."""
-        nu, nv = int((u1 - u0) / cell), int((v1 - v0) / cell)
+    def tiles(part, mp, u0, u1, v0, v1, sd, cell=0.1, skip=None):
+        """Flecktarn als Flaeche in einer Ebene. Rundere Raender: Marching Squares auf einem Punktraster,
+        Uebergaenge werden an den Kantenmitten diagonal abgeschnitten (45-Grad-Fasen statt Treppen).
+        Gleiche Farben werden zeilenweise zu langen Rechtecken zusammengefasst."""
+        nu, nv = max(1, round((u1 - u0) / cell)), max(1, round((v1 - v0) / cell))
+        du, dv = (u1 - u0) / nu, (v1 - v0) / nv
+        col = [[None] * (nv + 1) for _ in range(nu + 1)]
+        for i in range(nu + 1):
+            for j in range(nv + 1):
+                u, v = u0 + i * du, v0 + j * dv
+                col[i][j] = "Camo_Green" if (skip and skip(u, v)) else camo_at(u, v, sd)
+
+        def emit(c, pts):
+            bm = _bm.new()
+            vs = [bm.verts.new(mp(p[0], p[1])) for p in pts]
+            bm.faces.new(vs)
+            _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+            b.merge(n(c, part), bm)
+
         for j in range(nv):
-            v = v0 + (j + 0.5) * cell
             run, start = None, 0
             for i in range(nu + 1):
-                u = u0 + (i + 0.5) * cell
-                col = None
-                if i < nu and not (skip and skip(u, v)):
-                    col = camo_at(u, v, sd)
-                if col != run:
-                    if run:
-                        ua, ub = u0 + start * cell, u0 + i * cell
-                        bm = _bm.new()
-                        vs = [bm.verts.new(mp(ua, v - cell / 2)), bm.verts.new(mp(ub, v - cell / 2)),
-                              bm.verts.new(mp(ub, v + cell / 2)), bm.verts.new(mp(ua, v + cell / 2))]
-                        bm.faces.new(vs)
-                        _bm.ops.recalc_face_normals(bm, faces=bm.faces)
-                        b.merge(n(run, part), bm)
-                    run, start = col, i
+                cc = None
+                if i < nu:
+                    q = (col[i][j], col[i + 1][j], col[i + 1][j + 1], col[i][j + 1])
+                    cc = q[0] if q[0] == q[1] == q[2] == q[3] else "mixed"
+                if cc != run:
+                    if run and run != "mixed":
+                        emit(run, [(u0 + start * du, v0 + j * dv), (u0 + i * du, v0 + j * dv),
+                                   (u0 + i * du, v0 + (j + 1) * dv), (u0 + start * du, v0 + (j + 1) * dv)])
+                    run, start = cc, i
+                if cc == "mixed":
+                    P = [(u0 + i * du, v0 + j * dv), (u0 + (i + 1) * du, v0 + j * dv),
+                         (u0 + (i + 1) * du, v0 + (j + 1) * dv), (u0 + i * du, v0 + (j + 1) * dv)]
+                    M = [((P[k][0] + P[(k + 1) % 4][0]) / 2, (P[k][1] + P[(k + 1) % 4][1]) / 2) for k in range(4)]
+                    cs = [col[i][j], col[i + 1][j], col[i + 1][j + 1], col[i][j + 1]]
+                    st = next(k for k in range(4) if cs[k] != cs[(k - 1) % 4])
+                    runs, k, seen = [], st, 0
+                    while seen < 4:
+                        ln = 1
+                        while ln < 4 - seen and cs[(k + ln) % 4] == cs[k]:
+                            ln += 1
+                        runs.append((k, ln))
+                        k, seen = (k + ln) % 4, seen + ln
+                    for (a, ln) in runs:
+                        e = (a + ln - 1) % 4
+                        poly = [M[(a - 1) % 4]] + [P[(a + t) % 4] for t in range(ln)] + [M[e]]
+                        emit(cs[a], poly)
+                    if len(runs) >= 3:                                    # Luecke in der Mitte
+                        best = max(runs, key=lambda r: r[1])
+                        emit(cs[best[0]], [M[(a - 1) % 4] for (a, ln) in runs])
+                    run = None if False else run
+        # (letzte Zeile: offener Lauf wird oben beim naechsten Wechsel geschlossen, am Zeilenende ist i == nu)
     OFF = 0.0
     # Seitenschuerzen, Segmente fortlaufend gemustert
     segs = [(-6.8, -5.4)] + [(-4.3 + k * 2.55 - 1.17, -4.3 + k * 2.55 + 1.17) for k in range(5)]
