@@ -678,6 +678,39 @@ function Characters.attachDouble(model: Model, tell: (Tell | { Tell })?, rng: Ra
 	nextCamId += 1
 	local id = "C" .. nextCamId
 	local formTemplate = if aiForm then aiTemplate(aiForm) else nil
+	-- KI-Figur mit Merkmal "Stranger": die Kamera zeigt eine andere KI-Figur (ein ganz
+	-- anderer Mensch). Umfaerben geht bei KI-Figuren nicht (ergibt graue Flecken).
+	local avatar = model:GetAttribute("Avatar")
+	if not formTemplate and typeof(avatar) == "string" then
+		local list: { Tell } = if typeof(tell) == "table" then table.clone(tell :: { Tell }) elseif tell then { tell :: Tell } else {}
+		local idx = table.find(list, "Stranger" :: Tell)
+		if idx then
+			table.remove(list, idx)
+			local folder = ServerStorage:FindFirstChild("PassengerAvatars")
+			if folder then
+				local others = {}
+				for _, m in folder:GetChildren() do
+					if m:IsA("Model") and m.Name ~= avatar and not string.find(m.Name, "_Anomalie", 1, true) then
+						table.insert(others, m)
+					end
+				end
+				if #others > 0 then
+					formTemplate = others[rng:NextInteger(1, #others)]
+				end
+			end
+			tell = list
+		end
+		-- Merkmale, die Farben/Texturen tauschen, sehen auf KI-Figuren falsch aus
+		if typeof(tell) == "table" then
+			local keep: { Tell } = {}
+			for _, t in tell :: { Tell } do
+				if t ~= "Stranger" then
+					table.insert(keep, t)
+				end
+			end
+			tell = keep
+		end
+	end
 	local double: Model
 	if formTemplate then
 		local h = model:GetAttribute("AiHeight")
