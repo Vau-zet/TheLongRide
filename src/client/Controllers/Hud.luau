@@ -25,6 +25,7 @@ local speedLabel: TextLabel
 local distLabel: TextLabel
 local aliveLabel: TextLabel
 local regionLabel: TextLabel
+local conscienceLabel: TextLabel
 local root: Frame
 local drivePanel: Frame
 local gearLabel: TextLabel
@@ -58,6 +59,11 @@ local function refresh()
 		distLabel.Text ..= string.format("   VERFOLGER %d m", math.floor(gap * 0.28))
 	end
 	aliveLabel.Text ..= string.format("   Reifen: %d platt, %d Ersatz", num("FlatTires"), num("SpareTires"))
+	-- Gewissen: volle und leere Punkte, rot wenn knapp
+	local c = math.floor(num("Conscience") + 0.5)
+	local maxC = Config.Conscience.Max
+	conscienceLabel.Text = "Gewissen: " .. string.rep("●", c) .. string.rep("○", math.max(maxC - c, 0))
+	conscienceLabel.TextColor3 = if c <= 1 then Color3.fromRGB(220, 60, 50) elseif c <= 2 then Color3.fromRGB(230, 150, 60) else Color3.fromRGB(225, 220, 205)
 	root.Visible = state:GetAttribute("RoundState") == "Playing"
 end
 
@@ -65,7 +71,7 @@ function Hud.init()
 	state = ReplicatedStorage:WaitForChild("GameState") :: Folder
 	local gui = Ui.gui :: ScreenGui
 
-	root = Ui.panel(gui, UDim2.new(0, 260, 0, 204), UDim2.new(0, 12, 0, 12))
+	root = Ui.panel(gui, UDim2.new(0, 260, 0, 232), UDim2.new(0, 12, 0, 12))
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -100,6 +106,8 @@ function Hud.init()
 	regionLabel.LayoutOrder = 7
 	supplyLabel = Ui.label(root, "", rowSize, UDim2.new())
 	supplyLabel.LayoutOrder = 9
+	conscienceLabel = Ui.label(root, "", rowSize, UDim2.new())
+	conscienceLabel.LayoutOrder = 1
 
 	Players.LocalPlayer.AttributeChanged:Connect(refresh)
 	local useSupply = Remotes.get("UseSupply")
