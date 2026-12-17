@@ -568,27 +568,68 @@ def canister(b):
 
 
 def pursuer(b):
-    """Schwarzer Verfolgerwagen, Front -z, Unterkante y = 0 (Spiel: Pursuers.luau)."""
+    """Schwarzer Verfolgerwagen (70er-Limousine), Front -z, Unterkante y = 0 (Spiel: Pursuers.luau)."""
     W, L = CAR_W, CAR_L
-    b.box("Trim_Dark", (0, 1.95, 0), (W, 1.5, L), bevel=0.45, seg=3)
-    b.box("Trim_Dark", (0, 3.35, 1.2), (W - 0.6, 1.5, 7.2), bevel=0.5, seg=3)
-    b.box("Glass", (0, 3.4, -2.55), (W - 1.0, 1.2, 0.15), rot=Matrix.Rotation(math.radians(-28), 4, "X"))
-    b.box("Glass", (0, 3.4, 4.85), (W - 1.0, 1.1, 0.15), rot=Matrix.Rotation(math.radians(25), 4, "X"))
+    F = -L / 2
+    # Karosserie: Unterboden, Flanken, Motorhaube (abfallend), Kofferraum
+    b.box("Trim_Dark", (0, 0.9, 0), (W - 0.6, 0.5, L - 1.0), bevel=0.2)
+    b.box("Trim_Dark", (0, 1.95, 0.4), (W, 1.5, L - 1.2), bevel=0.45, seg=3)
+    b.box("Trim_Dark", (0, 2.65, -4.4), (W - 0.5, 0.35, 5.4), bevel=0.15, rot=Matrix.Rotation(math.radians(3), 4, "X"))
+    b.box("Trim_Dark", (0, 2.55, 5.4), (W - 0.5, 0.3, 3.4), bevel=0.15)
+    # Haubenwulst und Lufthutze
+    b.box("Trim_Dark", (0, 2.95, -4.3), (1.8, 0.25, 3.2), bevel=0.1)
+    b.box("Metal_Old", (0, 3.1, -4.9), (1.2, 0.1, 1.4))
+    # Dachkabine
+    b.box("Trim_Dark", (0, 3.55, 1.3), (W - 0.8, 1.2, 7.0), bevel=0.5, seg=3)
+    b.box("Trim_Dark", (0, 4.25, 1.3), (W - 1.0, 0.2, 6.4), bevel=0.15)
+    b.box("Glass", (0, 3.5, -2.4), (W - 1.2, 1.1, 0.15), rot=Matrix.Rotation(math.radians(-30), 4, "X"))
+    b.box("Glass", (0, 3.5, 5.0), (W - 1.2, 1.0, 0.15), rot=Matrix.Rotation(math.radians(27), 4, "X"))
     for sx in (-1, 1):
-        b.box("Glass", (sx * (W / 2 - 0.28), 3.45, 1.2), (0.08, 1.0, 6.2))
-        b.box("Light_Head", (sx * 2.2, 2.25, -L / 2 - 0.02), (1.5, 0.45, 0.1), bevel=0.05)
-        b.box("Light_Tail", (sx * 2.35, 2.3, L / 2 + 0.02), (1.3, 0.4, 0.1), bevel=0.05)
+        x = sx * (W / 2 - 0.4)
+        for z0, ln in ((-0.9, 3.0), (3.0, 2.8)):
+            b.box("Glass", (x, 3.6, z0 + 0.6), (0.08, 0.95, ln))
+        for z in (-2.4, 1.1, 3.0, 5.0):
+            b.box("Chrome", (x + sx * 0.02, 3.55, z), (0.14, 1.1, 0.16))
+        b.box("Chrome", (x + sx * 0.02, 4.08, 1.3), (0.14, 0.08, 7.0))
+        # Tuerfugen und Griffe
+        for z in (-0.8, 2.9):
+            b.box("Rust", (sx * (W / 2 + 0.01), 2.3, z), (0.04, 1.4, 0.06))
+        b.box("Chrome", (sx * (W / 2 + 0.05), 2.55, 0.4), (0.08, 0.1, 0.5))
+        b.box("Chrome", (sx * (W / 2 + 0.05), 2.55, 3.5), (0.08, 0.1, 0.5))
+        # Spiegel
+        b.box("Trim_Dark", (sx * (W / 2 + 0.35), 3.3, -1.5), (0.5, 0.35, 0.18), bevel=0.05)
+        # Scheinwerfer: runde Einsaetze mit Chromring
+        for dz in (0, 0):
+            b.cyl("Chrome", (sx * 2.2, 2.3, F - 0.02), 0.62, 0.14, axis="z", seg=14)
+            b.cyl("Light_Head", (sx * 2.2, 2.3, F - 0.1), 0.5, 0.1, axis="z", seg=14)
+        b.box("Light_Tail", (sx * 2.3, 2.5, L / 2 - 0.35), (1.6, 0.5, 0.1), bevel=0.05)
+        b.box("Light_Tail", (sx * 2.3, 2.5, L / 2 - 0.33), (0.5, 0.3, 0.12))
+        # Radlaeufe und Reifen
         for z in (-4.8, 4.8):
+            b.box("Trim_Dark", (sx * (W / 2 - 0.2), 1.75, z), (0.5, 0.18, 3.5), bevel=0.06)
             car_wheel(b, sx * (W / 2 - 0.35), z, False)
-    b.box("Chrome", (0, 1.2, -L / 2 - 0.15), (W + 0.1, 0.5, 0.35), bevel=0.1)
+        # Auspuff
+        b.cyl("Metal_Old", (sx * 1.2, 0.8, L / 2 + 0.2), 0.2, 0.7, axis="z", seg=8)
+    # Kuehlergrill mit Staeben
+    b.box("Trim_Dark", (0, 2.25, F + 0.02), (3.0, 0.85, 0.1))
+    for i in range(-5, 6):
+        b.box("Chrome", (i * 0.26, 2.25, F - 0.04), (0.06, 0.8, 0.06))
+    b.box("Chrome", (0, 2.7, F - 0.04), (3.1, 0.08, 0.08))
+    b.box("Chrome", (0, 1.85, F - 0.04), (3.1, 0.08, 0.08))
+    # Stossstangen
+    b.box("Chrome", (0, 1.2, F - 0.15), (W + 0.1, 0.5, 0.35), bevel=0.1)
     b.box("Chrome", (0, 1.2, L / 2 + 0.15), (W + 0.1, 0.5, 0.35), bevel=0.1)
-    b.box("Trim_Dark", (0, 2.4, -L / 2 + 0.05), (3.2, 0.7, 0.1))
-    # Rammbuegel und Gewehr im Beifahrerfenster
+    b.box("Plate", (0, 1.25, L / 2 + 0.36), (1.6, 0.5, 0.05))
+    # Rammbuegel
     for sx in (-1, 1):
-        b.cyl("Metal_Old", (sx * 1.6, 1.8, -L / 2 - 0.7), 0.12, 1.6, axis="y", seg=8)
-    b.cyl("Metal_Old", (0, 2.5, -L / 2 - 0.7), 0.12, 3.4, axis="x", seg=8)
-    # Schuetze in der Dachluke und zwei, die sich aus den Fenstern lehnen
-    b.box("Metal_Old", (0, 4.15, 0.4), (2.4, 0.2, 2.4), bevel=0.05)
+        b.cyl("Metal_Old", (sx * 1.6, 1.8, F - 0.7), 0.12, 1.6, axis="y", seg=8)
+    b.cyl("Metal_Old", (0, 2.5, F - 0.7), 0.12, 3.4, axis="x", seg=8)
+    b.box("Metal_Old", (0, 1.3, F - 0.75), (3.4, 0.14, 0.14))
+    # Antenne, Dachlukenrahmen, Schmutz
+    b.tube("Metal_Old", [(W / 2 - 0.6, 4.3, 4.2), (W / 2 - 0.5, 6.3, 4.4)], 0.04, seg=4)
+    b.box("Metal_Old", (0, 4.2, 0.4), (2.5, 0.2, 2.5), bevel=0.05)
+    b.box("Rust", (0, 1.05, 0), (W - 0.7, 0.2, L - 1.2))
+    b.box("Rust", (2.0, 2.78, -4.0), (1.4, 0.04, 1.2))
     _gunman(b, 0, 4.1, 0.4)
     for sx in (-1, 1):
         _gunman(b, sx * (W / 2 + 0.55), 2.6, 2.2 if sx > 0 else 0.2)
@@ -596,14 +637,21 @@ def pursuer(b):
 
 def _gunman(b, x, y, z, aim_x=0.0):
     """Maskierte Figur ab Huefte (y), Gewehr zeigt nach vorne (-z)."""
-    b.box("Trim_Dark", (x, y + 0.9, z), (1.6, 1.8, 0.9), bevel=0.3)
-    b.sphere("Trim_Dark", (x, y + 2.35, z + 0.08), 0.62)
-    b.sphere("Trim_White", (x, y + 2.3, z - 0.16), 0.48)
-    for ex in (-0.18, 0.18):
-        b.sphere("Trim_Dark", (x + ex, y + 2.38, z - 0.6), 0.1)
-    for sx in (-1, 1):
-        b.box("Trim_Dark", (x + sx * 0.85, y + 1.25, z - 0.6), (0.4, 0.4, 1.5), bevel=0.15)
-    b.box("Metal_Old", (x + aim_x, y + 1.3, z - 1.9), (0.3, 0.4, 2.6), bevel=0.05)
+    b.box("Trim_Dark", (x, y + 0.9, z), (1.5, 1.7, 0.9), bevel=0.3)           # Torso
+    b.box("Trim_White", (x, y + 1.0, z - 0.45), (0.5, 0.9, 0.05))              # Hemd
+    b.cyl("Trim_Dark", (x, y + 1.85, z), 0.3, 0.3, axis="y", seg=8)             # Hals
+    b.sphere("Trim_Dark", (x, y + 2.35, z + 0.08), 0.6)                         # Kopf
+    b.sphere("Trim_White", (x, y + 2.3, z - 0.15), 0.46, scale=(1, 1.1, 0.7))   # Maske
+    for ex in (-0.17, 0.17):
+        b.sphere("Trim_Dark", (x + ex, y + 2.4, z - 0.5), 0.1)                  # Augenhoehlen
+    b.box("Trim_Dark", (x, y + 2.15, z - 0.5), (0.1, 0.25, 0.06))
+    b.cyl("Trim_Dark", (x, y + 2.85, z + 0.05), 0.72, 0.12, axis="y", seg=10)   # Hutkrempe
+    b.cyl("Trim_Dark", (x, y + 3.05, z + 0.05), 0.46, 0.4, axis="y", seg=10)    # Hutkrone
+    for sx in (-1, 1):                                                          # Arme zur Waffe
+        b.box("Trim_Dark", (x + sx * 0.85, y + 1.3, z - 0.5), (0.38, 0.38, 1.5), bevel=0.15)
+    b.box("Metal_Old", (x + aim_x, y + 1.3, z - 1.9), (0.3, 0.4, 2.6), bevel=0.05)  # Lauf
+    b.box("Wood_Dark", (x + aim_x, y + 1.15, z - 0.4), (0.28, 0.5, 1.0), bevel=0.06)  # Schaft
+    b.box("Trim_Dark", (x + aim_x, y + 1.55, z - 1.2), (0.2, 0.2, 0.5))              # Visier
 
 
 def _window(b, x, y, z, side, broken=False, boarded=False, shutters=True, rng=None):
@@ -794,19 +842,32 @@ def church(b):
 
 
 def boat(b):
-    """Altes Ruderboot 3,6 x 10, Unterkante y = 0, Bug -z."""
+    """Altes Ruderboot 3,6 x 10, Unterkante y = 0, Bug -z. Planken, Spanten, Dollen, Ruder, Wasserlache."""
     prof = [(-5.0, 0.2), (-4.2, 1.0), (-2.0, 1.6), (2.0, 1.7), (4.6, 1.5), (5.0, 1.3)]
     for side in (-1, 1):
         pts = [(side * w, 0.9, z) for z, w in prof]
         b.tube("Wood", pts, 0.18)
     b.box("Wood_Dark", (0, 0.35, 0.3), (2.6, 0.3, 8.4), bevel=0.15)
+    b.box("Wood_Dark", (0, 0.2, 0.3), (0.3, 0.3, 9.4), bevel=0.05)              # Kiel
+    for z in (-3.0, -0.6, 1.8, 3.8):                                            # Spanten
+        for side in (-1, 1):
+            b.box("Wood_Dark", (side * 1.15, 0.7, z), (0.14, 0.7, 0.18), rot=Matrix.Rotation(side * math.radians(-35), 4, "Z"))
     for z in (-1.6, 1.2, 3.6):
-        b.box("Wood", (0, 1.0, z), (3.2, 0.15, 0.9))
+        b.box("Wood", (0, 1.0, z), (3.2, 0.15, 0.9))                            # Duchten
     for side in (-1, 1):
         b.box("Wood", (side * 1.45, 0.75, 0.3), (0.2, 0.9, 8.0), rot=Matrix.Rotation(side * math.radians(-18), 4, "Z"))
+    # Dollen und Ruder, Ruderblatt mit Schaftband
+    for z in (0.2, 1.6):
+        b.cyl("Metal_Old", (1.6, 1.45, z), 0.07, 0.35, axis="y", seg=6)
     b.cyl("Wood_Cut", (1.0, 1.3, 0.5), 0.08, 6.0, axis="z", seg=6)
     b.box("Wood_Cut", (1.0, 1.3, 3.6), (0.1, 0.5, 1.4))
+    b.box("Rust", (1.0, 1.3, 1.0), (0.2, 0.2, 0.15))
+    # Bug-Ring mit Tau, Heckspiegel, Wasserlache und Moos
+    b.torus("Metal_Old", (0, 0.9, -5.05), 0.22, 0.05, axis="z", seg=12, ring=6)
+    b.tube("Cable", [(0, 0.9, -5.2), (0.4, 0.5, -6.0), (1.0, 0.1, -6.8), (0.2, 0.05, -7.4)], 0.07, seg=5)
+    b.box("Wood", (0, 0.85, 4.85), (2.6, 0.7, 0.15), rot=Matrix.Rotation(math.radians(-8), 4, "X"))
     b.box("Moss", (0, 0.52, -1.0), (2.0, 0.04, 2.6))
+    b.box("Moss", (0.2, 0.53, 3.0), (1.4, 0.04, 1.6))
 
 
 def _lamp(b, x, z, top, rng, mat="Metal_Old"):
@@ -1526,7 +1587,7 @@ PROPS = [
 ]
 
 # Gebaeude zeigen nach -x; fuer die Vorschau zur Kamera drehen (Grad um die Hochachse)
-PREVIEW_TURN = {"GasShop": -90, "Workshop": -90, "Camp": -90, "HuntingStand": -90, "PhoneBooth": -90, "Trailer": 145}
+PREVIEW_TURN = {"GasShop": -90, "Workshop": -90, "Camp": -90, "HuntingStand": -90, "PhoneBooth": -90, "Trailer": 145, "Pursuer": 35, "Boat": 40}
 
 # Vorschaubilder: welche Modelle zusammen auf ein Bild kommen
 PREVIEWS = [
@@ -1539,7 +1600,8 @@ PREVIEWS = [
     ("props_farm.png", ["Barn", "Silo", "Tractor", "Bale"]),
     ("props_roadside.png", ["WaterTower", "Billboard", "Fence", "Mailbox"]),
     ("props_town.png", ["House_A", "House_B", "House_Ruin"]),
-    ("props_cars2.png", ["Pursuer", "Boat"]),
+    ("props_cars2.png", ["Pursuer"]),
+    ("props_boat.png", ["Boat"]),
 ]
 
 
