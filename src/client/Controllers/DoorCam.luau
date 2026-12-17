@@ -19,6 +19,8 @@ local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
 local Workspace = game:GetService("Workspace")
 
+local Region = require(script.Parent.Region)
+
 local DoorCam = {}
 
 local player = Players.LocalPlayer
@@ -77,17 +79,18 @@ local function label(parent: Instance, text: string, pos: UDim2, anchor: Vector2
 	return l
 end
 
--- 0 = Tag, 1 = tiefe Nacht (nach Lighting.ClockTime)
+-- 0 = Tag, 1 = tiefe Nacht (nach Lighting.ClockTime). Im Spiel wirkt es durch Dunst
+-- und Farbkorrektur schon ab dem spaeten Nachmittag dunkel, darum frueher dunkel.
 local function nightFactor(): number
 	local h = Lighting.ClockTime
-	if h >= 20 or h < 5 then
+	if h >= 18.5 or h < 5 then
 		return 1
 	elseif h < 7 then
 		return 1 - (h - 5) / 2
-	elseif h < 17 then
-		return 0
+	elseif h < 15 then
+		return 0.25
 	end
-	return (h - 17) / 3
+	return 0.25 + 0.75 * (h - 15) / 3.5
 end
 
 -- Teile, die nicht in die Kamera kopiert werden sollen (Wohnmobil, Figuren, Monitore)
@@ -504,6 +507,10 @@ local function render(s: Screen, lens: BasePart, now: number)
 	s.vf.Ambient = Color3.fromRGB(150, 150, 150):Lerp(Color3.fromRGB(78, 90, 100), night)
 	s.vf.LightColor = Color3.fromRGB(255, 248, 232):Lerp(Color3.fromRGB(170, 195, 185), night)
 
+	local region = Region.current()
+	if region then
+		s.ground.Color = region.groundColor:Lerp(Color3.new(0, 0, 0), 0.35 * night)
+	end
 	local hit = Workspace:Raycast(camCf.Position, Vector3.new(0, -40, 0), rayParams)
 	local groundY = if hit then hit.Position.Y else camCf.Position.Y - 12
 	s.ground.CFrame = CFrame.new(camCf.Position.X, groundY - 0.55, camCf.Position.Z)
