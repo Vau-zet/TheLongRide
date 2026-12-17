@@ -568,71 +568,80 @@ def canister(b):
 
 
 def pursuer(b):
-    """Schwarzer Verfolgerwagen (70er-Limousine), Front -z, Unterkante y = 0 (Spiel: Pursuers.luau)."""
-    W, L = CAR_W, CAR_L
+    """Verfolger-Panzer (schwarz), Front -z, Unterkante y = 0 (Spiel: Pursuers.luau).
+    Kanonenmuendung bei (0, 4.0, -9.0): dort sitzt im Spiel das Muendungsfeuer."""
+    rng = random.Random(7)
+    L = 14.4
     F = -L / 2
-    # Karosserie: Unterboden, Flanken, Motorhaube (abfallend), Kofferraum
-    b.box("Trim_Dark", (0, 0.9, 0), (W - 0.6, 0.5, L - 1.0), bevel=0.2)
-    b.box("Trim_Dark", (0, 1.95, 0.4), (W, 1.5, L - 1.2), bevel=0.45, seg=3)
-    b.box("Trim_Dark", (0, 2.65, -4.4), (W - 0.5, 0.35, 5.4), bevel=0.15, rot=Matrix.Rotation(math.radians(3), 4, "X"))
-    b.box("Trim_Dark", (0, 2.55, 5.4), (W - 0.5, 0.3, 3.4), bevel=0.15)
-    # Haubenwulst und Lufthutze
-    b.box("Trim_Dark", (0, 2.95, -4.3), (1.8, 0.25, 3.2), bevel=0.1)
-    b.box("Metal_Old", (0, 3.1, -4.9), (1.2, 0.1, 1.4))
-    # Dachkabine
-    b.box("Trim_Dark", (0, 3.55, 1.3), (W - 0.8, 1.2, 7.0), bevel=0.5, seg=3)
-    b.box("Trim_Dark", (0, 4.25, 1.3), (W - 1.0, 0.2, 6.4), bevel=0.15)
-    b.box("Glass", (0, 3.5, -2.4), (W - 1.2, 1.1, 0.15), rot=Matrix.Rotation(math.radians(-30), 4, "X"))
-    b.box("Glass", (0, 3.5, 5.0), (W - 1.2, 1.0, 0.15), rot=Matrix.Rotation(math.radians(27), 4, "X"))
+    # Ketten: Laufwerk mit Rollen, Leitrad, Antriebsrad, Stollen
     for sx in (-1, 1):
-        x = sx * (W / 2 - 0.4)
-        for z0, ln in ((-0.9, 3.0), (3.0, 2.8)):
-            b.box("Glass", (x, 3.6, z0 + 0.6), (0.08, 0.95, ln))
-        for z in (-2.4, 1.1, 3.0, 5.0):
-            b.box("Chrome", (x + sx * 0.02, 3.55, z), (0.14, 1.1, 0.16))
-        b.box("Chrome", (x + sx * 0.02, 4.08, 1.3), (0.14, 0.08, 7.0))
-        # Tuerfugen und Griffe
-        for z in (-0.8, 2.9):
-            b.box("Rust", (sx * (W / 2 + 0.01), 2.3, z), (0.04, 1.4, 0.06))
-        b.box("Chrome", (sx * (W / 2 + 0.05), 2.55, 0.4), (0.08, 0.1, 0.5))
-        b.box("Chrome", (sx * (W / 2 + 0.05), 2.55, 3.5), (0.08, 0.1, 0.5))
-        # Spiegel
-        b.box("Trim_Dark", (sx * (W / 2 + 0.35), 3.3, -1.5), (0.5, 0.35, 0.18), bevel=0.05)
-        # Scheinwerfer: runde Einsaetze mit Chromring
-        for dz in (0, 0):
-            b.cyl("Chrome", (sx * 2.2, 2.3, F - 0.02), 0.62, 0.14, axis="z", seg=14)
-            b.cyl("Light_Head", (sx * 2.2, 2.3, F - 0.1), 0.5, 0.1, axis="z", seg=14)
-        b.box("Light_Tail", (sx * 2.3, 2.5, L / 2 - 0.35), (1.6, 0.5, 0.1), bevel=0.05)
-        b.box("Light_Tail", (sx * 2.3, 2.5, L / 2 - 0.33), (0.5, 0.3, 0.12))
-        # Radlaeufe und Reifen
-        for z in (-4.8, 4.8):
-            b.box("Trim_Dark", (sx * (W / 2 - 0.2), 1.75, z), (0.5, 0.18, 3.5), bevel=0.06)
-            car_wheel(b, sx * (W / 2 - 0.35), z, False)
-        # Auspuff
-        b.cyl("Metal_Old", (sx * 1.2, 0.8, L / 2 + 0.2), 0.2, 0.7, axis="z", seg=8)
-    # Kuehlergrill mit Staeben
-    b.box("Trim_Dark", (0, 2.25, F + 0.02), (3.0, 0.85, 0.1))
-    for i in range(-5, 6):
-        b.box("Chrome", (i * 0.26, 2.25, F - 0.04), (0.06, 0.8, 0.06))
-    b.box("Chrome", (0, 2.7, F - 0.04), (3.1, 0.08, 0.08))
-    b.box("Chrome", (0, 1.85, F - 0.04), (3.1, 0.08, 0.08))
-    # Stossstangen
-    b.box("Chrome", (0, 1.2, F - 0.15), (W + 0.1, 0.5, 0.35), bevel=0.1)
-    b.box("Chrome", (0, 1.2, L / 2 + 0.15), (W + 0.1, 0.5, 0.35), bevel=0.1)
-    b.box("Plate", (0, 1.25, L / 2 + 0.36), (1.6, 0.5, 0.05))
-    # Rammbuegel
+        x = sx * 2.6
+        b.box("Rubber", (x, 1.0, 0), (1.7, 1.9, L - 1.0), bevel=0.45, seg=3)
+        b.box("Trim_Dark", (x, 2.2, 0), (2.0, 0.22, L - 0.6), bevel=0.08)            # Kettenschuerze
+        b.box("Trim_Dark", (x, 2.0, F + 0.5), (2.0, 0.3, 1.8), bevel=0.1, rot=Matrix.Rotation(math.radians(-25), 4, "X"))
+        for i in range(7):
+            z = -5.4 + i * 1.8
+            b.cyl("Steel_Grey", (x + sx * 0.78, 0.85, z), 0.75, 0.25, axis="x", seg=14)
+            b.cyl("Trim_Dark", (x + sx * 0.9, 0.85, z), 0.3, 0.1, axis="x", seg=8)
+        b.cyl("Steel_Grey", (x + sx * 0.8, 1.35, F + 0.4), 0.85, 0.3, axis="x", seg=14)   # Antriebsrad
+        b.cyl("Steel_Grey", (x + sx * 0.8, 1.35, -F - 0.4), 0.85, 0.3, axis="x", seg=14)  # Leitrad
+        for i in range(24):
+            z = F + 0.4 + i * (L - 0.8) / 23
+            b.box("Trim_Dark", (x + sx * 0.84, 1.0, z), (0.1, 2.0, 0.45), bevel=0.03, seg=1)
+        b.box("Trim_Dark", (x, 0.1, 0), (1.7, 0.2, L - 0.6), bevel=0.05)
+    # Wanne
+    b.box("Trim_Dark", (0, 1.7, 0.2), (3.6, 1.1, L - 1.6), bevel=0.2)
+    b.box("Trim_Dark", (0, 2.7, 1.2), (4.6, 0.9, L - 3.4), bevel=0.25, seg=3)
+    b.box("Trim_Dark", (0, 2.4, -5.7), (4.2, 0.7, 2.8), bevel=0.15, rot=Matrix.Rotation(math.radians(-32), 4, "X"))  # Bugpanzer
+    b.box("Metal_Old", (0, 2.5, -6.9), (0.9, 0.6, 0.2))                                        # Fahrerluke
+    b.box("Trim_Dark", (0, 3.35, -4.6), (1.6, 0.3, 1.2), bevel=0.1)
+    b.box("Glass", (0, 3.45, -5.15), (1.2, 0.14, 0.06))                                        # Sehschlitz
+    # Heck: Motordeck mit Gitter, Auspuff, Abschleppseil
+    b.box("Trim_Dark", (0, 3.1, 5.6), (4.2, 0.3, 3.2), bevel=0.1)
+    for i in range(6):
+        b.box("Metal_Old", (0, 3.28, 4.5 + i * 0.4), (3.0, 0.05, 0.18))
     for sx in (-1, 1):
-        b.cyl("Metal_Old", (sx * 1.6, 1.8, F - 0.7), 0.12, 1.6, axis="y", seg=8)
-    b.cyl("Metal_Old", (0, 2.5, F - 0.7), 0.12, 3.4, axis="x", seg=8)
-    b.box("Metal_Old", (0, 1.3, F - 0.75), (3.4, 0.14, 0.14))
-    # Antenne, Dachlukenrahmen, Schmutz
-    b.tube("Metal_Old", [(W / 2 - 0.6, 4.3, 4.2), (W / 2 - 0.5, 6.3, 4.4)], 0.04, seg=4)
-    b.box("Metal_Old", (0, 4.2, 0.4), (2.5, 0.2, 2.5), bevel=0.05)
-    b.box("Rust", (0, 1.05, 0), (W - 0.7, 0.2, L - 1.2))
-    b.box("Rust", (2.0, 2.78, -4.0), (1.4, 0.04, 1.2))
-    _gunman(b, 0, 4.1, 0.4)
+        b.cyl("Metal_Old", (sx * 1.5, 2.6, -F + 0.9), 0.3, 1.2, axis="z", seg=8)
+        b.cyl("Rust", (sx * 1.5, 2.6, -F + 1.55), 0.22, 0.2, axis="z", seg=8)
+        b.box("Trim_Dark", (sx * 2.7, 2.65, -F - 0.9), (0.9, 0.55, 1.1), bevel=0.06)          # Staukasten
+    b.tube("Cable", [(-2.0, 2.5, F + 0.1), (-1.5, 2.0, F - 0.4), (1.5, 2.0, F - 0.4), (2.0, 2.5, F + 0.1)], 0.1, seg=5)
+    b.box("Rust", (0, 2.65, 6.2), (3.2, 0.04, 1.0))
+    # Turm
+    b.cyl("Trim_Dark", (0, 3.95, 0.5), 2.15, 0.2, axis="y", seg=20)                            # Drehkranz
+    b.cyl("Trim_Dark", (0, 4.55, 0.5), 1.9, 1.2, axis="y", seg=20, radius2=1.65)
+    b.box("Trim_Dark", (0, 4.5, 1.9), (3.2, 1.1, 2.0), bevel=0.3, seg=3)                      # Turmheck
+    b.box("Trim_Dark", (0, 4.5, -1.0), (2.8, 1.2, 1.4), bevel=0.3, rot=Matrix.Rotation(math.radians(-12), 4, "X"))
+    b.box("Metal_Old", (0, 4.4, -1.9), (1.7, 1.4, 0.9), bevel=0.12)                           # Blendenrahmen
+    # Kanone: Rohr, Absaugung, Muendungsbremse, Schutzmantel
+    b.cyl("Metal_Old", (0, 4.4, -5.6), 0.27, 7.0, axis="z", seg=12)
+    b.cyl("Metal_Old", (0, 4.4, -2.6), 0.42, 1.6, axis="z", seg=12)
+    b.cyl("Trim_Dark", (0, 4.4, -4.6), 0.4, 0.9, axis="z", seg=12)
+    b.cyl("Metal_Old", (0, 4.4, -8.75), 0.38, 0.9, axis="z", seg=12)
+    b.cyl("Trim_Dark", (0, 4.4, -9.0), 0.3, 0.4, axis="z", seg=12)
     for sx in (-1, 1):
-        _gunman(b, sx * (W / 2 + 0.55), 2.6, 2.2 if sx > 0 else 0.2)
+        b.box("Trim_Dark", (sx * 0.4, 4.4, -8.75), (0.1, 0.3, 0.6))
+    b.cyl("Light_Tail", (0, 4.4, -9.22), 0.12, 0.04, axis="z", seg=8)                          # Glut im Rohr
+    # Kommandantenkuppel mit Hut und Maschinengewehr
+    b.cyl("Trim_Dark", (0.95, 5.35, 1.2), 0.62, 0.4, axis="y", seg=12)
+    b.cyl("Metal_Old", (0.95, 5.58, 1.2), 0.68, 0.1, axis="y", seg=12)
+    b.sphere("Trim_Dark", (0.95, 5.95, 1.2), 0.38)
+    b.sphere("Trim_White", (0.95, 5.93, 1.0), 0.28, scale=(1, 1.1, 0.7))
+    b.cyl("Trim_Dark", (0.95, 6.3, 1.2), 0.5, 0.08, axis="y", seg=10)
+    b.cyl("Trim_Dark", (0.95, 6.42, 1.2), 0.3, 0.22, axis="y", seg=10)
+    b.cyl("Metal_Old", (0.4, 5.65, 0.4), 0.06, 1.6, axis="z", seg=6)
+    # Luke Lader, Antennen, Nebelwerfer, Scheinwerfer, Rost
+    b.cyl("Trim_Dark", (-0.9, 5.2, 1.5), 0.5, 0.15, axis="y", seg=10)
+    b.tube("Metal_Old", [(-1.3, 5.0, 2.3), (-1.4, 8.0, 2.6)], 0.04, seg=4)
+    for z in (-0.6, 0.0, 0.6):
+        b.cyl("Metal_Old", (1.6, 4.7, z + 0.5), 0.1, 0.4, axis="x", seg=6)
+    for sx in (-1, 1):
+        b.box("Light_Head", (sx * 2.0, 3.4, F + 0.45), (0.5, 0.4, 0.3), bevel=0.05)
+        b.box("Metal_Old", (sx * 2.0, 3.2, F + 0.5), (0.7, 0.2, 0.5))
+    for i in range(10):
+        b.box("Rust", (rng.uniform(-2, 2), 3.2 + rng.uniform(0, 0.1), rng.uniform(-6, 5)),
+              (rng.uniform(0.3, 0.8), 0.04, rng.uniform(0.3, 0.8)))
+    b.box("Rust", (0, 4.4, -0.4), (2.0, 0.04, 1.2))
+    b.box("Rust", (-2.65, 0.9, 0), (0.04, 0.5, 6.0))
 
 
 def _gunman(b, x, y, z, aim_x=0.0):
@@ -841,14 +850,84 @@ def church(b):
     b.box("Wood_Dark", (0, 3.0, tz + T / 2 + 0.05), (2.6, 4.2, 0.15))
 
 
+def _crate(b, x, y, z, sx, sy, sz, rot=Matrix()):
+    """Holzkiste mit Latten, Eckleisten und Metallband (Muster aus Rahmen + Brettern)."""
+    b.box("Wood", (x, y, z), (sx, sy, sz), rot=rot)
+    for dx in (-1, 1):
+        for dz in (-1, 1):
+            b.box("Wood_Dark", (x + dx * (sx / 2 - 0.05), y, z + dz * (sz / 2 - 0.05)), (0.1, sy + 0.04, 0.1), rot=rot)
+    for k in (-1, 0, 1):
+        b.box("Wood_Dark", (x, y + k * sy * 0.3, z - sz / 2 - 0.01), (sx - 0.1, 0.07, 0.04), rot=rot)
+        b.box("Wood_Dark", (x + sx / 2 + 0.01, y + k * sy * 0.3, z), (0.04, 0.07, sz - 0.1), rot=rot)
+    b.box("Metal_Old", (x, y + sy / 2 + 0.01, z), (sx * 0.12, 0.03, sz + 0.02), rot=rot)
+
+
+def _barrel(b, x, y, z, mat="Barrel_Red", r=0.42, h=1.1):
+    b.cyl(mat, (x, y + h / 2, z), r, h, axis="y", seg=12, radius2=r * 0.92)
+    for k in (0.2, 0.8):
+        b.cyl("Metal_Old", (x, y + h * k, z), r * 1.02, 0.07, axis="y", seg=12)
+    b.cyl("Metal_Old", (x, y + h + 0.02, z), r * 0.85, 0.05, axis="y", seg=12)
+
+
+def _sack(b, x, y, z, rot=0.0):
+    b.sphere("Fabric_Blanket", (x, y + 0.3, z), 0.45, scale=(1.0, 0.72, 1.35), seg=10, rings=6)
+    b.sphere("Fabric_Blanket", (x, y + 0.6, z + 0.5), 0.14, seg=6, rings=4)
+    b.cyl("Cable", (x, y + 0.55, z + 0.4), 0.16, 0.06, axis="z", seg=6)
+
+
+def _boat_cargo(b):
+    """Fracht: Kisten, Faesser, Saecke, Netz, Plane, Laterne, Tauspule, Angelruten, Fische."""
+    # Bug: Kistenstapel mit Plane und Spanngurt
+    _crate(b, -0.5, 0.78, -3.4, 1.2, 0.9, 1.0)
+    _crate(b, 0.7, 0.78, -3.2, 1.0, 0.9, 0.9, rot=Matrix.Rotation(math.radians(8), 4, "Y"))
+    _crate(b, 0.0, 1.62, -3.3, 1.0, 0.8, 0.9, rot=Matrix.Rotation(math.radians(-6), 4, "Y"))
+    b.box("Tent_Fabric", (0.1, 2.1, -3.2), (1.8, 0.06, 1.7), rot=Matrix.Rotation(math.radians(6), 4, "Z"))
+    b.box("Tent_Fabric", (0.9, 1.7, -3.1), (0.06, 0.9, 1.5), rot=Matrix.Rotation(math.radians(-10), 4, "Z"))
+    for z in (-3.7, -2.8):
+        b.tube("Cable", [(-0.9, 1.9, z), (0.1, 2.15, z), (1.0, 1.7, z), (1.0, 0.7, z)], 0.04, seg=5)
+    # Mitte: Faesser (rot und blau) und Saecke
+    _barrel(b, -0.7, 0.4, -0.6)
+    _barrel(b, 0.6, 0.4, -0.9, "Sign_Blue")
+    _barrel(b, -0.1, 0.4, -0.1, "Barrel_Red", 0.38, 1.0)
+    _sack(b, 0.7, 0.4, 0.9)
+    _sack(b, -0.6, 0.4, 1.0)
+    _sack(b, 0.05, 0.85, 0.95)
+    # Netz (Maschenmuster) ueber der hinteren Ducht, Schwimmer
+    for i in range(7):
+        b.box("Cable", (-0.9 + i * 0.3, 1.12, 2.4), (0.03, 0.03, 1.3), rot=Matrix.Rotation(math.radians(8), 4, "Y"))
+    for j in range(5):
+        b.box("Cable", (0.0, 1.13, 1.85 + j * 0.28), (1.9, 0.03, 0.03))
+    for i in (-1, 0, 1):
+        b.sphere("Paint_Yellow", (i * 0.7, 1.15, 3.2), 0.13, seg=6, rings=4)
+    b.tube("Cable", [(-1.0, 1.1, 3.1), (0, 1.15, 3.2), (1.0, 1.1, 3.1)], 0.03, seg=4)
+    # Heck: Laterne, Tauspule, Fischkiste mit Fischen
+    b.cyl("Metal_Old", (-0.9, 1.25, 4.1), 0.14, 0.5, axis="y", seg=8)
+    b.box("Lamp_Glass", (-0.9, 1.3, 4.1), (0.2, 0.3, 0.2))
+    b.torus("Metal_Old", (-0.9, 1.6, 4.1), 0.1, 0.02, axis="y", seg=10, ring=4)
+    b.torus("Cable", (0.7, 0.85, 3.9), 0.35, 0.1, axis="y", seg=14, ring=5)
+    b.torus("Cable", (0.7, 1.0, 3.9), 0.3, 0.1, axis="y", seg=14, ring=5)
+    _crate(b, -0.2, 0.7, 4.3, 0.9, 0.5, 0.8)
+    for i in range(3):
+        b.sphere("Steel_Grey", (-0.45 + i * 0.25, 0.98, 4.3), 0.1, scale=(0.7, 0.6, 2.0), seg=6, rings=4)
+    # Angelruten quer ueber dem Bug
+    b.tube("Wood_Cut", [(-1.4, 1.3, -1.5), (0.5, 1.5, -2.5), (1.4, 1.9, -4.2)], 0.03, seg=4)
+    b.tube("Wood_Cut", [(-1.3, 1.3, -1.2), (0.3, 1.45, -2.2), (1.3, 1.75, -4.0)], 0.03, seg=4)
+
+
 def boat(b):
     """Altes Ruderboot 3,6 x 10, Unterkante y = 0, Bug -z. Planken, Spanten, Dollen, Ruder, Wasserlache."""
     prof = [(-5.0, 0.2), (-4.2, 1.0), (-2.0, 1.6), (2.0, 1.7), (4.6, 1.5), (5.0, 1.3)]
     for side in (-1, 1):
         pts = [(side * w, 0.9, z) for z, w in prof]
         b.tube("Wood", pts, 0.18)
-    b.box("Wood_Dark", (0, 0.35, 0.3), (2.6, 0.3, 8.4), bevel=0.15)
-    b.box("Wood_Dark", (0, 0.2, 0.3), (0.3, 0.3, 9.4), bevel=0.05)              # Kiel
+    # Klinkerplanken aussen: duenne Gaenge von der Bordkante bis zum Boden
+    for side in (-1, 1):
+        for k, (dy, dw) in enumerate(((0.75, 1.0), (0.58, 0.92), (0.42, 0.82), (0.28, 0.7))):
+            b.tube("Wood" if k % 2 == 0 else "Wood_Dark",
+                   [(side * (w * dw + 0.12), dy, z * (1.0 if k < 2 else 0.92)) for z, w in prof], 0.075, seg=5)
+    for z in (-4.4, -3.2, -2.0, -0.8, 0.4, 1.6, 2.8, 4.0):                     # Bodenbretter
+        b.box("Wood_Dark", (0, 0.32, z), (2.4, 0.06, 0.95))
+    b.box("Wood_Dark", (0, 0.22, 0.3), (0.3, 0.3, 9.4), bevel=0.05)              # Kiel
     for z in (-3.0, -0.6, 1.8, 3.8):                                            # Spanten
         for side in (-1, 1):
             b.box("Wood_Dark", (side * 1.15, 0.7, z), (0.14, 0.7, 0.18), rot=Matrix.Rotation(side * math.radians(-35), 4, "Z"))
@@ -868,6 +947,7 @@ def boat(b):
     b.box("Wood", (0, 0.85, 4.85), (2.6, 0.7, 0.15), rot=Matrix.Rotation(math.radians(-8), 4, "X"))
     b.box("Moss", (0, 0.52, -1.0), (2.0, 0.04, 2.6))
     b.box("Moss", (0.2, 0.53, 3.0), (1.4, 0.04, 1.6))
+    _boat_cargo(b)
 
 
 def _lamp(b, x, z, top, rng, mat="Metal_Old"):

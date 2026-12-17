@@ -62,14 +62,28 @@ local function buildCar(): (Model, PointLight)
 	flashHolder.Anchored = true
 	flashHolder.CanCollide = false
 	flashHolder.CanQuery = false
-	flashHolder.CFrame = CFrame.new(0, 5.4, -2.6)
+	-- Kanonenmuendung des Panzer-Modells (Blender: build_props.py pursuer)
+	flashHolder.CFrame = CFrame.new(0, 4.4, -9.4)
 	if World.placeProp("Pursuer", m, CFrame.new()) then
 		local flash = Instance.new("PointLight")
-		flash.Range = 14
-		flash.Brightness = 6
+		flash.Range = 30
+		flash.Brightness = 10
 		flash.Color = Color3.fromRGB(255, 200, 120)
 		flash.Enabled = false
 		flash.Parent = flashHolder
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Name = "MuzzleSmoke"
+		smoke.Enabled = false
+		smoke.Rate = 0
+		smoke.Lifetime = NumberRange.new(1.2, 2.2)
+		smoke.Speed = NumberRange.new(6, 18)
+		smoke.SpreadAngle = Vector2.new(14, 14)
+		smoke.EmissionDirection = Enum.NormalId.Front
+		smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 5) })
+		smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+		smoke.Color = ColorSequence.new(Color3.fromRGB(70, 70, 70))
+		smoke.LightEmission = 0.15
+		smoke.Parent = flashHolder
 		flashHolder.Parent = m
 		m.WorldPivot = CFrame.new()
 		return m, flash
@@ -125,8 +139,9 @@ local function spawnCar(z: number, x: number)
 	table.insert(cars, c)
 end
 
-local function tracer(from: Vector3, to: Vector3)
+local function tracer(from: Vector3, to: Vector3, thick: number?)
 	local dist = (to - from).Magnitude
+	local w = thick or 0.12
 	local p = Instance.new("Part")
 	p.Name = "Tracer"
 	p.Anchored = true
@@ -136,7 +151,7 @@ local function tracer(from: Vector3, to: Vector3)
 	p.CastShadow = false
 	p.Material = Enum.Material.Neon
 	p.Color = Color3.fromRGB(255, 210, 120)
-	p.Size = Vector3.new(0.12, 0.12, dist)
+	p.Size = Vector3.new(w, w, dist)
 	p.CFrame = CFrame.lookAt((from + to) / 2, to)
 	p.Parent = Workspace
 	Debris:AddItem(p, 0.08)
@@ -202,7 +217,27 @@ local function shoot(c: Car, rvPos: Vector3)
 	end
 	local hit = rng:NextNumber() < 0.6
 	local aim = if hit then targetPos else targetPos + Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-1, 4), rng:NextNumber(-6, 6))
-	tracer(from, aim)
+	local isTank = gun:FindFirstChild("MuzzleSmoke") ~= nil
+	tracer(from, aim, if isTank then 0.45 else nil)
+	if isTank then
+		-- Kanonenschuss: Muendungsfeuer + Rauch, Einschlag mit Explosionseffekt (ohne Druck)
+		local smoke = gun:FindFirstChild("MuzzleSmoke") :: ParticleEmitter
+		smoke:Emit(18)
+		local fire = Instance.new("Part")
+		fire.Name = "MuzzleFire"
+		fire.Shape = Enum.PartType.Ball
+		fire.Size = Vector3.new(3.2, 3.2, 3.2)
+		fire.Material = Enum.Material.Neon
+		fire.Color = Color3.fromRGB(255, 170, 70)
+		fire.Anchored = true
+		fire.CanCollide = false
+		fire.CanQuery = false
+		fire.CanTouch = false
+		fire.CFrame = CFrame.lookAt(from, aim) * CFrame.new(0, 0, -1.6)
+		fire.Parent = Workspace
+		Debris:AddItem(fire, 0.1)
+		boom(aim)
+	end
 	if rampage > 0 and not target then
 		breakPart()
 		if rng:NextNumber() < 0.05 and GameState.getFlatTires() < 4 then
