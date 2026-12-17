@@ -22,6 +22,15 @@ Studio gehen beim nächsten Sync verloren, wenn sie nicht in die Datei kommen:
    `assets/PassengerAvatars.rbxm` überschreiben.
 4. Committen, pushen, Rojo wieder verbinden.
 
-Stand 16.12.2026: 16 von 25 Menschen fertig (Mara, Lenz, Rosi, Kalle, Haas, Hilde,
-Brandt, Elif, Tobias, Greta, Kowalski, Ayla, Bernd, Lena, Hannes, Svea).
-Offen: Jonas, Matteo, Ines, Wendt, Dima, Lore, Rocco, Roth, Kai und alle Anomalien.
+Stand 17.12.2026: alle 25 Menschen erzeugt. Die 9 neuen (Jonas, Matteo, Ines, Wendt,
+Dima, Lore, Rocco, Roth, Kai) liegen in Studio schon in `PassengerAvatars` (Sicherung in
+`ServerStorage.NewAvatars`), müssen aber noch per „In Datei speichern…“ in
+`assets/PassengerAvatars.rbxm` landen. Offen: alle Anomalie-Formen (`<Id>_Anomalie`).
+
+## Animationen
+
+Die Roblox-Standardanimationen knicken bei diesen Skeletten die Knie ein. Darum nutzen
+KI-Figuren eigene, mit dem KI-Tool erzeugte Animationen (`src/server/Builders/NpcAnimate.luau`,
+`IDS_AI`, `IDS_AI_OLD`). Alte Figuren (Hilde, Kowalski) stehen gebückt und gehen langsamer.
+Die Animationen gehören dem Konto, dem das Spiel gehört. Nach dem Wechsel zur Gruppe
+müssen sie neu erzeugt bzw. für die Gruppe hochgeladen werden.
