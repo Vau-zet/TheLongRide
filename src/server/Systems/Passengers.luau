@@ -62,6 +62,8 @@ type Encounter = {
 	clingReturnAt: number,
 	hostileTarget: Player?,
 	marker: BasePart?,
+	seenNear: boolean?, -- Wohnmobil war schon nah dran (für "vorbeigefahren")
+	abandoned: boolean?, -- schon vom Gewissen abgezogen
 }
 
 -- Abgelehnter Wiedergaenger, der weiter vorne wieder auftaucht
@@ -449,6 +451,76 @@ local function board(enc: Encounter, player: Player)
 	say(enc, line.de, Players:GetPlayers(), line.en)
 end
 
+-- Gewissen --------------------------------------------------------------------
+-- Menschen stehen lassen oder an ihnen vorbeifahren kostet einen Punkt (Config.Conscience).
+-- Bei 0 holt euch etwas aus dem Wald. Anomalien zählen nicht (stehen lassen war richtig).
+local doomed = false
+local CONSCIENCE_LINES: { [number]: string } = {
+	[4] = "*Hinter euch wird es still. %s wartet nicht mehr auf euch.*",
+	[3] = "*Im Rückspiegel steht jemand am Straßenrand. Ihr wisst, wer.*",
+	[2] = "*Das Funkgerät rauscht. Stimmen, die ihr kennt. Sie zählen.*",
+	[1] = "*Zwischen den Bäumen bewegt sich etwas, immer neben euch. Noch ein Mensch, dann holt es euch.*",
+}
+
+local function doom()
+	if doomed then
+		return
+	end
+	doomed = true
+	Net.fireAll("Notify", "*Ihr habt zu viele zurückgelassen. Das Licht flackert. Etwas steht vor der Tür.*")
+	local rv = Vehicle.getRV()
+	if rv then
+		for _, l in rv.interiorLights do
+			task.spawn(function()
+				for _ = 1, 8 do
+					l.Enabled = not l.Enabled
+					task.wait(0.15 + rng:NextNumber() * 0.3)
+				end
+				l.Enabled = false
+			end)
+		end
+	end
+	task.delay(Config.Conscience.DoomDelay, function()
+		if GameState.getRoundState() ~= "Playing" then
+			return
+		end
+		GameState.requestGameOver("Euer Gewissen hat euch eingeholt.\nZu viele Menschen habt ihr am Straßenrand zurückgelassen.")
+		for _, p in Players:GetPlayers() do
+			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				hum.Health = 0
+			end
+		end
+	end)
+end
+
+local function abandon(enc: Encounter)
+	if enc.isAnomaly or enc.abandoned or doomed then
+		return
+	end
+	enc.abandoned = true
+	local left = GameState.getConscience() - 1
+	GameState.setConscience(left)
+	local line = CONSCIENCE_LINES[left]
+	if line then
+		Net.fireAll("Notify", string.format(line, enc.name))
+	end
+	if left <= 0 then
+		doom()
+	end
+end
+
+local function rescued(enc: Encounter)
+	if enc.isAnomaly or doomed then
+		return
+	end
+	local before = GameState.getConscience()
+	if before < Config.Conscience.Max then
+		GameState.setConscience(before + 1)
+		Net.fireAll("Notify", string.format("*%s dreht sich noch einmal um und winkt. Euer Gewissen wird leichter.*", enc.name))
+	end
+end
+
 -- Stehengelassene Wiedergaenger (Merkmal "Returns") tauchen weiter vorne auf
 local function rememberRevenant(enc: Encounter)
 	if enc.isAnomaly and Tells.has(enc.tells, "Returns") and rng:NextNumber() < A.ReturnChance then
@@ -488,6 +560,7 @@ local function onDecision(player: Player, id: unknown, choice: unknown)
 			rememberRevenant(enc)
 		else
 			say(enc, vl.leave.de, near, vl.leave.en, "normal")
+			abandon(enc)
 		end
 		leave(enc)
 	end
@@ -656,6 +729,7 @@ local function arrive(enc: Encounter)
 		GameState.addMoney(ptype.Payment)
 		say(enc, string.format("*%s bezahlt %d $ und steigt aus.*", enc.name, ptype.Payment), Players:GetPlayers())
 	end
+	rescued(enc)
 	leave(enc)
 end
 
@@ -921,6 +995,7 @@ function Passengers.clearAll()
 end
 
 function Passengers.spawnForNewRound()
+	doomed = false
 	Passengers.clearAll()
 	table.clear(recentIds)
 	local f = stats()
@@ -973,6 +1048,16 @@ function Passengers.start()
 					local standing = enc.model:GetAttribute("AtWindow") ~= true
 					Tells.update(enc.model, enc.tells, enc.live, rng, rvPos, standing, stage)
 					checkStop(enc)
+					-- Vorbeigefahren? (erst nah dran, dann weit dahinter)
+					if rv and rvPos and not enc.abandoned then
+						local rel = enc.root.Position - rvPos
+						if rel.Magnitude < Config.Conscience.SeenWithin then
+							enc.seenNear = true
+						end
+						if enc.seenNear and rel:Dot(rv.chassis.CFrame.LookVector) < -Config.Conscience.PassBehind then
+							abandon(enc)
+						end
+					end
 				elseif enc.state == "Riding" then
 					Tells.update(enc.model, enc.tells, enc.live, rng, nil, false, stage)
 					updateRiding(enc, dt)

@@ -39,6 +39,7 @@ function GameState.resetForNewRound()
 	folder:SetAttribute("Engine", 100)
 	folder:SetAttribute("FlatTires", 0)
 	folder:SetAttribute("SpareTires", Config.Tires.StartSpares)
+	folder:SetAttribute("Conscience", Config.Conscience.Max)
 end
 
 function GameState.getRoundState(): RoundState
@@ -128,6 +129,14 @@ end
 
 function GameState.setSpareTires(n: number)
 	folder:SetAttribute("SpareTires", math.max(0, n))
+end
+
+function GameState.getConscience(): number
+	return (folder:GetAttribute("Conscience") :: number?) or Config.Conscience.Max
+end
+
+function GameState.setConscience(n: number)
+	folder:SetAttribute("Conscience", math.clamp(n, 0, Config.Conscience.Max))
 end
 
 return GameState
