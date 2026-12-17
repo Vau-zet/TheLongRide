@@ -1093,43 +1093,110 @@ def silo(b):
 
 
 def water_tower(b):
-    """Wasserturm auf Stahlstuetzen. Boden y = 0."""
+    """Wasserturm auf Stahlstuetzen mit Verstrebung, Laufsteg, Leiter mit Rueckenschutz. Boden y = 0."""
+    H = 14.0
+    # Stuetzen leicht nach innen geneigt (unten 3.4, oben 3.0), Fussplatten
     for sx in (-1, 1):
         for sz in (-1, 1):
-            b.box("Steel_Grey", (sx * 3.2, 7.0, sz * 3.2), (0.4, 14, 0.4), rot=Matrix.Rotation(0, 4, "Z"))
-    for y in (3.5, 7.5, 11.0):
+            b.tube("Steel_Grey", [(sx * 3.4, 0.2, sz * 3.4), (sx * 3.0, H, sz * 3.0)], 0.22, seg=8)
+            b.box("Concrete", (sx * 3.4, 0.2, sz * 3.4), (1.1, 0.4, 1.1), bevel=0.05)
+            b.box("Steel_Grey", (sx * 3.4, 0.5, sz * 3.4), (0.7, 0.12, 0.7))
+    # Ringtraeger und Kreuzverstrebung je Feld (alle vier Seiten)
+    levels = (0.6, 4.6, 8.8, H)
+    def half(y):
+        return 3.4 - (3.4 - 3.0) * (y / H)
+    for y in levels:
+        h = half(y)
         for s in (-1, 1):
-            b.box("Steel_Grey", (0, y, s * 3.2), (6.8, 0.25, 0.25))
-            b.box("Steel_Grey", (s * 3.2, y, 0), (0.25, 0.25, 6.8))
-    for s in (-1, 1):
-        b.box("Steel_Grey", (0, 7.2, s * 3.25), (0.18, 8.5, 0.18), rot=Matrix.Rotation(math.radians(38), 4, "X") if s > 0 else Matrix.Rotation(math.radians(-38), 4, "X"))
-    b.cyl("Rust", (0, 15.5, 0), 4.2, 4.6, axis="y", seg=24)
-    b.cyl("Steel_Grey", (0, 15.5, 0), 4.26, 0.18, axis="y", seg=24)
-    b.sphere("Roof_Metal", (0, 17.8, 0), 4.2, scale=(1, 0.45, 1), seg=20, rings=8)
-    b.cyl("Steel_Grey", (0, 19.9, 0), 0.25, 1.0, axis="y", seg=8)
-    b.cyl("Steel_Grey", (0, 6, 0), 0.3, 12, axis="y", seg=8)
-    for k in range(14):
-        b.box("Steel_Grey", (4.3, 5 + k * 0.5, 0), (0.05, 0.05, 0.6))
-    b.box("Sign_Blue", (0, 15.5, -4.25), (3.4, 1.2, 0.05))
+            b.box("Steel_Grey", (0, y, s * h), (2 * h, 0.22, 0.22))
+            b.box("Steel_Grey", (s * h, y, 0), (0.22, 0.22, 2 * h))
+    for y0, y1 in zip(levels[:-1], levels[1:]):
+        h0, h1 = half(y0), half(y1)
+        for s in (-1, 1):
+            for p, q in ((-1, 1), (1, -1)):
+                b.tube("Metal_Old", [(p * h0, y0, s * h0), (q * h1, y1, s * h1)], 0.07, seg=5)
+                b.tube("Metal_Old", [(s * h0, y0, p * h0), (s * h1, y1, q * h1)], 0.07, seg=5)
+    # Tank: Mantel mit Baendern, Nietreihen, Spitzdach mit Luke
+    b.cyl("Rust", (0, 16.0, 0), 4.2, 4.6, axis="y", seg=28)
+    for y in (14.2, 15.2, 16.0, 16.8, 17.8):
+        b.cyl("Steel_Grey", (0, y, 0), 4.27, 0.16, axis="y", seg=28)
+    b.cyl("Steel_Grey", (0, 13.65, 0), 4.0, 0.3, axis="y", seg=28)
+    b.cyl("Roof_Metal", (0, 18.5, 0), 4.5, 0.4, axis="y", seg=28, radius2=4.3)
+    b.cyl("Roof_Metal", (0, 19.9, 0), 4.3, 2.4, axis="y", seg=28, radius2=0.6)
+    b.cyl("Steel_Grey", (0, 21.3, 0), 0.5, 0.5, axis="y", seg=10, radius2=0.3)
+    b.cyl("Steel_Grey", (0, 22.0, 0), 0.08, 1.0, axis="y", seg=6)
+    # Laufsteg mit Gelaender rund um den Tank
+    b.cyl("Steel_Grey", (0, 13.9, 0), 5.4, 0.2, axis="y", seg=28)
+    for k in range(20):
+        a = k / 20 * math.tau
+        px, pz = math.cos(a) * 5.35, math.sin(a) * 5.35
+        b.box("Steel_Grey", (px, 14.5, pz), (0.1, 1.2, 0.1))
+    b.torus("Steel_Grey", (0, 15.1, 0), 5.35, 0.06, axis="y", seg=28, ring=6)
+    b.torus("Steel_Grey", (0, 14.5, 0), 5.35, 0.05, axis="y", seg=28, ring=6)
+    # Leiter (+x) mit Rueckenschutz, Regenrohr mit Ventil (-x) als Gegengewicht
+    for z in (-0.35, 0.35):
+        b.box("Steel_Grey", (5.0, 7.0, z), (0.08, 14.0, 0.08))
+    for k in range(28):
+        b.box("Steel_Grey", (5.0, 0.7 + k * 0.5, 0), (0.07, 0.07, 0.8))
+    for y in (4.0, 6.0, 8.0, 10.0, 12.0):
+        b.torus("Steel_Grey", (5.15, y, 0), 0.55, 0.04, axis="x", seg=12, ring=5)
+    b.tube("Steel_Grey", [(-4.4, 13.6, 0), (-5.0, 13.0, 0), (-5.0, 0.4, 0)], 0.16, seg=8)
+    b.box("Steel_Red", (-5.0, 3.0, 0), (0.5, 0.3, 0.3))
+    b.cyl("Steel_Grey", (-5.0, 3.0, 0), 0.2, 0.4, axis="x", seg=8)
+    # Schild und Rostlaeufer
+    b.box("Sign_Blue", (0, 16.2, -4.32), (3.6, 1.3, 0.06))
+    b.box("Plate", (0, 16.2, -4.36), (3.0, 0.15, 0.02))
+    rng = random.Random(33)
+    for _ in range(14):
+        a = rng.uniform(0, math.tau)
+        b.box("Rust", (math.cos(a) * 4.24, rng.uniform(14.0, 17.5), math.sin(a) * 4.24), (0.25, rng.uniform(0.8, 2.2), 0.04),
+              rot=Matrix.Rotation(-a + math.pi / 2, 4, "Y"))
 
 
 def billboard(b):
-    """Grosse Werbetafel auf zwei Pfosten, Plakat verblichen. Front -z, Boden y = 0."""
-    b.box("Steel_Grey", (-5, 4.5, 0), (0.5, 9, 0.5))
-    b.box("Steel_Grey", (5, 4.5, 0), (0.5, 9, 0.5))
-    b.box("Metal_Old", (0, 8.5, 0.35), (13, 6, 0.4), bevel=0.05)
-    b.box("Poster", (0, 8.5, -0.02), (12.2, 5.2, 0.05))
-    b.box("Sign_Blue", (-3, 9.4, -0.06), (4.4, 1.6, 0.03))
-    b.box("Barrel_Red", (3, 8.0, -0.06), (4.8, 2.6, 0.03))
-    b.box("Paint_Yellow", (-2.5, 7.3, -0.06), (3.4, 0.4, 0.03))
-    b.box("Graffiti_Blue", (4.5, 10.5, -0.07), (2.4, 0.3, 0.03))
-    for s in (-5.2, 0, 5.2):
-        b.box("Steel_Grey", (s, 11.8, -0.4), (0.15, 0.15, 1.0))
-        b.box("Lamp_Glass", (s, 11.9, -0.95), (0.5, 0.15, 0.3))
+    """Grosse Werbetafel: Stahltraeger, Rahmen, verblichenes Plakat in Bahnen, Laufsteg, Strahler. Front -z, Boden y = 0."""
+    for sx in (-5.2, 5.2):
+        b.box("Steel_Grey", (sx, 5.0, 0), (0.45, 10.0, 0.18))
+        b.box("Steel_Grey", (sx, 5.0, 0.2), (0.18, 10.0, 0.35))
+        b.box("Concrete", (sx, 0.3, 0), (1.4, 0.6, 1.4), bevel=0.05)
+        b.tube("Metal_Old", [(sx, 1.0, 0.1), (sx * 0.55, 6.0, 1.9), (sx * 0.2, 8.0, 0.4)], 0.09, seg=5)
+    for y in (3.0, 6.0):
+        b.box("Steel_Grey", (0, y, 0.1), (10.4, 0.2, 0.2))
+    # Tafelrahmen und Rueckwand
+    b.box("Metal_Old", (0, 8.6, 0.35), (13.6, 6.4, 0.45), bevel=0.05)
+    b.box("Steel_Grey", (0, 11.9, -0.1), (13.8, 0.3, 0.45))
+    b.box("Steel_Grey", (0, 5.3, -0.1), (13.8, 0.3, 0.45))
+    for sx in (-6.8, 6.8):
+        b.box("Steel_Grey", (sx, 8.6, -0.1), (0.3, 6.6, 0.45))
+    # Plakat in senkrechten Bahnen, jede etwas anders verblichen
+    cols = ("Poster", "Plate", "Poster", "Plate", "Poster", "Plate", "Poster")
+    for i in range(7):
+        b.box(cols[i], (-5.4 + i * 1.8, 8.6, -0.04), (1.78, 5.9, 0.05))
+    b.box("Sign_Blue", (-3.2, 9.9, -0.09), (4.6, 1.5, 0.03))
+    b.box("Barrel_Red", (3.2, 8.3, -0.09), (5.0, 2.8, 0.03))
+    b.box("Paint_Yellow", (-3.0, 7.4, -0.09), (3.6, 0.45, 0.03))
+    b.box("Plate", (-3.0, 8.4, -0.09), (3.0, 0.2, 0.03))
+    b.box("Graffiti_Blue", (4.6, 10.9, -0.1), (2.2, 0.3, 0.03), rot=Matrix.Rotation(math.radians(-6), 4, "Z"))
+    # abgeloeste Streifen haengen herunter
+    for x, l in ((-5.8, 1.6), (-1.2, 1.1), (2.9, 1.9), (5.9, 1.3)):
+        b.box("Poster", (x, 5.8 - l / 2, -0.12), (0.55, l, 0.02), rot=Matrix.Rotation(math.radians(8), 4, "Z"))
     for k in range(9):
-        z = -0.01
-        b.box("Rust", (-5.5 + k * 1.4, 6.0, -0.04), (0.5, 0.6, 0.02))
+        b.box("Rust", (-5.6 + k * 1.4, 5.55, -0.06), (0.5, 0.6, 0.02))
+    # Laufsteg unter der Tafel mit Gelaender
+    b.box("Steel_Grey", (0, 4.9, -0.8), (12.6, 0.12, 1.2))
+    b.box("Steel_Grey", (0, 5.9, -1.35), (12.6, 0.1, 0.1))
+    b.box("Steel_Grey", (0, 5.4, -1.35), (12.6, 0.08, 0.08))
+    for x in (-6.2, -3.1, 0, 3.1, 6.2):
+        b.box("Steel_Grey", (x, 5.4, -1.35), (0.1, 1.1, 0.1))
+        b.box("Steel_Grey", (x, 4.6, -0.8), (0.1, 0.6, 1.1))
+    # Strahler an Auslegern
+    for s in (-5.2, 0, 5.2):
+        b.tube("Steel_Grey", [(s, 11.9, -0.1), (s, 12.5, -0.9), (s, 12.2, -2.0)], 0.07, seg=5)
+        b.box("Steel_Grey", (s, 12.2, -2.1), (0.6, 0.35, 0.5), bevel=0.04)
+        b.box("Lamp_Glass", (s, 12.0, -2.1), (0.5, 0.06, 0.4))
     b.box("Steel_Grey", (0, 5.0, 0.45), (11, 0.15, 0.15))
+
+
 
 
 def tractor(b):
@@ -1158,24 +1225,38 @@ def bale(b):
 
 
 def fence(b):
-    """Weidezaun-Abschnitt 8 m: Pfosten, drei Latten, einer schief. Boden y = 0, Laenge in x."""
+    """Weidezaun 8 m: Pfosten mit Spitze, drei Latten mit Naegeln, ein gebrochener Pfosten, Gras. Boden y = 0, Laenge in x."""
     rng = random.Random(71)
     for i in range(5):
         x = -4 + i * 2
-        b.box(rng.choice(("Plank_2", "Plank_4", "Plank_1")), (x, 0.8, 0), (0.22, 1.6, 0.22), bevel=0.03)
+        m = rng.choice(("Plank_2", "Plank_4", "Plank_1"))
+        lean = Matrix.Rotation(math.radians(rng.uniform(-3, 3)), 4, "Z") if i != 3 else Matrix.Rotation(math.radians(9), 4, "Z")
+        b.box(m, (x, 0.75, 0), (0.22, 1.5, 0.22), bevel=0.03, rot=lean)
+        b.cyl(m, (x, 1.66, 0), 0.16, 0.22, axis="y", seg=4, radius2=0.03, rot=lean)
     for y in (0.5, 0.95, 1.4):
-        b.box(rng.choice(("Plank_1", "Plank_3", "Plank_5")), (0, y, -0.14), (8.2, 0.16, 0.06), bevel=0.02)
-    b.box("Plank_3", (2, 0.9, -0.17), (2.2, 0.14, 0.05), rot=Matrix.Rotation(math.radians(14), 4, "Z"))
-    for _ in range(5):
-        b.box("Moss", (rng.uniform(-4, 4), rng.uniform(0.1, 0.4), -0.1), (0.4, 0.2, 0.02))
+        m = rng.choice(("Plank_1", "Plank_3", "Plank_5"))
+        b.box(m, (0, y, -0.14), (8.2, 0.16, 0.06), bevel=0.02)
+        for i in range(5):
+            b.box("Metal_Old", (-4 + i * 2, y, -0.18), (0.05, 0.05, 0.03))
+    b.box("Plank_3", (2, 0.9, -0.2), (2.2, 0.14, 0.05), rot=Matrix.Rotation(math.radians(14), 4, "Z"))
+    for _ in range(10):
+        x = rng.uniform(-4, 4)
+        b.cyl("Moss", (x, 0.18, rng.uniform(-0.3, 0.3)), 0.1, 0.36, axis="y", seg=5, radius2=0.01)
 
 
 def mailbox(b):
-    """Briefkasten auf Pfosten, Fahne oben. Boden y = 0."""
-    b.box("Wood_Dark", (0, 0.7, 0), (0.14, 1.4, 0.14))
-    b.box("Steel_Blue", (0, 1.5, 0), (0.4, 0.34, 0.7), bevel=0.05)
-    b.box("Steel_Red", (0.24, 1.7, -0.1), (0.03, 0.3, 0.08))
-    b.box("Plate", (0, 1.52, -0.352), (0.22, 0.12, 0.02))
+    """Briefkasten: Pfosten mit Streben, runde Haube, Klappe, Fahne, Zeitung. Boden y = 0."""
+    b.box("Wood_Dark", (0, 0.7, 0), (0.16, 1.4, 0.16), bevel=0.02)
+    b.box("Wood_Dark", (0, 1.28, -0.25), (0.1, 0.1, 0.5), rot=Matrix.Rotation(math.radians(20), 4, "X"))
+    b.box("Wood_Dark", (0, 1.38, 0.0), (0.22, 0.08, 0.9))
+    b.box("Steel_Blue", (0, 1.56, 0), (0.4, 0.2, 0.75), bevel=0.04)
+    b.cyl("Steel_Blue", (0, 1.66, 0), 0.2, 0.75, axis="z", seg=14)
+    b.box("Steel_Blue", (0, 1.62, -0.38), (0.42, 0.42, 0.05), bevel=0.03)
+    b.box("Plate", (0, 1.5, -0.42), (0.2, 0.1, 0.02))
+    b.box("Steel_Red", (0.24, 1.76, 0.05), (0.03, 0.3, 0.07))
+    b.box("Steel_Red", (0.24, 1.9, -0.05), (0.04, 0.1, 0.16))
+    b.box("Poster", (-0.05, 1.82, 0.1), (0.14, 0.02, 0.3))
+    b.box("Rust", (0.1, 1.45, 0.3), (0.12, 0.2, 0.02))
 
 
 # ---------------------------------------------------------------------------
