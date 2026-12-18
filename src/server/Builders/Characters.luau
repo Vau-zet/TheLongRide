@@ -75,6 +75,11 @@ export type LookOptions = {
 	height: number?, -- 0.85..1.15
 	avatar: string?, -- Passagier-Id: KI-Figur aus ServerStorage.PassengerAvatars
 	catalog: boolean?, -- ohne KI-Figur: Katalog-Teile aus Avatars.luau (sonst Klotzfigur)
+	hairStyle: string?, -- Short Buzz Slick Parted Messy Curly Long Wavy Bob Bun Ponytail Braid Bald
+	outfit: string?, -- Hoodie Jacket Bomber Cardigan Blazer Overalls Labcoat Coat Cassock Flannel Uniform Hivis Vest Apron Runner Skirt
+	outfitColor: Color3?, -- zweite Farbe des Outfits (Schuerze, Weste, Mantel ...)
+	extras: { string }?, -- Zubehoer, siehe EXTRAS weiter unten
+	boots: boolean?,
 }
 
 local SKIN = {
@@ -158,6 +163,10 @@ local function addon(model: Model, attachTo: string, name: string, size: Vector3
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = Enum.Material.Fabric
+	p:SetAttribute("Accessory", true)
+	if attachTo == "Head" then
+		p:SetAttribute("OnHead", true)
+	end
 	for k, v in props do
 		(p :: any)[k] = v
 	end
@@ -279,6 +288,382 @@ local function buildAvatar(id: string, skin: Color3): Model?
 	return m
 end
 
+-- Skins: Frisuren, Outfits und Zubehoer ------------------------------------------
+-- Alles aus einfachen Teilen, die per Weld am Koerper haengen. Jedes Teil hat das
+-- Attribut Accessory (Stranger-Merkmal entfernt sie) und Kopfteile zusaetzlich
+-- OnHead (Kopf-Merkmale bewegen sie mit).
+
+local function dark(c: Color3, f: number): Color3
+	return Color3.new(math.min(c.R * f, 1), math.min(c.G * f, 1), math.min(c.B * f, 1))
+end
+
+local function at(x: number, y: number, z: number, rz: number?, ry: number?): CFrame
+	return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(ry or 0), math.rad(rz or 0))
+end
+
+local BLACK = Color3.fromRGB(28, 28, 30)
+local GOLD = Color3.fromRGB(200, 165, 60)
+local METAL = Color3.fromRGB(150, 152, 158)
+local LEATHER = Color3.fromRGB(105, 70, 45)
+local WHITE = Color3.fromRGB(232, 232, 226)
+
+type Adder = (attach: string, name: string, size: Vector3, offset: CFrame, color: Color3, props: { [string]: any }?) -> BasePart?
+
+local function makeAdder(model: Model): Adder
+	local n = 0
+	return function(attach, name, size, offset, color, props)
+		n += 1
+		local p: { [string]: any } = { Color = color }
+		if props then
+			for k, v in props do
+				p[k] = v
+			end
+		end
+		return addon(model, attach, name .. n, size, offset, p)
+	end
+end
+
+local BALL = { Shape = Enum.PartType.Ball }
+local HARD = { Material = Enum.Material.SmoothPlastic }
+local METALLIC = { Material = Enum.Material.Metal }
+
+type HairPiece = { size: Vector3, offset: CFrame, top: boolean, ball: boolean? }
+
+local function hairPieces(style: string): { HairPiece }
+	local list: { HairPiece } = {}
+	local function piece(size: Vector3, offset: CFrame, top: boolean, ball: boolean?)
+		table.insert(list, { size = size, offset = offset, top = top, ball = ball })
+	end
+	local function crown(h: number)
+		piece(Vector3.new(1.26, h, 1.26), at(0, 0.45 + (0.5 - h) * 0.5, 0.04), true)
+	end
+	if style == "Buzz" then
+		piece(Vector3.new(1.22, 0.26, 1.22), at(0, 0.52, 0.02), true)
+	elseif style == "Short" or style == "Parted" or style == "Slick" then
+		crown(0.5)
+		piece(Vector3.new(1.26, 0.8, 0.3), at(0, 0.15, 0.5), false)
+		if style == "Parted" then
+			piece(Vector3.new(0.7, 0.22, 0.16), at(0.25, 0.36, -0.62), true)
+		elseif style == "Slick" then
+			piece(Vector3.new(1.28, 0.9, 0.12), at(0, 0.1, 0.62), false)
+		end
+	elseif style == "Messy" then
+		crown(0.5)
+		piece(Vector3.new(1.26, 0.7, 0.3), at(0, 0.2, 0.5), false)
+		for i = 1, 5 do
+			local x = (i - 3) * 0.26
+			piece(Vector3.new(0.22, 0.4, 0.22), at(x, 0.78, (i % 2) * 0.2 - 0.1, (i - 3) * 14), true)
+		end
+		piece(Vector3.new(0.9, 0.2, 0.2), at(-0.1, 0.4, -0.62, 6), true)
+	elseif style == "Curly" then
+		for i = 0, 8 do
+			local a = i / 9 * math.pi * 2
+			piece(Vector3.new(0.5, 0.5, 0.5), at(math.cos(a) * 0.55, 0.55, math.sin(a) * 0.5), true, true)
+		end
+		piece(Vector3.new(0.6, 0.6, 0.6), at(0, 0.78, 0), true, true)
+		piece(Vector3.new(0.5, 0.5, 0.5), at(0.4, 0.1, 0.6), false, true)
+		piece(Vector3.new(0.5, 0.5, 0.5), at(-0.4, 0.1, 0.6), false, true)
+	elseif style == "Long" or style == "Wavy" then
+		crown(0.5)
+		local wide = if style == "Wavy" then 1.5 else 1.3
+		piece(Vector3.new(wide, 2.0, 0.38), at(0, -0.35, 0.55), false)
+		for _, sx in { -1, 1 } do
+			piece(Vector3.new(0.22, 1.2, 0.85), at(sx * 0.65, -0.1, 0.15), false)
+		end
+		if style == "Wavy" then
+			piece(Vector3.new(0.5, 0.5, 0.5), at(-0.55, -1.35, 0.55), false, true)
+			piece(Vector3.new(0.5, 0.5, 0.5), at(0.55, -1.35, 0.55), false, true)
+		end
+	elseif style == "Bob" then
+		crown(0.5)
+		piece(Vector3.new(1.3, 1.0, 0.4), at(0, -0.1, 0.5), false)
+		for _, sx in { -1, 1 } do
+			piece(Vector3.new(0.26, 0.95, 0.95), at(sx * 0.65, -0.1, 0.05), false)
+		end
+		piece(Vector3.new(1.2, 0.25, 0.14), at(0, 0.38, -0.63), true)
+	elseif style == "Bun" then
+		crown(0.45)
+		piece(Vector3.new(1.26, 0.6, 0.3), at(0, 0.25, 0.5), false)
+		piece(Vector3.new(0.6, 0.6, 0.6), at(0, 0.8, 0.3), true, true)
+	elseif style == "Ponytail" then
+		crown(0.5)
+		piece(Vector3.new(1.26, 0.6, 0.3), at(0, 0.25, 0.5), false)
+		piece(Vector3.new(0.4, 1.3, 0.4), at(0, -0.35, 0.78, 8), false)
+		piece(Vector3.new(0.5, 0.2, 0.5), at(0, 0.3, 0.7), false)
+	elseif style == "Braid" then
+		crown(0.5)
+		piece(Vector3.new(1.26, 0.6, 0.3), at(0, 0.25, 0.5), false)
+		for i = 0, 3 do
+			piece(Vector3.new(0.34, 0.34, 0.34), at(0.2 - i * 0.06, 0.0 - i * 0.38, 0.72), false, true)
+		end
+	end
+	return list
+end
+
+local function styleHair(model: Model, add: Adder, style: string, color: Color3, hasHat: boolean)
+	for _, hp in hairPieces(style) do
+		if hp.top and hasHat then
+			continue
+		end
+		add("Head", "Hair", hp.size, hp.offset, color, if hp.ball then BALL else nil)
+	end
+end
+
+local function jacket(add: Adder, shirt: Color3, accent: Color3, opt: { lapels: boolean?, buttons: number?, pockets: boolean?, hem: boolean?, zip: boolean? })
+	add("UpperTorso", "Collar", Vector3.new(2.15, 0.28, 1.14), at(0, 0.74, 0), shirt)
+	if opt.zip then
+		add("UpperTorso", "Zip", Vector3.new(0.1, 1.6, 0.05), at(0, 0, -0.52), dark(accent, 0.5), HARD)
+	end
+	if opt.lapels then
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Lapel", Vector3.new(0.45, 1.05, 0.07), at(sx * 0.42, 0.28, -0.53, sx * 22), dark(shirt, 0.85))
+		end
+	end
+	for i = 1, opt.buttons or 0 do
+		add("UpperTorso", "Button", Vector3.new(0.11, 0.11, 0.05), at(0.12, 0.45 - i * 0.32, -0.54), GOLD, BALL)
+	end
+	if opt.pockets then
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Pocket", Vector3.new(0.55, 0.42, 0.06), at(sx * 0.6, -0.42, -0.53), dark(shirt, 0.82))
+		end
+	end
+	if opt.hem then
+		add("LowerTorso", "Hem", Vector3.new(2.1, 0.28, 1.1), at(0, -0.08, 0), accent)
+	end
+	for _, side in { "Left", "Right" } do
+		add(side .. "LowerArm", "Cuff", Vector3.new(1.05, 0.2, 1.05), at(0, -0.45, 0), accent)
+	end
+end
+
+local function longSkirt(add: Adder, color: Color3, length: number)
+	add("LowerTorso", "Skirt", Vector3.new(2.2, length, 1.2), at(0, -length / 2 + 0.15, 0), color)
+end
+
+local function outfitParts(add: Adder, name: string, shirt: Color3, accent: Color3)
+	if name == "Hoodie" then
+		add("UpperTorso", "Hood", Vector3.new(1.7, 0.7, 0.7), at(0, 0.72, 0.42), shirt)
+		add("UpperTorso", "HoodRim", Vector3.new(1.5, 0.22, 0.3), at(0, 0.82, -0.4), dark(shirt, 0.85))
+		add("UpperTorso", "Pocket", Vector3.new(1.3, 0.55, 0.06), at(0, -0.42, -0.53), dark(shirt, 0.86))
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "String", Vector3.new(0.06, 0.55, 0.05), at(sx * 0.25, 0.4, -0.55), Color3.fromRGB(225, 225, 215))
+		end
+		add("LowerTorso", "Hem", Vector3.new(2.1, 0.26, 1.1), at(0, -0.08, 0), dark(shirt, 0.8))
+	elseif name == "Jacket" then
+		jacket(add, shirt, dark(shirt, 0.78), { zip = true, pockets = true, hem = true })
+	elseif name == "Bomber" then
+		jacket(add, shirt, dark(accent, 0.6), { zip = true, hem = true, pockets = true })
+		add("UpperTorso", "Patch", Vector3.new(0.4, 0.4, 0.05), at(-0.6, 0.35, -0.53), accent)
+	elseif name == "Cardigan" then
+		jacket(add, shirt, dark(shirt, 0.8), { buttons = 4, pockets = true, hem = true })
+	elseif name == "Blazer" then
+		jacket(add, shirt, dark(shirt, 0.75), { lapels = true, buttons = 2, hem = true })
+		add("UpperTorso", "Blouse", Vector3.new(0.5, 0.9, 0.05), at(0, 0.38, -0.52), accent)
+	elseif name == "Overalls" then
+		add("UpperTorso", "Bib", Vector3.new(1.15, 0.95, 0.07), at(0, 0.0, -0.53), accent)
+		add("UpperTorso", "BibPocket", Vector3.new(0.6, 0.35, 0.08), at(0, -0.1, -0.55), dark(accent, 0.8))
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Strap", Vector3.new(0.22, 1.0, 0.07), at(sx * 0.48, 0.55, -0.53), accent)
+			add("UpperTorso", "StrapBack", Vector3.new(0.22, 1.25, 0.07), at(sx * 0.48, 0.45, 0.53), accent)
+			add("UpperTorso", "Rivet", Vector3.new(0.1, 0.1, 0.05), at(sx * 0.48, 0.0, -0.57), METAL, BALL)
+		end
+		add("LowerTorso", "Waist", Vector3.new(2.1, 0.4, 1.1), at(0, 0.0, 0), accent)
+	elseif name == "Labcoat" or name == "Coat" or name == "Cassock" then
+		local len = if name == "Cassock" then 2.3 else 1.35
+		longSkirt(add, accent, len)
+		add("UpperTorso", "Collar", Vector3.new(2.15, 0.3, 1.14), at(0, 0.73, 0), accent)
+		if name == "Cassock" then
+			add("UpperTorso", "Tab", Vector3.new(0.4, 0.14, 0.06), at(0, 0.78, -0.58), WHITE, HARD)
+			for i = 0, 6 do
+				add("UpperTorso", "Button", Vector3.new(0.1, 0.1, 0.05), at(0, 0.5 - i * 0.24, -0.53), dark(accent, 0.4), BALL)
+			end
+		else
+			for _, sx in { -1, 1 } do
+				add("UpperTorso", "Lapel", Vector3.new(0.5, 1.15, 0.07), at(sx * 0.45, 0.25, -0.54, sx * 20), dark(accent, 0.86))
+				add("UpperTorso", "Pocket", Vector3.new(0.6, 0.45, 0.06), at(sx * 0.62, -0.5, -0.54), dark(accent, 0.84))
+			end
+			if name == "Coat" then
+				add("LowerTorso", "Belt", Vector3.new(2.25, 0.22, 1.24), at(0, 0.05, 0), dark(accent, 0.6))
+				add("LowerTorso", "Buckle", Vector3.new(0.3, 0.22, 0.06), at(0, 0.05, -0.64), GOLD, METALLIC)
+			end
+		end
+	elseif name == "Flannel" then
+		for i = 0, 3 do
+			add("UpperTorso", "Check", Vector3.new(0.14, 1.6, 0.04), at(-0.78 + i * 0.52, 0, -0.51), accent)
+		end
+		for i = 0, 2 do
+			add("UpperTorso", "Check", Vector3.new(2.0, 0.14, 0.04), at(0, -0.55 + i * 0.55, -0.52), accent)
+		end
+		add("UpperTorso", "Collar", Vector3.new(2.1, 0.24, 1.12), at(0, 0.74, 0), dark(shirt, 0.8))
+	elseif name == "Uniform" then
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Epaulette", Vector3.new(0.75, 0.12, 1.08), at(sx * 0.9, 0.8, 0), dark(shirt, 0.6))
+			add("UpperTorso", "Pocket", Vector3.new(0.55, 0.45, 0.06), at(sx * 0.55, 0.28, -0.53), dark(shirt, 0.85))
+		end
+		add("UpperTorso", "Collar", Vector3.new(2.1, 0.26, 1.12), at(0, 0.75, 0), dark(shirt, 0.8))
+		add("LowerTorso", "Belt", Vector3.new(2.1, 0.22, 1.1), at(0, 0.05, 0), BLACK)
+		add("LowerTorso", "Buckle", Vector3.new(0.3, 0.2, 0.06), at(0, 0.05, -0.57), METAL, METALLIC)
+	elseif name == "Hivis" then
+		local silver = Color3.fromRGB(215, 218, 205)
+		add("UpperTorso", "Band", Vector3.new(2.08, 0.2, 1.08), at(0, -0.3, 0), silver, HARD)
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Band", Vector3.new(0.2, 1.62, 1.07), at(sx * 0.55, 0, 0), silver, HARD)
+		end
+		for _, side in { "Left", "Right" } do
+			add(side .. "UpperArm", "Band", Vector3.new(1.05, 0.16, 1.05), at(0, -0.2, 0), silver, HARD)
+		end
+		add("UpperTorso", "Collar", Vector3.new(2.1, 0.26, 1.12), at(0, 0.75, 0), dark(shirt, 0.8))
+		add("LowerTorso", "Belt", Vector3.new(2.1, 0.22, 1.1), at(0, 0.05, 0), BLACK)
+	elseif name == "Vest" then
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "VestFront", Vector3.new(0.88, 1.5, 0.08), at(sx * 0.5, 0.0, -0.53), accent)
+			add("UpperTorso", "VestPocket", Vector3.new(0.55, 0.45, 0.1), at(sx * 0.5, -0.4, -0.56), dark(accent, 0.8))
+			add("UpperTorso", "VestStrap", Vector3.new(0.34, 0.12, 1.1), at(sx * 0.72, 0.8, 0), accent)
+		end
+		add("UpperTorso", "VestBack", Vector3.new(2.0, 1.5, 0.08), at(0, 0.0, 0.53), accent)
+	elseif name == "Apron" then
+		add("UpperTorso", "ApronTop", Vector3.new(1.5, 1.4, 0.06), at(0, -0.1, -0.53), accent)
+		add("LowerTorso", "ApronLow", Vector3.new(1.7, 1.1, 0.06), at(0, -0.5, -0.56), accent)
+		add("UpperTorso", "ApronStrap", Vector3.new(0.14, 0.14, 1.08), at(0, 0.78, 0), dark(accent, 0.85))
+		add("LowerTorso", "ApronTie", Vector3.new(2.1, 0.14, 1.12), at(0, 0.1, 0), dark(accent, 0.85))
+		add("LowerTorso", "ApronPocket", Vector3.new(0.9, 0.4, 0.08), at(0, -0.55, -0.6), dark(accent, 0.88))
+	elseif name == "Runner" then
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Stripe", Vector3.new(0.2, 1.62, 0.05), at(sx * 0.45, 0, -0.51), accent, HARD)
+		end
+		add("LowerTorso", "Hem", Vector3.new(2.06, 0.18, 1.06), at(0, -0.1, 0), accent, HARD)
+	elseif name == "Skirt" then
+		longSkirt(add, accent, 1.9)
+		add("LowerTorso", "SkirtHem", Vector3.new(2.3, 0.22, 1.3), at(0, -1.7, 0), dark(accent, 0.7))
+		add("UpperTorso", "Shawl", Vector3.new(2.25, 0.5, 1.2), at(0, 0.55, 0), shirt)
+		add("UpperTorso", "ShawlFringe", Vector3.new(2.3, 0.14, 1.25), at(0, 0.24, 0), GOLD)
+	end
+end
+
+local function extraParts(add: Adder, name: string, shirt: Color3, accent: Color3)
+	if name == "Headphones" then
+		add("Head", "Band", Vector3.new(1.3, 0.12, 0.16), at(0, 0.64, 0), BLACK, HARD)
+		for _, sx in { -1, 1 } do
+			add("Head", "Cup", Vector3.new(0.24, 0.5, 0.5), at(sx * 0.7, 0.05, 0.05), BLACK, HARD)
+			add("Head", "Arm", Vector3.new(0.1, 0.7, 0.14), at(sx * 0.66, 0.4, 0.02), BLACK, HARD)
+		end
+	elseif name == "Binoculars" then
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Binocular", Vector3.new(0.34, 0.5, 0.34), at(sx * 0.22, 0.0, -0.75), BLACK, HARD)
+		end
+		add("UpperTorso", "Strap", Vector3.new(0.1, 1.2, 0.05), at(0, 0.3, -0.55, 0), LEATHER)
+	elseif name == "Toolbelt" then
+		add("LowerTorso", "Belt", Vector3.new(2.25, 0.28, 1.2), at(0, 0.05, 0), LEATHER)
+		for _, sx in { -1, 1 } do
+			add("LowerTorso", "Pouch", Vector3.new(0.45, 0.5, 0.3), at(sx * 0.75, -0.2, -0.68), dark(LEATHER, 0.8))
+		end
+		add("LowerTorso", "Wrench", Vector3.new(0.12, 0.8, 0.1), at(1.1, -0.35, -0.2, 8), METAL, METALLIC)
+	elseif name == "Gloves" then
+		for _, side in { "Left", "Right" } do
+			add(side .. "Hand", "Glove", Vector3.new(1.08, 0.45, 0.92), at(0, 0, 0), dark(accent, 0.7))
+		end
+	elseif name == "Stethoscope" then
+		for _, sx in { -1, 1 } do
+			add("UpperTorso", "Tube", Vector3.new(0.07, 1.0, 0.07), at(sx * 0.3, 0.3, -0.56, sx * -12), BLACK, HARD)
+		end
+		add("UpperTorso", "Chest", Vector3.new(0.24, 0.24, 0.08), at(0, -0.22, -0.57), METAL, METALLIC)
+	elseif name == "Camera" then
+		add("UpperTorso", "Camera", Vector3.new(0.95, 0.6, 0.5), at(0.1, -0.2, -0.78), BLACK, HARD)
+		add("UpperTorso", "Lens", Vector3.new(0.5, 0.5, 0.5), at(0.1, -0.2, -1.08, 0, 90), Color3.fromRGB(40, 45, 55), { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Glass })
+		add("UpperTorso", "Flash", Vector3.new(0.3, 0.14, 0.25), at(-0.2, 0.15, -0.78), METAL, METALLIC)
+		add("UpperTorso", "Strap", Vector3.new(0.08, 1.4, 0.05), at(-0.55, 0.4, -0.55, 18), BLACK)
+	elseif name == "Medkit" then
+		add("UpperTorso", "Pack", Vector3.new(1.55, 1.3, 0.65), at(0, 0.1, 0.78), WHITE)
+		add("UpperTorso", "CrossH", Vector3.new(0.7, 0.18, 0.06), at(0, 0.1, 1.13), Color3.fromRGB(190, 30, 30), HARD)
+		add("UpperTorso", "CrossV", Vector3.new(0.18, 0.7, 0.06), at(0, 0.1, 1.13), Color3.fromRGB(190, 30, 30), HARD)
+	elseif name == "Guitar" then
+		add("UpperTorso", "GuitarBody", Vector3.new(1.35, 1.5, 0.38), at(0, -0.5, 0.82), Color3.fromRGB(170, 110, 55), { Material = Enum.Material.Wood })
+		add("UpperTorso", "GuitarHole", Vector3.new(0.45, 0.45, 0.06), at(0, -0.4, 1.03, 0, 90), BLACK, { Shape = Enum.PartType.Cylinder })
+		add("UpperTorso", "GuitarNeck", Vector3.new(0.22, 2.0, 0.2), at(0.2, 1.1, 0.85, -10), dark(LEATHER, 0.7), { Material = Enum.Material.Wood })
+		add("UpperTorso", "GuitarHead", Vector3.new(0.34, 0.5, 0.2), at(0.45, 2.2, 0.85, -10), BLACK)
+		add("UpperTorso", "GuitarStrap", Vector3.new(0.1, 2.0, 0.05), at(-0.1, 0.1, -0.55, -35), BLACK)
+	elseif name == "Satchel" then
+		add("LowerTorso", "Bag", Vector3.new(0.6, 1.0, 1.2), at(1.2, -0.35, 0.05), LEATHER)
+		add("LowerTorso", "BagFlap", Vector3.new(0.66, 0.3, 1.26), at(1.2, 0.1, 0.05), dark(LEATHER, 0.85))
+		add("UpperTorso", "BagStrap", Vector3.new(0.12, 2.3, 0.06), at(0.1, 0.0, -0.55, 42), dark(LEATHER, 0.8))
+	elseif name == "Headband" then
+		add("Head", "Band", Vector3.new(1.3, 0.2, 1.3), at(0, 0.32, 0), accent, HARD)
+	elseif name == "Wristbands" then
+		for _, side in { "Left", "Right" } do
+			add(side .. "LowerArm", "Wrist", Vector3.new(1.06, 0.26, 1.06), at(0, -0.4, 0), accent, HARD)
+		end
+	elseif name == "ChefHat" then
+		add("Head", "ChefBand", Vector3.new(1.3, 0.35, 1.3), at(0, 0.6, 0), WHITE)
+		add("Head", "ChefPuff", Vector3.new(1.65, 1.0, 1.65), at(0, 1.1, 0), WHITE, BALL)
+	elseif name == "Earrings" then
+		for _, sx in { -1, 1 } do
+			add("Head", "Earring", Vector3.new(0.14, 0.2, 0.14), at(sx * 0.63, -0.18, 0.05), GOLD, { Shape = Enum.PartType.Ball, Material = Enum.Material.Metal })
+		end
+	elseif name == "Necklace" then
+		add("UpperTorso", "Chain", Vector3.new(0.9, 0.06, 0.06), at(0, 0.62, -0.56), GOLD, METALLIC)
+		add("UpperTorso", "Pendant", Vector3.new(0.24, 0.24, 0.08), at(0, 0.4, -0.58), Color3.fromRGB(90, 60, 160), { Shape = Enum.PartType.Ball })
+	elseif name == "Chain" then
+		add("UpperTorso", "Chain", Vector3.new(1.0, 0.1, 0.07), at(0, 0.55, -0.56), GOLD, METALLIC)
+		add("UpperTorso", "Chain", Vector3.new(0.12, 0.55, 0.07), at(0, 0.3, -0.56), GOLD, METALLIC)
+	elseif name == "Briefcase" then
+		add("RightHand", "Case", Vector3.new(0.32, 1.0, 1.45), at(0, -0.8, 0), LEATHER)
+		add("RightHand", "CaseHandle", Vector3.new(0.12, 0.25, 0.5), at(0, -0.2, 0), dark(LEATHER, 0.6))
+		add("RightHand", "CaseLock", Vector3.new(0.36, 0.14, 0.2), at(0, -0.45, 0), GOLD, METALLIC)
+	elseif name == "Cane" then
+		add("RightHand", "Cane", Vector3.new(0.14, 2.5, 0.14), at(0, -0.9, -0.3), Color3.fromRGB(110, 75, 45), { Material = Enum.Material.Wood })
+		add("RightHand", "CaneHook", Vector3.new(0.14, 0.14, 0.45), at(0, 0.3, -0.15), Color3.fromRGB(110, 75, 45), { Material = Enum.Material.Wood })
+	elseif name == "DeliveryBox" then
+		add("UpperTorso", "Box", Vector3.new(1.8, 1.7, 1.15), at(0, 0.25, 0.95), Color3.fromRGB(176, 138, 92), { Material = Enum.Material.Cardboard })
+		add("UpperTorso", "BoxTape", Vector3.new(0.25, 1.72, 1.18), at(0, 0.25, 0.95), Color3.fromRGB(205, 175, 120), HARD)
+		add("UpperTorso", "BoxLabel", Vector3.new(0.7, 0.45, 0.05), at(-0.5, 0.4, 1.54), WHITE, HARD)
+	elseif name == "Tie" then
+		add("UpperTorso", "TieKnot", Vector3.new(0.28, 0.24, 0.07), at(0, 0.62, -0.53), accent)
+		add("UpperTorso", "Tie", Vector3.new(0.24, 1.0, 0.06), at(0, 0.05, -0.53), accent)
+	elseif name == "Badge" then
+		add("UpperTorso", "Badge", Vector3.new(0.3, 0.34, 0.06), at(0.6, 0.3, -0.57), GOLD, METALLIC)
+	elseif name == "Holster" then
+		add("LowerTorso", "Belt", Vector3.new(2.15, 0.24, 1.14), at(0, 0.05, 0), BLACK)
+		add("LowerTorso", "Holster", Vector3.new(0.4, 0.95, 0.55), at(1.15, -0.4, -0.1), dark(BLACK, 1.3))
+	elseif name == "Cross" then
+		add("UpperTorso", "CrossV", Vector3.new(0.13, 0.55, 0.06), at(0, 0.25, -0.57), GOLD, METALLIC)
+		add("UpperTorso", "CrossH", Vector3.new(0.38, 0.13, 0.06), at(0, 0.35, -0.57), GOLD, METALLIC)
+	elseif name == "BeltBuckle" then
+		add("LowerTorso", "Belt", Vector3.new(2.1, 0.22, 1.1), at(0, 0.05, 0), dark(LEATHER, 0.7))
+		add("LowerTorso", "Buckle", Vector3.new(0.4, 0.26, 0.07), at(0, 0.05, -0.57), GOLD, METALLIC)
+	elseif name == "Bandolier" then
+		add("UpperTorso", "Bandolier", Vector3.new(0.2, 2.2, 1.06), at(0, 0, 0, -40), dark(LEATHER, 0.8))
+	end
+end
+
+local function dressUp(model: Model, o: LookOptions, shirt: Color3, hasHat: boolean)
+	local add = makeAdder(model)
+	local accent = o.outfitColor or dark(shirt, 0.75)
+	if o.outfit then
+		outfitParts(add, o.outfit, shirt, accent)
+	end
+	for _, e in o.extras or {} do
+		extraParts(add, e, shirt, accent)
+	end
+	local style = o.hairStyle
+	if style == nil and o.hair then
+		style = "Short"
+	end
+	local chef = false
+	for _, e in o.extras or {} do
+		if e == "ChefHat" then
+			chef = true
+		end
+	end
+	if style and style ~= "Bald" and not chef then
+		styleHair(model, add, style, o.hair or Color3.fromRGB(70, 50, 35), hasHat)
+	end
+	if o.boots then
+		for _, side in { "Left", "Right" } do
+			add(side .. "LowerLeg", "Boot", Vector3.new(1.1, 0.75, 1.12), at(0, -0.3, 0), Color3.fromRGB(62, 44, 32), HARD)
+			add(side .. "Foot", "Sole", Vector3.new(1.12, 0.14, 1.14), at(0, -0.1, 0), BLACK, HARD)
+		end
+	end
+end
+
 -- Neue Figur. Der Name erscheint ueber dem Kopf.
 function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	local o: LookOptions = opts or {}
@@ -298,6 +683,9 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 	local skin = if paleRoll < (o.pale or 0) then PALE elseif o.skin then SKIN[math.clamp(o.skin, 1, #SKIN)] else skinRoll
 	local shirt = shirtRoll
 	local pants = if o.pants then PANTS[math.clamp(o.pants, 1, #PANTS)] else pantsRoll
+	if o.outfit == "Overalls" and o.outfitColor then
+		pants = o.outfitColor
+	end
 	local longSleeves = if o.longSleeves ~= nil then o.longSleeves else sleeveRoll
 
 	-- Passagiere: KI-Figur aus dem Ort (oder, wenn eingeschaltet, Katalog-Teile).
@@ -370,9 +758,7 @@ function Characters.build(name: string, rng: Random, opts: LookOptions?): Model
 		})
 	end
 
-	if o.hair and hat == "None" then
-		addon(model, "Head", "Hair", Vector3.new(1.25, 0.45, 1.25), CFrame.new(0, 0.5, 0.05), { Color = o.hair })
-	end
+	dressUp(model, o, shirt, hat ~= "None")
 	if o.glasses then
 		for i, x in { -0.22, 0.22 } do
 			addon(model, "Head", if i == 1 then "GlassesL" else "GlassesR", Vector3.new(0.3, 0.2, 0.05), CFrame.new(x, 0.1, -0.6), {
@@ -511,6 +897,10 @@ local function destroyHeadParts(double: Model)
 	end
 end
 
+local function isHeadPart(d: Instance): boolean
+	return d:IsA("BasePart") and (d.Name == "Head" or d:GetAttribute("OnHead") == true)
+end
+
 local function destroyNamed(double: Model, names: { string })
 	for _, n in names do
 		local p = double:FindFirstChild(n, true)
@@ -571,8 +961,10 @@ local function applyTell(double: Model, real: Model, tell: Tell, rng: Random)
 			end
 		end
 		paint(double, skin, shirt, pants, true)
-		for _, n in { "Hat", "HatBrim", "Backpack", "Bedroll", "Hair", "GlassesL", "GlassesR", "Beard", "Scarf" } do
-			destroyNamed(double, { n })
+		for _, d in double:GetDescendants() do
+			if d:GetAttribute("Accessory") == true then
+				d:Destroy()
+			end
 		end
 	elseif tell == "Grin" then
 		removeFace(double)

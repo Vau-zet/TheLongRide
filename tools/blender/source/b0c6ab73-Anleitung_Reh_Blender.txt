@@ -1,0 +1,14 @@
+# Reh-Modell für Blender
+
+Enthalten:
+- Reh_Modell_Blender.glb: 3D-Modell mit Körper, Kopf, Ohren, Augen, Läufen, Hufen, kleinem Geweih und Fell-Details.
+- Reh_in_Blender_importieren.py: kleines Blender-Skript zum Importieren.
+
+## In Blender öffnen
+1. Blender starten.
+2. Datei > Importieren > glTF 2.0 (.glb/.gltf).
+3. `Reh_Modell_Blender.glb` auswählen.
+4. Optional: Datei > Speichern unter, um eine native `.blend`-Datei zu speichern.
+
+Alternativ das Python-Skript über den Blender-Scripting-Arbeitsbereich öffnen und ausführen.
+Das Modell ist ein detaillierter, prozedural aufgebauter Startpunkt. Für eine fotorealistische Produktion empfiehlt sich danach Sculpting, ein echtes Grooming-System für einzelne Haare und ein sauberes UV-/Texture-Painting.

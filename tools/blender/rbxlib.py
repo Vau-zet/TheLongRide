@@ -124,6 +124,13 @@ for _i, _c in enumerate([(138, 62, 46), (120, 52, 40), (156, 84, 58), (96, 48, 4
 for _i, _c in enumerate([(128, 96, 66), (108, 80, 56), (150, 118, 82), (88, 68, 50), (118, 108, 92)], 1):
     COLORS["Plank_%d" % _i] = _c
 COLORS.update({
+    "Fur_Deer": (182, 124, 66),
+    "Fur_Dark": (128, 86, 50),
+    "Fur_Leg": (196, 152, 100),
+    "Fur_Light": (222, 206, 180),
+    "Antler": (205, 190, 150),
+    "Hoof": (35, 30, 28),
+    "Eye_Dark": (18, 16, 16),
     "Steel_Green": (52, 88, 70),
     "Steel_Blue": (46, 78, 118),
     "Steel_Red": (128, 40, 34),
@@ -146,6 +153,9 @@ COLORS.update({
     "Barn_Red": (128, 44, 36),
     "Barn_RedDark": (104, 36, 30),
     "Roof_Metal": (112, 116, 118),
+    "Camo_Green": (66, 80, 52),
+    "Camo_Brown": (108, 82, 54),
+    "Camo_Black": (30, 32, 29),
 })
 
 # Zu jedem Laub zwei Farbtoene (heller und dunkler), damit Kronen lebendig wirken.

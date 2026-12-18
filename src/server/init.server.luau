@@ -15,6 +15,7 @@ if not okLoader then
 end
 
 -- Feste Reihenfolge, damit der Start nachvollziehbar bleibt.
+-- Wildlife (Rehe) ist deaktiviert (auf Wunsch entfernt); zum Reaktivieren "Wildlife" vor "Round" in ORDER eintragen.
 local ORDER = { "GameState", "Storage", "World", "Atmosphere", "Vehicle", "Passengers", "Npcs", "Needs", "Siege", "Pursuers", "Round" }
 
 local loaded: { { name: string, mod: any } } = {}
@@ -32,7 +33,18 @@ end
 
 for _, entry in loaded do
 	if typeof(entry.mod.start) == "function" then
-		task.spawn(entry.mod.start)
+		-- Endlosschleifen duerfen an einem einzelnen Fehler nicht sterben (sonst stehen z. B.
+		-- Passagiere oder Verfolger fuer immer still): bei Fehler warnen und neu starten.
+		task.spawn(function()
+			for attempt = 1, 50 do
+				local ok, err = pcall(entry.mod.start)
+				if ok then
+					return
+				end
+				warn(string.format("[TheLongRide] %s.start Fehler (Versuch %d): %s", entry.name, attempt, tostring(err)))
+				task.wait(1)
+			end
+		end)
 	end
 end
 

@@ -28,6 +28,16 @@ for _, c in loaded do
 end
 for _, c in loaded do
 	if typeof(c.mod.start) == "function" then
-		task.spawn(c.mod.start)
+		-- Endlosschleifen (Region, GameOver ...) bei Fehler neu starten statt dauerhaft zu stoppen
+		task.spawn(function()
+			for attempt = 1, 50 do
+				local ok, err = pcall(c.mod.start)
+				if ok then
+					return
+				end
+				warn(string.format("[Client] %s.start Fehler (Versuch %d): %s", c.name, attempt, tostring(err)))
+				task.wait(1)
+			end
+		end)
 	end
 end

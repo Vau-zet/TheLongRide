@@ -39,7 +39,8 @@ end
 
 local function refresh()
 	local fuel, maxFuel = num("Fuel"), math.max(num("FuelMax"), 1)
-	fuelLabel.Text = string.format("Benzin: %d / %d L", math.floor(fuel + 0.5), maxFuel)
+	local rangeKm = fuel / Config.Vehicle.FuelPerStud * 0.28 / 1000
+	fuelLabel.Text = string.format("Benzin: %d / %d L (Reichweite ca. %.1f km)", math.floor(fuel + 0.5), maxFuel, rangeKm)
 	fuelFill.Size = UDim2.fromScale(math.clamp(fuel / maxFuel, 0, 1), 1)
 	fuelFill.BackgroundColor3 = if fuel / maxFuel < 0.2 then Color3.fromRGB(190, 50, 40) else Color3.fromRGB(200, 160, 60)
 	-- 1 Stud ~ 0.28 m

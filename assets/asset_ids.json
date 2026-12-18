@@ -215,6 +215,11 @@
   "owner": "group:920408312",
   "sha1": "624f249ac81604506a433b4b418d3e0b92cafa8c"
  },
+ "Deer": {
+  "group": "Props",
+  "id": 122225638599461,
+  "sha1": "d0bd3891dd07f93cd2fac4ce5add309b023bc184"
+ },
  "Fence": {
   "group": "Props",
   "id": 88542553296482,
@@ -275,11 +280,26 @@
   "owner": "group:920408312",
   "sha1": "64ebc88aca5fe37a44d174ff00479205a7b870d6"
  },
+ "GasCanopy": {
+  "group": "Props",
+  "id": 111415801133004,
+  "sha1": "cd51077431461f780e6b427e990bcee93a715330"
+ },
  "GasPump": {
   "group": "Props",
   "id": 134965057044298,
   "owner": "group:920408312",
   "sha1": "954ff96b87fd8ba0567dd98b7586870cbf3069af"
+ },
+ "GasShop": {
+  "group": "Props",
+  "id": 137463589854337,
+  "sha1": "1f91b81fc2f7c74783733dc98be272125135e6b7"
+ },
+ "GasSign": {
+  "group": "Props",
+  "id": 103958315052615,
+  "sha1": "dcdd352d99fa921e6a35c930057c346e9a5f1a85"
  },
  "Gnarled_A": {
   "group": "Trees",

@@ -109,6 +109,10 @@ local ModelIds: { [string]: { group: string, id: number } } = {
 	["Willow_B"] = { group = "Trees", id = 92702444506204 },
 	["Workshop"] = { group = "Props", id = 98566760520373 },
 	["Wreck"] = { group = "Props", id = 80728265438889 },
+	["Deer"] = { group = "Props", id = 122225638599461 },
+	["GasCanopy"] = { group = "Props", id = 111415801133004 },
+	["GasShop"] = { group = "Props", id = 137463589854337 },
+	["GasSign"] = { group = "Props", id = 103958315052615 },
 }
 
 return ModelIds

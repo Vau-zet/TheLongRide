@@ -62,7 +62,7 @@ Config.Vehicle = {
 	AntiRoll = 15, -- Rueckstellmoment pro Radiant in Masse * g * Studs
 	AntiRollDamping = 0.5,
 
-	FuelPerStud = 0.012, -- Liter pro gefahrenem Stud
+	FuelPerStud = 0.003, -- Liter pro gefahrenem Stud (60 L = 20000 Studs = ca. 6 Min. Vollgas; vorher 0.012 = nur 90 s)
 	SuspensionTravel = 1.8, -- Studs Federweg nach oben/unten
 	ClimbLiftG = 0.55, -- Kletterhilfe: Anheben der Front, wenn der Wagen mit Gas festhaengt
 	ClimbPushG = 0.12,
@@ -207,6 +207,19 @@ Config.Storage = {
 	CabinetMax = 12, -- je Essen und Wasser in den Schraenken
 	RoofTires = 4, -- Ersatzreifen auf dem Dachtraeger
 	RoofCans = 3, -- Reservekanister auf dem Dachtraeger
+}
+
+-- Wildwechsel: Tiere queren die Strasse vor dem fahrenden Wohnmobil
+Config.Wildlife = {
+	FirstDelay = 40, -- Sekunden Fahrt bis zum ersten Tier
+	IntervalMin = 55, -- danach alle ... bis ... Sekunden Fahrt
+	IntervalMax = 105,
+	MinSpeed = 14, -- nur wenn das Wohnmobil wirklich faehrt
+	SpawnAhead = 150, -- so weit voraus beginnt das Tier am Strassenrand
+	RunSpeed = 13, -- Studs/s beim Queren
+	SafeRadius = 170, -- nicht in der Naehe von Rastplaetzen, Werkstaetten, Fluessen
+	EngineDamage = 12, -- Prozent Motorschaden bei Kollision
+	TireChance = 0.25,
 }
 
 -- Atmosphaere

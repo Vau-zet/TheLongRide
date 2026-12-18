@@ -15,6 +15,7 @@ local GameState = require(script.Parent.GameState)
 local Net = require(script.Parent.Parent.Net)
 local Vehicle = require(script.Parent.Vehicle)
 local World = require(script.Parent.World)
+local RoadShape = require(script.Parent.RoadShape)
 
 local Siege = {}
 
@@ -36,6 +37,11 @@ local stillTime = 0
 local nextSpawn = 0
 local warned = false
 local rng = Random.new()
+
+-- Gelaendehoehe an einer Stelle (Huegel der Strecke)
+local function groundAt(p: Vector3): number
+	return RoadShape.y(p.Z) * RoadShape.profile(math.abs(p.X - RoadShape.x(p.Z)))
+end
 
 local function isNight(): boolean
 	local t = Lighting.ClockTime
@@ -79,7 +85,7 @@ local function makeCreature(pos: Vector3): Creature
 	local model = Instance.new("Model")
 	model.Name = "Creature"
 	local skin = Color3.fromRGB(28, 26, 26)
-	local root = bodyPart(model, "Root", Vector3.new(1.6, 6, 1), CFrame.new(pos + Vector3.new(0, 7, 0)), skin, Enum.Material.Slate)
+	local root = bodyPart(model, "Root", Vector3.new(1.6, 6, 1), CFrame.new(pos + Vector3.new(0, 7 + groundAt(pos), 0)), skin, Enum.Material.Slate)
 	local rcf = root.CFrame
 	local parts: { { any } } = {}
 	local function add(name: string, size: Vector3, offset: CFrame, color: Color3?, mat: Enum.Material?)
@@ -187,7 +193,7 @@ local function step(dt: number)
 			local away = flat - center
 			away = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis
 			local nextPos = flat + away * S.FleeSpeed * dt
-			place(c, CFrame.lookAt(nextPos + Vector3.new(0, 7, 0), nextPos + away + Vector3.new(0, 7, 0)))
+			place(c, CFrame.lookAt(nextPos + Vector3.new(0, 7 + groundAt(nextPos), 0), nextPos + away + Vector3.new(0, 7 + groundAt(nextPos), 0)))
 			if (nextPos - center).Magnitude > 160 then
 				c.model:Destroy()
 				table.remove(creatures, i)
@@ -208,7 +214,7 @@ local function step(dt: number)
 			local nextPos = if dist > 0.5 then flat + dir.Unit * math.min(v * dt, dist) else flat
 			-- leichtes Schwanken beim Gehen
 			local sway = math.sin(now * 6 + c.angle) * 0.08
-			place(c, CFrame.lookAt(nextPos + Vector3.new(0, 7, 0), center + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, sway))
+			place(c, CFrame.lookAt(nextPos + Vector3.new(0, 7 + groundAt(nextPos), 0), center + Vector3.new(0, 7 + groundAt(nextPos), 0)) * CFrame.Angles(0, 0, sway))
 
 			if (nextPos - center).Magnitude < S.AttackRange then
 				c.atDoor += dt

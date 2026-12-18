@@ -26,6 +26,8 @@ local connections: { RBXScriptConnection } = {}
 local lastPos: Vector3? = nil
 local lastCrash = 0
 local lastSpeed = 0
+local lastSafeCF: CFrame? = nil
+local lastSafeAt = 0
 local tireRng = Random.new()
 
 -- Fenster und Innenlicht: nur der Server aendert den Zustand, alle sehen es.
@@ -411,6 +413,38 @@ local function drive(dt: number)
 		return
 	end
 
+	-- Absicherung: nicht ins Nichts fallen, nie verschwinden (Roblox loescht Teile unter -500)
+	do
+		local cf = parts.chassis.CFrame
+		local p0 = cf.Position
+		local bad = p0.Y < -12 or p0.Y ~= p0.Y or p0.X ~= p0.X or p0.Z ~= p0.Z or math.abs(p0.X) > 120
+		if not bad and p0.Y > 1 and p0.Y < 30 and cf.UpVector.Y > 0.7 and os.clock() - lastSafeAt > 1 then
+			lastSafeCF = cf
+			lastSafeAt = os.clock()
+		end
+		if bad and lastSafeCF then
+			local safe = lastSafeCF
+			parts.model:PivotTo(CFrame.new(safe.Position + Vector3.new(0, 4, 0)) * (safe - safe.Position))
+			for _, d in parts.model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.AssemblyLinearVelocity = Vector3.zero
+					d.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+			lastPos = nil
+			Net.fireAll("Notify", "Das Wohnmobil wurde zurueck auf die Strasse gesetzt.")
+			return
+		end
+		-- Spieler, die ins Nichts gefallen sind, zurueck zum Wohnmobil (statt Tod)
+		for _, pl in Players:GetPlayers() do
+			local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hrp and hrp.Position.Y < -25 then
+				hrp.AssemblyLinearVelocity = Vector3.zero
+				hrp.CFrame = CFrame.new(parts.chassis.Position + Vector3.new(0, 6, -14))
+			end
+		end
+	end
+
 	if hasDriver then
 		-- Brems- und Rueckfahrlicht fuer alle sichtbar (Eingabe kommt vom Fahrer-Client)
 		local throttle = seat.ThrottleFloat
@@ -492,6 +526,7 @@ function Vehicle.destroyRV()
 		rv = nil
 	end
 	lastPos = nil
+	lastSafeCF = nil
 	lastSpeed = 0
 	table.clear(windowClosed)
 	table.clear(windowHolder)

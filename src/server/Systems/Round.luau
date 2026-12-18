@@ -151,6 +151,16 @@ local function onPlayerRemoving(player: Player)
 		end
 		checkGameOver()
 		broadcastReady()
+		-- Geht im Game-Over-Bild der Letzte weg, der noch nicht bereit war, wuerde sonst
+		-- die neue Runde nie starten (alle uebrigen warten schon).
+		if GameState.getRoundState() == "GameOver" and next(readyPlayers) ~= nil then
+			for _, p in Players:GetPlayers() do
+				if not readyPlayers[p] then
+					return
+				end
+			end
+			startRound()
+		end
 	end)
 end
 
