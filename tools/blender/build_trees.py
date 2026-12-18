@@ -43,37 +43,62 @@ def curve_points(start, direction, length, rng, bend=0.15, steps=6, gravity=0.0)
     return pts
 
 
+def _leaf(bm, p, n, rng, length, width):
+    """Ein einzelnes Blatt: Raute mit leicht hochgeknickter Mittelrippe, beidseitig
+    (MeshParts zeigen nur Vorderseiten). p = Mitte, n = Blattnormale."""
+    t = n.cross(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))))
+    if t.length < 1e-3:
+        t = n.orthogonal()
+    t.normalize()
+    side = n.cross(t).normalized()
+    fold = n * width * 0.22
+    pts = (
+        p - t * length * 0.5,  # Stiel
+        p + side * width * 0.5 - fold,  # links
+        p + fold * 0.4,  # Mittelrippe
+        p + t * length * 0.5 + n * length * 0.08,  # Spitze
+        p - side * width * 0.5 - fold,  # rechts
+    )
+    for back in (False, True):
+        v = [bm.verts.new(tuple(q - n * (0.015 if back else 0))) for q in pts]
+        tris = ((0, 1, 2), (2, 1, 3), (0, 2, 4), (2, 3, 4))
+        for a, b2, c in tris:
+            bm.faces.new((v[c], v[b2], v[a]) if back else (v[a], v[b2], v[c]))
+
+
 def clump(b, group, center, size, rng, lumps=(4, 6), flat=0.75, stretch=1.0):
-    """Laubbueschel aus vielen kleinen, unregelmaessigen Ballen (keine glatten Kugeln).
-    Oben heller, unten dunkler (Licht von oben, Schatten in der Krone). Aussen
-    sitzen kleine Blattbueschel, damit der Rand ausfranst statt rund zu sein."""
+    """Laubbueschel aus vielen einzelnen Blaettern statt Kugeln: ein kleiner dunkler
+    Kern (damit man nicht durch die Krone sieht) und darum herum Dutzende schraeg
+    stehende Blaetter. Oben heller (Licht), unten und innen dunkler (Schatten)."""
     c = Vector(center)
-    n = rng.randint(lumps[0] + 2, lumps[1] + 4)
-    for i in range(n):
-        if i == 0:
-            off = Vector((0, 0, 0))
-            r = size * 0.62
-        else:
-            d = Vector((rng.uniform(-1, 1), rng.uniform(-0.6, 0.9), rng.uniform(-1, 1))).normalized()
-            off = d * size * rng.uniform(0.4, 0.85)
-            off.y *= flat * stretch
-            r = size * rng.uniform(0.28, 0.48)
-        h = off.y / max(size * flat * stretch, 0.01)
+    fy = flat * stretch
+    # dunkler, kantiger Kern, etwas kleiner als die Blattwolke
+    b.ico(group + "Dark", tuple(c), size * 0.62, scale=(1, fy, 1), subdiv=1, jitter=0.3, rng=rng,
+          rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
+    sub = rng.randint(lumps[0], lumps[1])
+    for _ in range(sub - 1):
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-0.5, 0.8), rng.uniform(-1, 1))).normalized()
+        b.ico(group + "Dark", tuple(c + Vector((d.x, d.y * fy, d.z)) * size * 0.45), size * rng.uniform(0.3, 0.42),
+              scale=(1, fy, 1), subdiv=1, jitter=0.3, rng=rng)
+    bms = {"": bmesh.new(), "Light": bmesh.new(), "Dark": bmesh.new()}
+    count = min(int(18 + size * size * 5), 120)
+    leaf_len = max(0.8, size * 0.38) * (1.0 if size < 4.5 else 1.0 + (size - 4.5) * 0.12)
+    for _ in range(count):
+        # Punkt auf/nahe der Huelle eines Ellipsoids, oben dichter
+        d = Vector((rng.gauss(0, 1), rng.gauss(0, 1) * 0.8 + 0.25, rng.gauss(0, 1))).normalized()
+        rr = size * (0.72 + 0.38 * rng.random() ** 0.6)
+        p = c + Vector((d.x * rr, d.y * rr * fy, d.z * rr))
+        # Blatt zeigt grob nach aussen und etwas nach oben
+        n = (d + Vector((0, 0.6, 0)) + Vector((rng.uniform(-0.7, 0.7), rng.uniform(-0.3, 0.5), rng.uniform(-0.7, 0.7)))).normalized()
+        h = d.y
         roll = rng.random()
-        if h > 0.2 and roll < 0.85:
-            g = group + "Light"
-        elif h < -0.1 and roll < 0.85:
-            g = group + "Dark"
+        key = "Light" if (h > 0.25 and roll < 0.8) else ("Dark" if (h < -0.15 and roll < 0.8) else "")
+        _leaf(bms[key], p, n, rng, leaf_len * rng.uniform(0.75, 1.25), leaf_len * rng.uniform(0.45, 0.6))
+    for key, bm in bms.items():
+        if len(bm.faces):
+            b.merge(group + key, bm)
         else:
-            g = group
-        b.ico(g, tuple(c + off), r, scale=(1, flat * stretch * rng.uniform(0.8, 1.1), 1), subdiv=2 if i < 2 else 1,
-              jitter=0.28, rng=rng, rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
-    # ausgefranster Rand: kleine Bueschel auf der Oberflaeche
-    for _ in range(rng.randint(3, 6)):
-        d = Vector((rng.uniform(-1, 1), rng.uniform(-0.3, 1.0), rng.uniform(-1, 1))).normalized()
-        p = c + Vector((d.x, d.y * flat * stretch, d.z)) * size * rng.uniform(0.85, 1.05)
-        b.ico(group + ("Light" if d.y > 0.3 else ""), tuple(p), size * rng.uniform(0.14, 0.24),
-              scale=(1, 0.7, 1), subdiv=1, jitter=0.3, rng=rng, rot=Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y"))
+            bm.free()
 
 
 def tone(group, t, rng):
@@ -347,14 +372,24 @@ def willow(b, rng):
         b.tube("Bark_Dark", [tuple(p) for p in arm], 0.8, seg=7, taper_to=0.3)
         tip = arm[-1]
         clump(b, "Leaves_Willow", tip + Vector((0, 1.0, 0)), 4.0, rng, lumps=(4, 6), flat=0.6)
-        # haengende Vorhaenge aus Zweigen
-        for _ in range(9):
+        # haengende Vorhaenge: duenne Ruten mit vielen kleinen Blaettern
+        for _ in range(8):
             off = Vector((rng.uniform(-3.5, 3.5), 0, rng.uniform(-3.5, 3.5)))
             start = tip + off + Vector((0, rng.uniform(-0.5, 1.0), 0))
             drop = rng.uniform(5, max(5.5, start.y - 1.0))
+            sway = Vector((rng.uniform(-0.6, 0.6), 0, rng.uniform(-0.6, 0.6)))
+            b.tube("Bark_Dark", [tuple(start), tuple(start + sway * 0.5 - Vector((0, drop * 0.5, 0))),
+                                 tuple(start + sway - Vector((0, drop, 0)))], 0.06, seg=3, taper_to=0.02)
             g = rng.choice(("Leaves_Willow", "Leaves_WillowDark", "Leaves_WillowLight"))
-            b.cyl(g, tuple(start - Vector((0, drop / 2, 0))), 0.8, drop, axis="y",
-                  seg=5, radius2=0.25)
+            bm = bmesh.new()
+            steps = int(drop / 0.45)
+            for k in range(steps):
+                u = k / max(steps - 1, 1)
+                p = start + sway * u - Vector((0, drop * u, 0))
+                for _ in range(2):
+                    n = Vector((rng.uniform(-1, 1), rng.uniform(-0.2, 0.2), rng.uniform(-1, 1))).normalized()
+                    _leaf(bm, p + n * 0.15, n, rng, rng.uniform(0.7, 1.0), rng.uniform(0.22, 0.3))
+            b.merge(g, bm)
 
 
 def poplar(b, rng):
