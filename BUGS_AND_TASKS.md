@@ -21,6 +21,15 @@ Format: ID · Titel · Priorität (hoch/mittel/niedrig) · Status · zuständig
 - **NICHT geprueft:** Flackern in Studio (Blender-Vorschau zeigt kein Z-Fighting), FPS, ob Schranktueren/Fenster/Licht-Schalter weiter
   funktionieren, ob die Kueche (z -1..7.8) noch zu den Spielerwegen passt. Nach Upload bitte in Studio durchlaufen.
 
+### T-40 · Neue realistische Bäume (15.12.2026) · hoch · offen (in Studio ungetestet) · Claude
+
+`tools/blender/trees_real.py` (neu, von `build_trees.py` eingebunden) ersetzt Eiche, Buche, Ahorn, Birke, Fichte, Tanne, Kiefer (19 Modelle, gleiche Namen).
+- Stämme mit Längsrillen, Wurzelanlauf, Borkenplatten und Moos; echte Verzweigung; einzelne Blätter/Nadelfedern statt Kugeln, nach Licht getönt (oben hell, innen dunkel, vereinzelt welk).
+- Je Material-Gruppe max. 16.3k Dreiecke (Grenze 20k); gesamt je Baum 10-29k (Eiche am schwersten, vorher 35k). Alte Dreiecks-Werte: Fichte 17k, Birke 26-32k.
+- **Nicht geprüft:** Aussehen/FPS im Wald in Studio, ob 74 Modelle + dichte Wälder noch flüssig laufen. Bei Ruckeln: Eiche/Tanne zuerst abspecken (weniger `tuft`/`twigs` in `trees_real.py`).
+- Andere Bäume (Tot, Verbrannt, Weide, Pappel, Gnarled...) sind unverändert.
+- Hinweis an Nils: `build_trees.py` hat nur 2 Zeilen Änderung (Import + Ersetzen der Funktionen); sonst unberührt.
+
 ### T-36 · Neue Bäume in Studio prüfen · mittel · offen · Claude
 
 Neue Fichte/Tanne/Kiefer/Eiche/Birke/Tot-Modelle: nach Upload Dreiecke, Optik im Nebel und FPS im Wald prüfen. Parkplatz-Kante an der Straße prüfen.

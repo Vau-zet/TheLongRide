@@ -742,6 +742,12 @@ TREES = [
 ]
 
 
+import trees_real  # noqa: E402
+
+# Hauptbaumarten kommen aus trees_real.py (realistischere Neuentwicklung)
+TREES = [(n, trees_real.REPLACE.get(n.split("_")[0], f), sd) for n, f, sd in TREES]
+
+
 def main():
     out = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith(".py") else "."
     tree_dir = os.path.join(out, "Trees")
