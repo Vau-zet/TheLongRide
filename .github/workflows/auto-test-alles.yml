@@ -1,0 +1,59 @@
+# Haelt den Branch "test/alles" automatisch aktuell:
+# Alle paar Minuten werden alle Branches claude/* und freebuff/* in test/alles
+# zusammengefuehrt. So kann man in Studio immer test/alles auschecken und sieht
+# die neueste Arbeit von allen.
+#
+# - Konflikte werden NICHT automatisch geloest. Ein Branch mit Konflikt wird
+#   uebersprungen, der Lauf endet rot und nennt den Branch. Dann muss ein Mensch
+#   (oder Claude) den Konflikt von Hand loesen.
+# - test/alles ist nur zum Testen. Nie von Hand direkt dorthin arbeiten.
+# - Scheduled Workflows laufen nur, wenn diese Datei auf dem Standard-Branch (main) liegt.
+name: test/alles aktuell halten
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-test-alles
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test/alles
+          fetch-depth: 0
+
+      - name: Arbeits-Branches zusammenfuehren
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+          failed=""
+          changed=0
+          for ref in $(git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/claude/*' 'refs/remotes/origin/freebuff/*'); do
+            if git merge-base --is-ancestor "$ref" HEAD; then
+              continue
+            fi
+            if git merge --no-ff -m "Auto-Merge $ref in test/alles [skip ci]" "$ref"; then
+              changed=1
+            else
+              git merge --abort || true
+              failed="$failed $ref"
+            fi
+          done
+          if [ "$changed" = "1" ]; then
+            git push origin HEAD:test/alles
+          fi
+          if [ -n "$failed" ]; then
+            echo "::error::Konflikt, Branch uebersprungen:$failed"
+            exit 1
+          fi
