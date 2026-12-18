@@ -333,3 +333,8 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 - Panzer v5: Tarnmuster runder (Marching Squares mit 45-Grad-Fasen statt Pixeltreppen), weiterhin buendig in einer Ebene. 25,4k Tris gesamt, jedes Teil unter 20k. Nicht in Studio getestet.
 
 - Skins fuer alle 25 Figuren (Passagiere): Frisuren (Short, Buzz, Slick, Parted, Messy, Curly, Long, Wavy, Bob, Bun, Ponytail, Braid), Outfits (Hoodie, Jacket, Bomber, Cardigan, Blazer, Overalls, Labcoat, Coat, Cassock, Flannel, Uniform, Hivis, Vest, Apron, Runner, Skirt) und Zubehoer (Kamera, Gitarre, Stethoskop, Werkzeuggurt, Posttasche, Koffer, Kochmuetze ...) in `Characters.luau` (`dressUp`), je Figur festgelegt in `PassengerTypes.luau` (Look). Kopfteile tragen das Attribut `OnHead`, Zubehoer `Accessory`; die Merkmale (NoHead, HeadBackwards, Stranger, Tall, Jitter) nutzen jetzt diese Attribute. NICHT in Studio getestet: Sitz und Groesse der Teile, Tuerkamera-Doppel, Leistung. Die 9 offenen KI-Avatare (Studio-KI-Werkzeug) bleiben Aufgabe von VZ.
+
+## T-41 RV-Vorhänge dünner/gefaltet (16.12.2026)
+- `rv_interior.py curtains()`: 5 dünne Falten je Seite, 2 Abschnitte mit versetzter Welle statt dicker Balken. Fabric_Curtain 15,7k Tris (<20k), RV gesamt 96k.
+- NICHT getestet: Studio (Optik/FPS). Küche vs. Laufwege weiterhin ungeprüft (Gang ~6 Studs rechnerisch).
+- Bäume: Versuch, Tris weiter zu senken, machte Nadelbäume zu licht → verworfen; Stand T-40 (max 16,3k Tris/Objekt) bleibt.

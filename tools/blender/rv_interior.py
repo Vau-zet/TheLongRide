@@ -137,6 +137,15 @@ def build(b, W, L, LEFT_WINDOWS, RIGHT_WINDOWS, DOOR):
                 off = 0.08 if k % 2 else -0.08
                 # endet ueber Fensterbank und Arbeitsplatte (sonst ragt er in die Schraenke)
                 bx("Fabric_Curtain", (x + sx * off, 5.47, zf), (0.17, 3.2 - 0.15 * (k % 2), 0.31), 0.07, 2)
+
+            for k in range(5):  # Falten: duenn, wellig, nach unten breiter
+                zf = z_edge + side * (k - 2) * 0.2
+                off = 0.07 * (1 if k % 2 else -1)
+                for seg_i in range(2):  # drei Abschnitte -> Wellenform
+                    y0 = 5.4 - seg_i * 1.8 + 0.9
+                    wob = 0.05 * (1 if (k + seg_i) % 2 else -1)
+                    bx("Fabric_Curtain", (x + sx * (off + wob), y0 - 0.6, zf),
+                       (0.08, 1.85, 0.2 + 0.04 * seg_i), 0.03, 2)
                 b.torus("Brass", (x, 7.12, zf), 0.1, 0.022, axis="z", seg=10, ring=4,
                         rot=ry(90) @ Matrix())
             bx("Fabric_Curtain", (x, 4.95, z_edge), (0.26, 0.2, 1.4), 0.08, 2)  # Raffung
