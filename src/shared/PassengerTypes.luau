@@ -32,6 +32,12 @@ export type Look = {
 	beard: Color3?,
 	backpack: boolean?,
 	height: number?,
+	-- Skin: Frisur, Outfit, Zubehoer (siehe server/Builders/Characters.luau)
+	hairStyle: string?,
+	outfit: string?,
+	outfitColor: Color3?,
+	extras: { string }?,
+	boots: boolean?,
 }
 
 export type AnomalyVariant = {
@@ -93,7 +99,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 40,
 		RideDistance = { 350, 650 },
-		Look = { skin = 1, pants = 1, shirt = rgb(170, 60, 60), hat = "Beanie", hatColor = rgb(200, 180, 60), backpack = true, height = 0.95 },
+		Look = { skin = 1, pants = 1, shirt = rgb(170, 60, 60), hat = "Beanie", hatColor = rgb(200, 180, 60), backpack = true, height = 0.95, hair = rgb(120, 70, 40), hairStyle = "Ponytail", outfit = "Hoodie", extras = { "Wristbands" } },
 		Anomaly = {
 			Gestalt = "Doppelgaenger",
 			Signature = { "HeadTwitch" },
@@ -128,7 +134,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 35,
 		RideDistance = { 300, 600 },
-		Look = { skin = 3, pants = 1, shirt = rgb(60, 90, 140), hat = "None", hair = rgb(60, 40, 25), glasses = true, backpack = true },
+		Look = { skin = 3, pants = 1, shirt = rgb(60, 90, 140), hat = "None", hair = rgb(60, 40, 25), glasses = true, backpack = true, hairStyle = "Messy", outfit = "Hoodie", extras = { "Headphones" } },
 		Anomaly = {
 			Gestalt = "Fluesterer",
 			Signature = { "Echo" },
@@ -164,7 +170,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 10,
 		RideDistance = { 300, 500 },
 		Perk = "Fuel",
-		Look = { skin = 2, pants = 3, shirt = rgb(70, 90, 120), longSleeves = true, hat = "Cap", hatColor = rgb(160, 40, 30), height = 1.0 },
+		Look = { skin = 2, pants = 3, shirt = rgb(70, 90, 120), longSleeves = true, hat = "Cap", hatColor = rgb(160, 40, 30), height = 1.0, hair = rgb(90, 50, 30), hairStyle = "Ponytail", outfit = "Overalls", outfitColor = rgb(55, 75, 105), extras = { "Toolbelt", "Gloves" }, boots = true },
 		Anomaly = {
 			Gestalt = "Saboteur",
 			Signature = { "Staring" },
@@ -200,7 +206,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 20,
 		RideDistance = { 400, 700 },
 		Perk = "Heal",
-		Look = { skin = 1, pants = 2, shirt = rgb(225, 225, 220), longSleeves = true, hat = "None", hair = rgb(150, 150, 150), glasses = true, beard = rgb(140, 140, 140), height = 1.05 },
+		Look = { skin = 1, pants = 2, shirt = rgb(225, 225, 220), longSleeves = true, hat = "None", hair = rgb(150, 150, 150), glasses = true, beard = rgb(140, 140, 140), height = 1.05, hairStyle = "Parted", outfit = "Labcoat", outfitColor = rgb(235, 235, 230), extras = { "Stethoscope", "Tie" } },
 		Anomaly = {
 			Gestalt = "Blutsauger",
 			Signature = { "NoBreath" },
@@ -237,7 +243,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 60,
 		RideDistance = { 450, 750 },
-		Look = { skin = 2, pants = 4, shirt = rgb(70, 95, 55), longSleeves = true, hat = "Beanie", hatColor = rgb(60, 80, 45), scarf = rgb(120, 90, 60), height = 1.0 },
+		Look = { skin = 2, pants = 4, shirt = rgb(70, 95, 55), longSleeves = true, hat = "Beanie", hatColor = rgb(60, 80, 45), scarf = rgb(120, 90, 60), height = 1.0, hair = rgb(110, 70, 40), hairStyle = "Braid", outfit = "Jacket", extras = { "Binoculars" }, boots = true },
 		Anomaly = {
 			Gestalt = "Irrlicht",
 			Signature = { "Flicker" },
@@ -276,7 +282,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 15,
 		RideDistance = { 300, 550 },
 		Perk = "Food",
-		Look = { skin = 1, pants = 3, shirt = rgb(120, 80, 110), longSleeves = true, hat = "None", hair = rgb(220, 220, 220), glasses = true, scarf = rgb(170, 140, 90), height = 0.88 },
+		Look = { skin = 1, pants = 3, shirt = rgb(120, 80, 110), longSleeves = true, hat = "None", hair = rgb(220, 220, 220), glasses = true, scarf = rgb(170, 140, 90), height = 0.88, hairStyle = "Bun", outfit = "Cardigan", outfitColor = rgb(95, 60, 90), extras = { "Cane" } },
 		Anomaly = {
 			Gestalt = "Zehrer",
 			Signature = { "WrongTime" },
@@ -315,7 +321,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 25,
 		RideDistance = { 350, 650 },
-		Look = { skin = 1, pants = 5, shirt = rgb(25, 25, 28), longSleeves = true, hat = "None", hair = rgb(90, 70, 50), glasses = true, height = 1.02 },
+		Look = { skin = 1, pants = 5, shirt = rgb(25, 25, 28), longSleeves = true, hat = "None", hair = rgb(90, 70, 50), glasses = true, height = 1.02, hairStyle = "Parted", outfit = "Cassock", outfitColor = rgb(24, 24, 27), extras = { "Cross" } },
 		Anomaly = {
 			Gestalt = "Klette",
 			Signature = { "Returns" },
@@ -351,7 +357,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 50,
 		RideDistance = { 400, 700 },
-		Look = { skin = 3, pants = 1, shirt = rgb(140, 40, 40), hat = "Cap", hatColor = rgb(40, 60, 120), beard = rgb(70, 50, 35), height = 1.1 },
+		Look = { skin = 3, pants = 1, shirt = rgb(140, 40, 40), hat = "Cap", hatColor = rgb(40, 60, 120), beard = rgb(70, 50, 35), height = 1.1, hair = rgb(70, 50, 35), outfit = "Flannel", outfitColor = rgb(60, 20, 20), extras = { "BeltBuckle" }, boots = true },
 		Anomaly = {
 			Gestalt = "Schlaefer",
 			Signature = { "GlowEyes" },
@@ -385,7 +391,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 35,
 		RideDistance = { 300, 600 },
-		Look = { skin = 3, pants = 5, shirt = rgb(200, 150, 60), hat = "None", hair = rgb(25, 20, 18), scarf = rgb(60, 120, 110), backpack = true, height = 0.97 },
+		Look = { skin = 3, pants = 5, shirt = rgb(200, 150, 60), hat = "None", hair = rgb(25, 20, 18), scarf = rgb(60, 120, 110), backpack = true, height = 0.97, hairStyle = "Wavy", outfit = "Jacket", extras = { "Camera" } },
 		Anomaly = {
 			Gestalt = "Doppelgaenger",
 			Signature = { "HeadTwitch", "WrongName" },
@@ -419,7 +425,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 45,
 		RideDistance = { 350, 650 },
-		Look = { skin = 2, pants = 2, shirt = rgb(190, 120, 30), longSleeves = true, hat = "None", hair = rgb(110, 70, 40), beard = rgb(110, 70, 40), height = 1.08 },
+		Look = { skin = 2, pants = 2, shirt = rgb(190, 120, 30), longSleeves = true, hat = "None", hair = rgb(110, 70, 40), beard = rgb(110, 70, 40), height = 1.08, hairStyle = "Buzz", outfit = "Hivis", extras = { "Gloves" }, boots = true },
 		Anomaly = {
 			Gestalt = "Irrlicht",
 			Signature = { "Flicker", "Flies" },
@@ -454,7 +460,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 15,
 		RideDistance = { 300, 550 },
 		Perk = "Food",
-		Look = { skin = 2, pants = 3, shirt = rgb(150, 110, 70), hat = "None", hair = rgb(200, 160, 80), scarf = rgb(180, 60, 60), height = 0.98 },
+		Look = { skin = 2, pants = 3, shirt = rgb(150, 110, 70), hat = "None", hair = rgb(200, 160, 80), scarf = rgb(180, 60, 60), height = 0.98, hairStyle = "Braid", outfit = "Apron", outfitColor = rgb(96, 110, 70), boots = true },
 		Anomaly = {
 			Gestalt = "Zehrer",
 			Signature = { "Flies" },
@@ -488,7 +494,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 40,
 		RideDistance = { 400, 700 },
-		Look = { skin = 1, pants = 4, shirt = rgb(90, 100, 60), longSleeves = true, hat = "Cap", hatColor = rgb(200, 90, 30), beard = rgb(170, 170, 160), height = 1.04 },
+		Look = { skin = 1, pants = 4, shirt = rgb(90, 100, 60), longSleeves = true, hat = "Cap", hatColor = rgb(200, 90, 30), beard = rgb(170, 170, 160), height = 1.04, hair = rgb(170, 170, 160), outfit = "Vest", outfitColor = rgb(210, 95, 30), extras = { "Binoculars", "Bandolier" }, boots = true },
 		Anomaly = {
 			Gestalt = "Blutsauger",
 			Signature = { "GlowEyes", "Staring" },
@@ -523,7 +529,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 20,
 		RideDistance = { 400, 700 },
 		Perk = "Heal",
-		Look = { skin = 4, pants = 2, shirt = rgb(200, 60, 40), hat = "None", hair = rgb(30, 22, 18), height = 0.96 },
+		Look = { skin = 4, pants = 2, shirt = rgb(200, 60, 40), hat = "None", hair = rgb(30, 22, 18), height = 0.96, hairStyle = "Bun", outfit = "Hivis", extras = { "Medkit", "Stethoscope" } },
 		Anomaly = {
 			Gestalt = "Schlaefer",
 			Signature = { "NoBreath" },
@@ -558,7 +564,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 10,
 		RideDistance = { 300, 500 },
 		Perk = "Fuel",
-		Look = { skin = 2, pants = 1, shirt = rgb(40, 80, 160), hat = "Cap", hatColor = rgb(220, 200, 40), height = 1.06 },
+		Look = { skin = 2, pants = 1, shirt = rgb(40, 80, 160), hat = "Cap", hatColor = rgb(220, 200, 40), height = 1.06, hair = rgb(90, 60, 40), outfit = "Overalls", outfitColor = rgb(35, 65, 135), extras = { "Badge" } },
 		Anomaly = {
 			Gestalt = "Saboteur",
 			Signature = { "WrongTime" },
@@ -592,7 +598,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 30,
 		RideDistance = { 300, 600 },
-		Look = { skin = 1, pants = 5, shirt = rgb(110, 50, 130), hat = "Beanie", hatColor = rgb(30, 30, 30), backpack = true, height = 0.97 },
+		Look = { skin = 1, pants = 5, shirt = rgb(110, 50, 130), hat = "Beanie", hatColor = rgb(30, 30, 30), height = 0.97, hair = rgb(200, 120, 160), hairStyle = "Long", outfit = "Bomber", outfitColor = rgb(35, 35, 40), extras = { "Guitar" } },
 		Anomaly = {
 			Gestalt = "Fluesterer",
 			Signature = { "Echo", "HeadTwitch" },
@@ -626,7 +632,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 35,
 		RideDistance = { 300, 600 },
-		Look = { skin = 3, pants = 1, shirt = rgb(230, 190, 40), hat = "Cap", hatColor = rgb(40, 40, 120), backpack = true, height = 1.0 },
+		Look = { skin = 3, pants = 1, shirt = rgb(230, 190, 40), hat = "Cap", hatColor = rgb(40, 40, 120), height = 1.0, hair = rgb(80, 55, 35), outfit = "Uniform", extras = { "Satchel" } },
 		Anomaly = {
 			Gestalt = "Klette",
 			Signature = { "Staring" },
@@ -661,7 +667,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 25,
 		RideDistance = { 300, 550 },
-		Look = { skin = 4, pants = 5, shirt = rgb(60, 180, 160), hat = "None", hair = rgb(30, 20, 15), height = 0.99 },
+		Look = { skin = 4, pants = 5, shirt = rgb(60, 180, 160), hat = "None", hair = rgb(30, 20, 15), height = 0.99, hairStyle = "Ponytail", outfit = "Runner", outfitColor = rgb(240, 240, 235), extras = { "Headband", "Wristbands" } },
 		Anomaly = {
 			Gestalt = "Doppelgaenger",
 			Signature = { "NoBreath" },
@@ -696,7 +702,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 20,
 		RideDistance = { 350, 600 },
 		Perk = "Food",
-		Look = { skin = 2, pants = 2, shirt = rgb(235, 235, 235), hat = "None", hair = rgb(30, 25, 20), beard = rgb(30, 25, 20), height = 1.03 },
+		Look = { skin = 2, pants = 2, shirt = rgb(235, 235, 235), hat = "None", hair = rgb(30, 25, 20), beard = rgb(30, 25, 20), height = 1.03, outfit = "Apron", outfitColor = rgb(245, 245, 240), extras = { "ChefHat" } },
 		Anomaly = {
 			Gestalt = "Zehrer",
 			Signature = { "Staring" },
@@ -730,7 +736,7 @@ local PassengerTypes: { PassengerType } = {
 		},
 		Payment = 50,
 		RideDistance = { 400, 700 },
-		Look = { skin = 3, pants = 1, shirt = rgb(40, 60, 90), longSleeves = true, hat = "Cap", hatColor = rgb(30, 40, 70), height = 1.01 },
+		Look = { skin = 3, pants = 1, shirt = rgb(40, 60, 90), longSleeves = true, hat = "Cap", hatColor = rgb(30, 40, 70), height = 1.01, hair = rgb(60, 40, 30), hairStyle = "Ponytail", outfit = "Jacket", extras = { "Badge", "Holster" } },
 		Anomaly = {
 			Gestalt = "Fluesterer",
 			Signature = { "WrongName" },
@@ -765,7 +771,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 25,
 		RideDistance = { 300, 550 },
 		StealChance = 0.5,
-		Look = { skin = 1, pants = 5, shirt = rgb(55, 50, 45), longSleeves = true, hat = "None", hair = rgb(40, 35, 30), scarf = rgb(30, 30, 30), height = 1.08 },
+		Look = { skin = 1, pants = 5, shirt = rgb(55, 50, 45), longSleeves = true, hat = "None", hair = rgb(40, 35, 30), scarf = rgb(30, 30, 30), height = 1.08, hairStyle = "Slick", outfit = "Coat", outfitColor = rgb(52, 48, 44), extras = { "Gloves" } },
 		Anomaly = {
 			Gestalt = "Klette",
 			Signature = { "GlowEyes" },
@@ -801,7 +807,7 @@ local PassengerTypes: { PassengerType } = {
 		RideDistance = { 250, 450 },
 		StealChance = 0.6,
 		StealFuel = 15,
-		Look = { skin = 2, pants = 2, shirt = rgb(30, 30, 30), hat = "Beanie", hatColor = rgb(20, 20, 20), backpack = true, height = 1.0 },
+		Look = { skin = 2, pants = 2, shirt = rgb(30, 30, 30), hat = "Beanie", hatColor = rgb(20, 20, 20), backpack = true, height = 1.0, hair = rgb(40, 30, 25), outfit = "Hoodie", extras = { "Chain" } },
 		Anomaly = {
 			Gestalt = "Irrlicht",
 			Signature = { "Echo" },
@@ -836,7 +842,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 30,
 		RideDistance = { 300, 550 },
 		StealChance = 0.45,
-		Look = { skin = 3, pants = 3, shirt = rgb(130, 30, 80), longSleeves = true, hat = "None", hair = rgb(20, 15, 15), scarf = rgb(200, 150, 40), height = 0.94 },
+		Look = { skin = 3, pants = 3, shirt = rgb(130, 30, 80), longSleeves = true, hat = "None", hair = rgb(20, 15, 15), scarf = rgb(200, 150, 40), height = 0.94, hairStyle = "Wavy", outfit = "Skirt", outfitColor = rgb(80, 20, 55), extras = { "Earrings", "Necklace" } },
 		Anomaly = {
 			Gestalt = "Fluesterer",
 			Signature = { "WrongTime" },
@@ -871,7 +877,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 40,
 		RideDistance = { 250, 500 },
 		StealChance = 0.55,
-		Look = { skin = 2, pants = 1, shirt = rgb(180, 160, 60), hat = "Cap", hatColor = rgb(20, 20, 20), glasses = true, height = 1.0 },
+		Look = { skin = 2, pants = 1, shirt = rgb(180, 160, 60), hat = "Cap", hatColor = rgb(20, 20, 20), glasses = true, height = 1.0, hair = rgb(60, 45, 30), outfit = "Bomber", outfitColor = rgb(40, 40, 45), extras = { "Headphones" } },
 		Anomaly = {
 			Gestalt = "Saboteur",
 			Signature = { "HeadTwitch" },
@@ -907,7 +913,7 @@ local PassengerTypes: { PassengerType } = {
 		RideDistance = { 250, 450 },
 		StealChance = 0.5,
 		StealFuel = 12,
-		Look = { skin = 1, pants = 2, shirt = rgb(160, 40, 50), longSleeves = true, hat = "None", hair = rgb(180, 120, 60), glasses = true, height = 0.95 },
+		Look = { skin = 1, pants = 2, shirt = rgb(160, 40, 50), longSleeves = true, hat = "None", hair = rgb(180, 120, 60), glasses = true, height = 0.95, hairStyle = "Bob", outfit = "Blazer", outfitColor = rgb(235, 232, 225), extras = { "Briefcase" } },
 		Anomaly = {
 			Gestalt = "Blutsauger",
 			Signature = { "Echo", "Staring" },
@@ -942,7 +948,7 @@ local PassengerTypes: { PassengerType } = {
 		Payment = 45,
 		RideDistance = { 250, 450 },
 		StealChance = 0.5,
-		Look = { skin = 5, pants = 1, shirt = rgb(220, 90, 30), hat = "Cap", hatColor = rgb(220, 90, 30), backpack = true, height = 1.02 },
+		Look = { skin = 5, pants = 1, shirt = rgb(220, 90, 30), hat = "Cap", hatColor = rgb(220, 90, 30), height = 1.02, hair = rgb(25, 20, 18), outfit = "Hivis", extras = { "DeliveryBox", "Headphones" } },
 		Anomaly = {
 			Gestalt = "Schlaefer",
 			Signature = { "Flicker" },
