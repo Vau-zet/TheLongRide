@@ -628,7 +628,16 @@ local function update()
 		anyNear = anyNear or near
 		s.gui.Enabled = near and not fullOn
 		if near and lens and not fullOn then
-			render(s, lens, now)
+			-- Nur zeichnen, wenn der Monitor ungefaehr im Blickfeld liegt (grosszuegig, ca. 75 Grad)
+			local cam = Workspace.CurrentCamera
+			local seen = true
+			if cam then
+				local to = part.Position - cam.CFrame.Position
+				seen = to.Magnitude < 4 or to.Unit:Dot(cam.CFrame.LookVector) > 0.25
+			end
+			if seen then
+				render(s, lens, now)
+			end
 		end
 	end
 
