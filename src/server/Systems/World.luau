@@ -150,7 +150,7 @@ local function outwardShift(inst: Instance, d: number)
 			return
 		end
 		local x = p.Position.X
-		if math.abs(x) > 9 then
+		if math.abs(x) > 5 then
 			p.CFrame = p.CFrame + Vector3.new(math.sign(x) * d, 0, 0)
 		end
 	end
@@ -190,7 +190,7 @@ local function outward(build: (...any) -> (), ...: any)
 	for i = spotsBefore + 1, #World.npcSpots do
 		local spot = World.npcSpots[i]
 		local x = spot.cf.X
-		if math.abs(x) > 9 then
+		if math.abs(x) > 5 then
 			spot.cf = spot.cf + Vector3.new(math.sign(x) * d, 0, 0)
 		end
 	end
