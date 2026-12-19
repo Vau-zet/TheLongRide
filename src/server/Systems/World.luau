@@ -2848,6 +2848,28 @@ function World.init()
 	markers.Name = "Markers"
 	markers.Parent = root
 
+	-- Streckenmarken fuer die Routenleiste im HUD (Client liest das Attribut)
+	do
+		local marks: { { z: number, k: string } } = {}
+		for _, z in World.REST_STOPS do
+			table.insert(marks, { z = z, k = "fuel" })
+		end
+		for _, z in World.WORKSHOPS do
+			table.insert(marks, { z = z, k = "repair" })
+		end
+		for _, sp in PASSENGER_SPOTS do
+			table.insert(marks, { z = sp.z, k = "bus" })
+		end
+		for _, z in World.RIVERS do
+			table.insert(marks, { z = z, k = "river" })
+		end
+		table.insert(marks, { z = World.CAMP_Z, k = "camp" })
+		table.insert(marks, { z = World.HUNTING_STAND_Z, k = "stand" })
+		table.insert(marks, { z = World.LAKE_Z, k = "lake" })
+		table.insert(marks, { z = World.TOWN_Z, k = "town" })
+		game:GetService("Workspace"):SetAttribute("RouteMarks", game:GetService("HttpService"):JSONEncode(marks))
+		game:GetService("Workspace"):SetAttribute("RouteEnd", World.ROAD_END_Z)
+	end
 	-- Blender-Modelle zuerst laden, sonst bauen die Orte nur Grauboxen
 	loadTemplates()
 	loadProps()
