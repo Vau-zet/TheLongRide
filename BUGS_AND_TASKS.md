@@ -338,3 +338,7 @@ Alles **ungetestet** (kein Studio). Beschreibung in `docs/ANOMALIES.md`. Bitte p
 - `rv_interior.py curtains()`: 5 dünne Falten je Seite, 2 Abschnitte mit versetzter Welle statt dicker Balken. Fabric_Curtain 15,7k Tris (<20k), RV gesamt 96k.
 - NICHT getestet: Studio (Optik/FPS). Küche vs. Laufwege weiterhin ungeprüft (Gang ~6 Studs rechnerisch).
 - Bäume: Versuch, Tris weiter zu senken, machte Nadelbäume zu licht → verworfen; Stand T-40 (max 16,3k Tris/Objekt) bleibt.
+
+## T-42 Strecke doppelt so lang (19.12.2026)
+- Siehe PROJECT_STATUS.md. Validator `tools/check_layout.py` ist grün; Studio-Test steht aus (Ladezeit der doppelten Welt, Kurven/Hügel, Orte auf Plateaus).
+- Offen: neue Blender-Landmarken für die langen leeren Abschnitte; Straßenfehler (Flackern, Lücken) weiter nur in Studio prüfbar.

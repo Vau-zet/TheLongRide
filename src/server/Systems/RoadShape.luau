@@ -10,7 +10,7 @@
 
 local RoadShape = {}
 
-RoadShape.FIXED_END = -8900
+RoadShape.FIXED_END = -17800 -- = Regions.ENDLESS_START (tools/check_layout.luau prueft das)
 RoadShape.RIDGE_HALF = 70 -- flache Breite des Huegelruecken (ab Strassenmitte)
 RoadShape.SLOPE_WIDTH = 70 -- danach faellt das Gelaende auf Normalhoehe ab
 local MAX_OFFS = 14

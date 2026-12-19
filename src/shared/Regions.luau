@@ -41,12 +41,12 @@ Regions.LIST = {
 		id = "Darkwood",
 		name = "Dunkelwald",
 		startZ = 200,
-		endZ = -1000,
+		endZ = -2000,
 		groundColor = Color3.fromRGB(40, 52, 34),
 		groundMaterial = Enum.Material.Grass,
 		trees = { Spruce = 5, Fir = 4, Pine = 1, Cypress = 1, Sapling = 1, Bush = 2, Rock = 1, Log = 1, Stump = 1, Gnarled = 2, Bones = 1 },
-		count = 714,
-		cover = { Grass = 650, Fern = 260, Mushroom = 60, Stone = 80 },
+		count = 1142,
+		cover = { Grass = 1040, Fern = 416, Mushroom = 96, Stone = 128 },
 		hills = Color3.fromRGB(30, 42, 28),
 		fog = {
 			density = 0.45,
@@ -60,13 +60,13 @@ Regions.LIST = {
 	{
 		id = "Birches",
 		name = "Birkenhain",
-		startZ = -1000,
-		endZ = -2000,
+		startZ = -2000,
+		endZ = -4000,
 		groundColor = Color3.fromRGB(72, 86, 46),
 		groundMaterial = Enum.Material.LeafyGrass,
 		trees = { Birch = 6, Poplar = 2, Beech = 2, Larch = 1, Sapling = 2, Bush = 3, Spruce = 1, Rock = 1, Stump = 1, Wheat = 3, Corn = 2, Scarecrow = 1 },
-		count = 544,
-		cover = { Grass = 800, Flower = 240, Fern = 80, Stone = 60 },
+		count = 870,
+		cover = { Grass = 1280, Flower = 384, Fern = 128, Stone = 96 },
 		hills = Color3.fromRGB(60, 78, 40),
 		fog = {
 			density = 0.36,
@@ -80,13 +80,13 @@ Regions.LIST = {
 	{
 		id = "Autumn",
 		name = "Herbstwald",
-		startZ = -2000,
-		endZ = -3000,
+		startZ = -4000,
+		endZ = -6000,
 		groundColor = Color3.fromRGB(92, 70, 38),
 		groundMaterial = Enum.Material.LeafyGrass,
 		trees = { Maple = 5, Oak = 4, Beech = 2, Larch = 2, Sapling = 1, Birch = 1, Bush = 2, Log = 2, Rock = 1, Stump = 1, Corn = 3, Wheat = 1, Scarecrow = 1, Gnarled = 1 },
-		count = 561,
-		cover = { Grass = 560, Leaf = 320, Mushroom = 90, Stone = 60 },
+		count = 898,
+		cover = { Grass = 896, Leaf = 512, Mushroom = 144, Stone = 96 },
 		hills = Color3.fromRGB(95, 62, 30),
 		fog = {
 			density = 0.4,
@@ -100,14 +100,14 @@ Regions.LIST = {
 	{
 		id = "Moor",
 		name = "Moor",
-		startZ = -3000,
-		endZ = -4000,
+		startZ = -6000,
+		endZ = -8000,
 		groundColor = Color3.fromRGB(52, 54, 38),
 		groundMaterial = Enum.Material.Mud,
 		trees = { Willow = 4, Dead = 4, Sapling = 1, Cypress = 1, Bush = 2, Log = 3, Stump = 2, Swamp = 3, Gnarled = 1, Bones = 1 },
-		count = 408,
-		puddles = 70,
-		cover = { Reed = 360, Grass = 480, Stone = 40 },
+		count = 653,
+		puddles = 112,
+		cover = { Reed = 576, Grass = 768, Stone = 64 },
 		hills = Color3.fromRGB(45, 50, 35),
 		fog = {
 			density = 0.62,
@@ -121,14 +121,14 @@ Regions.LIST = {
 	{
 		id = "Burnt",
 		name = "Brandgebiet",
-		startZ = -4000,
-		endZ = -5000,
+		startZ = -8000,
+		endZ = -10000,
 		groundColor = Color3.fromRGB(38, 34, 31),
 		groundMaterial = Enum.Material.Ground,
 		trees = { Burnt = 8, Dead = 2, Rock = 2, Log = 2, Stump = 2, Gnarled = 2, Bones = 2 },
-		count = 476,
-		smoke = 14,
-		cover = { Ash = 260, Grass = 120, Stone = 140 },
+		count = 762,
+		smoke = 22,
+		cover = { Ash = 416, Grass = 192, Stone = 224 },
 		hills = Color3.fromRGB(35, 30, 28),
 		fog = {
 			density = 0.52,
@@ -142,13 +142,13 @@ Regions.LIST = {
 	{
 		id = "Highlands",
 		name = "Kiefernhöhen",
-		startZ = -5000,
-		endZ = -6100,
+		startZ = -10000,
+		endZ = -12200,
 		groundColor = Color3.fromRGB(88, 84, 70),
 		groundMaterial = Enum.Material.Ground,
 		trees = { Pine = 6, Rock = 4, Fir = 2, Larch = 2, Cypress = 1, Spruce = 1, Bush = 1 },
-		count = 510,
-		cover = { Grass = 600, Stone = 260, Flower = 60 },
+		count = 816,
+		cover = { Grass = 960, Stone = 416, Flower = 96 },
 		hills = Color3.fromRGB(80, 78, 66),
 		fog = {
 			density = 0.4,
@@ -162,15 +162,15 @@ Regions.LIST = {
 	{
 		id = "Lakeside",
 		name = "Schwarzer See",
-		startZ = -6100,
-		endZ = -7400,
+		startZ = -12200,
+		endZ = -14800,
 		groundColor = Color3.fromRGB(58, 74, 52),
 		groundMaterial = Enum.Material.Grass,
 		trees = { Willow = 4, Birch = 3, Beech = 1, Sapling = 2, Spruce = 2, Bush = 3, Rock = 1, Log = 1, Wheat = 2, Swamp = 1 },
-		count = 520,
-		cover = { Reed = 420, Grass = 720, Flower = 80, Stone = 60 },
+		count = 832,
+		cover = { Reed = 672, Grass = 1152, Flower = 128, Stone = 96 },
 		hills = Color3.fromRGB(50, 64, 48),
-		puddles = 30,
+		puddles = 48,
 		fog = {
 			density = 0.5,
 			haze = 2.4,
@@ -183,15 +183,15 @@ Regions.LIST = {
 	{
 		id = "Ghosttown",
 		name = "Alt-Hollen",
-		startZ = -7400,
-		endZ = -8900,
+		startZ = -14800,
+		endZ = -17800,
 		groundColor = Color3.fromRGB(60, 58, 48),
 		groundMaterial = Enum.Material.Ground,
 		trees = { Dead = 5, Oak = 2, Cypress = 1, Sapling = 1, Bush = 3, Log = 2, Rock = 2, Stump = 1, Gnarled = 2, Corn = 1, Bones = 1, Scarecrow = 1 },
-		count = 420,
-		cover = { Grass = 520, Stone = 200, Mushroom = 40 },
+		count = 672,
+		cover = { Grass = 832, Stone = 320, Mushroom = 64 },
 		hills = Color3.fromRGB(55, 52, 45),
-		smoke = 4,
+		smoke = 6,
 		fog = {
 			density = 0.58,
 			haze = 3,
@@ -205,7 +205,10 @@ Regions.LIST = {
 
 -- Endlose Strecke: hinter der letzten festen Region folgen Abschnitte (Chunks)
 -- von CHUNK Studs. Je zwei Chunks bilden eine Region aus LIST (wechselnde Folge).
-Regions.ENDLESS_START = -8900
+-- Die festen Regionen sind etwa doppelt so lang wie die Chunks einer Etappe; ihre Mengen
+-- (count, cover, puddles, smoke) sind mit COUNT_SCALE auf die Laenge hochgerechnet.
+Regions.COUNT_SCALE = 1.6
+Regions.ENDLESS_START = -17800
 Regions.CHUNK = 1200
 
 -- Chunk-Nummer (1, 2, ...) an einer Z-Position; <= 0 = noch in der festen Welt

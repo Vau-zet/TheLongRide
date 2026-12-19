@@ -381,3 +381,12 @@ Aufteilung: Nils macht Wohnmobil, Strecke, Bäume und Map. Valentin macht Passag
 - Anomalien: vor der Entscheidung kaum hörbar anders ("subtle"), beim Stehenlassen und ab Unruhe-Stufe "creepy" (tiefer, Verzerrung, Hall, zweite tiefe Stimme).
 - Getestet in Studio (Play): Rocco (normal) und Kowalski als Anomalie (creepy, 2 Stimmen) wurden erzeugt und abgespielt. Mitnehmen-Satz und Begrüßung noch nicht im Spiel getestet.
 - Begrüßung und Fahrtsätze werden nur auf Deutsch gesprochen, bis die Spieltexte übersetzt sind.
+
+## Strecke verdoppelt, mehr freie Landschaft (19.12.2026)
+- Feste Strecke von 8,9 auf 17,8 km (z 200 bis -17800). Regionen doppelt so lang; `count`/`cover`/`puddles`/`smoke` ×1,6 (`Regions.COUNT_SCALE`), Chunks rechnen das zurück. `RoadShape.FIXED_END` = `Regions.ENDLESS_START` = -17800.
+- Bushaltestellen -1100, -4700, -8600, -12000, -15300 (Abstand 3300–3900). Tankstellen -3500, -9300, -17400; Werkstätten -7200, -14100; Camp -5400; Hochsitz -10700; Flüsse -2700, -5800, -9900, -12500, -15700; See -13200; Dorf -16600. „Heruntergekommen“ ab -7400, „verlassen“ ab -8000 (`World.SHABBY_Z`, `World.ABANDONED_Z`).
+- Dazwischen Höfe, Teiche, Landmarken (`World.FILLERS`) und seltenere Straßenrand-Props (Abstand 200–420 statt 110–260).
+- Endlos: Tankstelle alle 5 Chunks, Werkstatt alle 7, Haltestelle nur jeder 3. Chunk, Camp/Hochsitz seltener.
+- Bodenteile werden auf höchstens 1500 Studs geteilt (Limit 2048).
+- Prüfung: `python tools/check_layout.py` (Lückenlosigkeit, Abstände, Tankreichweite), alle `src/*.luau` kompilieren, `rojo build` läuft.
+- NICHT in Studio getestet (Optik, FPS, Ladezeit, Kurven/Hügel auf der neuen Länge ungeprüft). Neue Blender-Landmarken noch offen.

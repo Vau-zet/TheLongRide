@@ -1,7 +1,7 @@
 --!strict
--- Baut die Welt: Startplatz, eine 6 km lange Landstrasse nach Norden durch
+-- Baut die Welt: Startplatz, eine 18 km lange Landstrasse nach Norden durch
 -- acht Regionen (siehe Shared/Regions.luau), Passagier-Haltepunkte,
--- sechs Tankstellen, fuenf Werkstaetten (verlassene im Norden), ein See, ein Geisterdorf, ein Zeltplatz, ein
+-- drei Tankstellen, zwei Werkstaetten (verlassene im Norden), ein See, ein Geisterdorf, ein Zeltplatz, ein
 -- Hochsitz, eine Stromleitung und eine Strassensperre am Ende.
 --
 -- Spaeter koennen diese Teile durch in Studio gebaute Modelle ersetzt werden.
@@ -23,28 +23,42 @@ local World = {}
 World.ROAD_START_Z = 80
 World.ROAD_END_Z = Regions.ENDLESS_START -- danach endlos (Chunks)
 World.ROAD_WIDTH = 28
--- Abstaende aus dem Verbrauch berechnet (Config.Vehicle.FuelPerStud = 0.012 L/Stud,
--- Tank 80 L = 6667 Studs): eine Tankstelle etwa alle 2700 Studs (~32 L, gut 40 % Tank).
--- Wer eine auslaesst, kommt mit vollem Tank noch zur uebernaechsten.
--- Werkstaetten etwa alle 3000-6000 Studs (Platten im Schnitt alle 4500 Studs).
-World.REST_STOPS = { -2300, -5000, -7700 } -- ab -3700 heruntergekommen
-World.WORKSHOPS = { -3700, -6600 } -- ab -4000 verlassen
-World.CAMP_Z = -3300
-World.HUNTING_STAND_Z = -5300
+-- Strecke ist doppelt so lang (17800 Studs). Orte stehen weit auseinander und nie zwei
+-- gleiche Arten hintereinander; zwischen den Bushaltestellen liegt freie Landschaft
+-- mit hoechstens einem Ort (Tankstelle, Werkstatt, Camp, Hochsitz, Fluss ...).
+-- Reichweite: 80 L Tank / Config.Vehicle.FuelPerStud (0.003) = ca. 26000 Studs; groesste Luecke 8100 (tools/check_layout.py).
+World.REST_STOPS = { -3500, -9300, -17400 } -- ab SHABBY_Z heruntergekommen
+World.WORKSHOPS = { -7200, -14100 } -- ab ABANDONED_Z verlassen
+World.SHABBY_Z = -7400
+World.ABANDONED_Z = -8000
+World.FILLERS = { -- Hoefe, Teiche und Landmarken (Seite: -1 links, 1 rechts)
+	{ z = -1700, kind = "Pond", side = -1 },
+	{ z = -2200, kind = "Farm", side = 1 },
+	{ z = -3950, kind = "Landmark", side = 1 },
+	{ z = -6300, kind = "Landmark", side = 1 },
+	{ z = -6700, kind = "Farm", side = -1 },
+	{ z = -7800, kind = "Pond", side = 1 },
+	{ z = -10200, kind = "Pond", side = -1 },
+	{ z = -11300, kind = "Landmark", side = 1 },
+	{ z = -14700, kind = "Farm", side = 1 },
+	{ z = -14500, kind = "Pond", side = -1 },
+} :: { { z: number, kind: string, side: number } }
+World.CAMP_Z = -5400
+World.HUNTING_STAND_Z = -10700
 
 -- Haltepunkte am rechten Strassenrand: Bushaltestelle, Panne, Autowrack
 local PASSENGER_SPOTS = {
-	{ z = -500, kind = "BusStop" },
-	{ z = -2600, kind = "BusStop" },
-	{ z = -4600, kind = "BusStop" },
-	{ z = -6350, kind = "BusStop" },
-	{ z = -8050, kind = "BusStop" },
+	{ z = -1100, kind = "BusStop" },
+	{ z = -4700, kind = "BusStop" },
+	{ z = -8600, kind = "BusStop" },
+	{ z = -12000, kind = "BusStop" },
+	{ z = -15300, kind = "BusStop" },
 }
-World.RIVERS = { -1450, -3100, -4450, -5750 } -- Fluesse quer unter der Strasse (Bruecken)
+World.RIVERS = { -2700, -5800, -9900, -12500, -15700 } -- Fluesse quer unter der Strasse (Bruecken)
 World.RIVER_GAP = 30 -- Breite der Rinne inkl. Boeschungen
 World.BOUNDARY_X = 170 -- unsichtbare Grenze links/rechts der Strasse
-World.LAKE_Z = -6900 -- See links der Strasse mit Steg
-World.TOWN_Z = -8300 -- Geisterdorf Alt-Hollen
+World.LAKE_Z = -13200 -- See links der Strasse mit Steg
+World.TOWN_Z = -16600 -- Geisterdorf Alt-Hollen
 
 -- Streckenverlauf (Kurven/Huegel, siehe RoadShape): Orte bleiben auf geraden, flachen Plateaus
 do
@@ -901,6 +915,7 @@ local function applyGrass(zones: { { number } }): { { any } }
 	return boxes
 end
 
+local GROUND_MAX = 1500 -- Roblox: Teile max. 2048 Studs lang
 local function buildGroundAndRoad()
 	-- Boden je Region (max. Teilgroesse in Roblox: 2048 Studs)
 	-- Fluesse schneiden Rinnen in den Boden, daher Boden in Stuecken
@@ -922,11 +937,21 @@ local function buildGroundAndRoad()
 			top = rz - half
 		end
 		table.insert(pieces, { top, region.endZ })
+		-- Teile duerfen hoechstens 2048 Studs lang sein: lange Stuecke in gleich grosse teilen
+		local split: { { number } } = {}
+		for _, pc in pieces do
+			local n = math.max(1, math.ceil((pc[1] - pc[2]) / GROUND_MAX))
+			local step = (pc[1] - pc[2]) / n
+			for k = 0, n - 1 do
+				table.insert(split, { pc[1] - k * step, pc[1] - (k + 1) * step, if k > 0 then 1 else 0 })
+			end
+		end
+		pieces = split
 		for _, pc in pieces do
 			local len = pc[1] - pc[2]
 			part({
 				Name = "Ground_" .. region.id,
-				Size = Vector3.new(900, 4, len + (if pc[1] == region.startZ then 1 else 0)),
+				Size = Vector3.new(900, 4, len + (if pc[1] == region.startZ or pc[3] == 1 then 1 else 0)),
 				Position = Vector3.new(0, -2, (pc[1] + pc[2]) / 2),
 				Color = region.groundColor,
 				Material = region.groundMaterial,
@@ -1469,7 +1494,7 @@ local function buildStartArea()
 	spawn.Parent = area
 
 	lamp(area, Vector3.new(-14, 0.4, 30), Color3.fromRGB(255, 200, 140))
-	sign(area, CFrame.new(-40, 8, -5) * CFrame.Angles(0, math.rad(90), 0), "Nordstraße  >  Tankstelle 1,2 km")
+	sign(area, CFrame.new(-40, 8, -5) * CFrame.Angles(0, math.rad(90), 0), "Nordstraße  >  Tankstelle 3,5 km")
 
 	-- Wohnmobil-Startpunkt: rechte Spur, Blick nach -Z
 	marker("RVSpawn", CFrame.new(7, 0.4, 10))
@@ -1695,13 +1720,13 @@ local function decay(m: Instance)
 	end
 end
 
--- Werkstatt (offen mit Mechaniker, ab z -4000 verlassen) ----------------------
+-- Werkstatt (offen mit Mechaniker, ab World.ABANDONED_Z verlassen) ----------------------
 local workshopWorks = false -- in Chunks: meist wieder in Betrieb
 local function buildWorkshop(z0: number, index: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "Workshop" .. index
 	folder.Parent = root
-	local abandoned = z0 <= -4000 and not workshopWorks
+	local abandoned = z0 <= World.ABANDONED_Z and not workshopWorks
 	keepClear(z0, 45, 14, 85)
 
 	part({
@@ -1948,7 +1973,7 @@ local function buildRestStop(z0: number, index: number)
 	local stop = Instance.new("Folder")
 	stop.Name = "RestStop" .. index
 	stop.Parent = root
-	local shabby = if restShabby ~= nil then restShabby else z0 <= -3700
+	local shabby = if restShabby ~= nil then restShabby else z0 <= World.SHABBY_Z
 	keepClear(z0, 90, 0, 140)
 
 	-- Parkplatz rechts neben der Strasse
@@ -2626,7 +2651,7 @@ local function buildRoadsideProps(zTop: number, zBot: number, seed: number)
 			end
 			keepClear(z, 14, x - 12, x + 12)
 		end
-		z -= rng:NextNumber(110, 260)
+		z -= rng:NextNumber(200, 420) -- viel freie Landschaft zwischen den Props
 	end
 end
 
@@ -2763,6 +2788,18 @@ function World.init()
 	buildRoadWear()
 	buildLake(World.LAKE_Z)
 	buildTown(World.TOWN_Z)
+	-- Abwechslung zwischen den Haltestellen: hoechstens ein Hof, Teich oder eine Landmarke je
+	-- Abschnitt, jeweils mind. 400 Studs von Tankstelle, Werkstatt, Fluss und Haltestelle weg
+	for i, f in World.FILLERS do
+		if f.kind == "Farm" then
+			pcall(buildFarm, f.z, f.side, 1100 + i)
+		elseif f.kind == "Pond" then
+			pcall(buildPond, f.z, f.side, 700 + i)
+		else
+			pcall(buildLandmark, f.z, f.side, 900 + i)
+		end
+	end
+	pcall(buildRoadsideProps, World.ROAD_START_Z - 400, Regions.ENDLESS_START, 1300)
 	buildPowerLine()
 	buildRegions()
 	bendWorld(root)
@@ -2879,12 +2916,19 @@ local function buildChunk(n: number)
 		region.groundColor = base.groundColor:Lerp(leg.prev.groundColor, 0.45)
 	end
 	region.trees = trees
-	region.count = math.floor(base.count * density)
+	local scale = 1 / Regions.COUNT_SCALE -- feste Regionen sind laenger als ein Chunk
+	region.count = math.floor(base.count * scale * density)
+	if base.puddles then
+		region.puddles = math.floor(base.puddles * scale)
+	end
+	if base.smoke then
+		region.smoke = math.max(1, math.floor(base.smoke * scale))
+	end
 	if base.cover then
 		local cover = table.clone(base.cover)
 		for kind, c in cover do
 			-- Gras bleibt auch in Lichtungen fast voll da
-			cover[kind] = math.floor(c * (if kind == "Grass" then math.max(density, 0.9) else density))
+			cover[kind] = math.floor(c * scale * (if kind == "Grass" then math.max(density, 0.9) else density))
 		end
 		region.cover = cover
 	end
@@ -2907,21 +2951,22 @@ local function buildChunk(n: number)
 
 	local ok, err = pcall(buildGroundAndRoad)
 	local okF, errF = pcall(function()
-	-- Versorgung im festen Takt (alle 3 Chunks = 3600 Studs Tankstelle, alle 5 = 6000
-	-- Studs Werkstatt), dazwischen, was zur Gegend passt
-	if n % 3 == 2 then
+	-- Versorgung im festen Takt (alle 5 Chunks = 6000 Studs Tankstelle, alle 7 = 8400
+	-- Studs Werkstatt), dazwischen nur selten ein Camp oder Hochsitz. Nie zwei Orte im
+	-- selben Chunk, und der Chunk nach einem Ort bleibt frei.
+	if n % 5 == 3 then
 		restShabby = poor
 		buildRestStop(top - 220, 100 + n)
 		restShabby = nil
 		table.insert(World.REST_STOPS, top - 220)
-	elseif n % 5 == 4 then
+	elseif n % 7 == 5 then
 		workshopWorks = rng:NextNumber() < (if poor then 0.5 else 0.9)
 		buildWorkshop(top - 220, 100 + n)
 		workshopWorks = false
 		table.insert(World.WORKSHOPS, top - 220)
-	elseif id == "Highlands" and rng:NextNumber() < 0.6 then
+	elseif id == "Highlands" and n % 4 == 1 and rng:NextNumber() < 0.5 then
 		buildHuntingStand(top - 220)
-	elseif forest and rng:NextNumber() < 0.4 then
+	elseif forest and n % 4 == 2 and rng:NextNumber() < 0.4 then
 		buildCamp(top - 220)
 	end
 	local KINDS = {
@@ -2932,7 +2977,9 @@ local function buildChunk(n: number)
 	}
 	local kinds = { "BusStop" }
 	local spots = {}
-	if special or rng:NextNumber() < 0.75 then
+	-- Haltestellen weit auseinander: nur jeder dritte Chunk (3600 Studs), im Chunk davor
+	-- und danach ist freie Strecke. Beim See und im Dorf zusaetzlich.
+	if special or n % 3 == 1 then
 		table.insert(spots, { z = if special then top - 1010 else top - 600, kind = kinds[rng:NextInteger(1, #kinds)] })
 	end
 	PASSENGER_SPOTS = spots :: any
