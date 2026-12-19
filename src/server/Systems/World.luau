@@ -525,7 +525,7 @@ local function buildVegetation(region: Regions.Region, parent: Folder)
 	local useTemplates = next(templates) ~= nil
 	local zFrom = math.min(region.startZ, span.top + 150)
 	local zTo = math.max(region.endZ, span.bot - 60)
-	for _ = 1, math.floor(region.count * 0.65) do
+	for _ = 1, math.floor(region.count * 0.8) do -- Lichtungen sparen einen Teil wieder ein
 		local kind = pickKind(region.trees, rng, useTemplates)
 		if not kind then
 			return
@@ -535,8 +535,19 @@ local function buildVegetation(region: Regions.Region, parent: Folder)
 		local z = rng:NextNumber(zTo, zFrom)
 		-- Waldrand unregelmaessig: mal dicht an der Strasse, mal weite Wiese
 		local verge = (math.noise(z / 140, side * 7.3) + 1) * 4
-		local minX = (if SMALL_KINDS[kind] then 18 else 22) + verge
-		local x = side * (minX + 240 * rng:NextNumber() ^ 2)
+		local minX = World.ROAD_WIDTH / 2 + (if SMALL_KINDS[kind] then 4 else 8) + verge
+		-- Waldcharakter: grosse Flecken (~400 Studs) wechseln zwischen dichtem Hain, normalem
+		-- Wald und offener Lichtung; Lichtungen kommen nur fuer Baeume, Kleinkram bleibt
+		local patch = math.noise(z / 380 + region.startZ * 0.013, side * 3.7 + 0.5)
+		local reach = 240
+		if patch < -0.3 and not SMALL_KINDS[kind] then
+			if rng:NextNumber() < 0.85 then
+				continue
+			end
+		elseif patch > 0.35 then
+			reach = 120 -- dichter Hain: naeher an der Strasse zusammengedraengt
+		end
+		local x = side * (minX + reach * rng:NextNumber() ^ 2)
 		if isClear(x, z) then
 			local scale = rng:NextNumber(0.7, 1.4)
 			if not SMALL_KINDS[kind] and rng:NextNumber() < 0.45 and templates["Bush"] and useTemplates then
@@ -1160,7 +1171,7 @@ local function buildRiver(z0: number, index: number)
 	})
 	-- Steine, Schilf und Schaum am Ufer
 	local rng = Random.new(500 + index)
-	for _ = 1, 70 do
+	for _ = 1, 170 do
 		local x = rng:NextNumber(-200, 200)
 		if math.abs(x) > World.ROAD_WIDTH / 2 + 6 then
 			local bank = if rng:NextNumber() < 0.5 then -1 else 1
@@ -1204,7 +1215,20 @@ local function buildRiver(z0: number, index: number)
 	local choices = BRIDGE_BY_REGION[region.id] or { "Bridge", "Bridge_Truss" }
 	local bridgeName = choices[rng:NextInteger(1, #choices)]
 	local bridgeCF = CFrame.new(0, -3, z0)
-	if not (placeProp(bridgeName, f, bridgeCF) or placeProp("Bridge", f, bridgeCF)) then
+	local bridgeModel = placeProp(bridgeName, f, bridgeCF) or placeProp("Bridge", f, bridgeCF)
+	if bridgeModel then
+		-- Blender-Bruecken sind fuer 28 Studs Fahrbahn gebaut: quer auf die heutige Breite dehnen
+		local k = World.ROAD_WIDTH / 28
+		for _, d in (bridgeModel :: Instance):GetDescendants() do
+			if d:IsA("BasePart") then
+				local p = d.Position
+				if d.Size.X > 10 then
+					d.Size = Vector3.new(d.Size.X * k, d.Size.Y, d.Size.Z)
+				end
+				d.Position = Vector3.new(p.X * k, p.Y, p.Z)
+			end
+		end
+	else
 		local wHalf = World.ROAD_WIDTH / 2 + 5
 		for _, side in { -1, 1 } do
 			part({
