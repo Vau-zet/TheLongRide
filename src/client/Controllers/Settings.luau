@@ -14,15 +14,40 @@ local Settings = {}
 local NAMES = { "Hoch", "Mittel", "Niedrig" }
 local PARTICLE_FACTOR = { 1, 0.6, 0.25 }
 
+local DETAIL = { "Grass", "Fern", "Flower", "Wheat", "Corn", "Berry", "Moss" }
+local CELL = 200
+local RANGE = { math.huge, 260, 130 }
 local level = 1
+local cells: { [number]: { parts: { BasePart }, hidden: boolean } } = {}
 local shadowParts: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local lights: { [Light]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local emitters: { [ParticleEmitter]: number } = setmetatable({}, { __mode = "k" }) :: any
 local buttons: { TextButton } = {}
 local panel: Frame
 
+local function isDetail(name: string): boolean
+	for _, prefix in DETAIL do
+		if string.sub(name, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
 local function track(d: Instance)
 	if d:IsA("BasePart") then
+		if isDetail(d.Name) then
+			local key = math.floor(d.Position.Z / CELL)
+			local c = cells[key]
+			if not c then
+				c = { parts = {}, hidden = false }
+				cells[key] = c
+			end
+			table.insert(c.parts, d)
+			if c.hidden then
+				d.LocalTransparencyModifier = 1
+			end
+		end
 		if d.CastShadow then
 			shadowParts[d] = true
 			if level > 1 then
@@ -72,6 +97,31 @@ local function applyTracked()
 	end
 	for e, rate in emitters do
 		e.Rate = rate * PARTICLE_FACTOR[level]
+	end
+end
+
+-- Ferne Kleinteile (Gras, Getreide, Beeren ...) ausblenden: weniger Zeichenaufwand, nur Mittel/Niedrig
+local function cull()
+	if Lighting.GlobalShadows ~= (level == 1) then
+		Lighting.GlobalShadows = level == 1
+	end
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local z = cam.CFrame.Position.Z
+	local range = RANGE[level]
+	for key, c in cells do
+		local want = level > 1 and math.abs((key + 0.5) * CELL - z) > range + CELL / 2
+		if want ~= c.hidden then
+			c.hidden = want
+			local v = if want then 1 else 0
+			for _, p in c.parts do
+				if p.Parent then
+					p.LocalTransparencyModifier = v
+				end
+			end
+		end
 	end
 end
 
@@ -138,6 +188,12 @@ function Settings.init()
 			end
 		end
 		Workspace.DescendantAdded:Connect(track)
+	end)
+	task.spawn(function()
+		while true do
+			cull()
+			task.wait(0.5)
+		end
 	end)
 	Settings.set(level)
 end
