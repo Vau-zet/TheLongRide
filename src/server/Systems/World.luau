@@ -1575,7 +1575,7 @@ local function buildStartArea()
 	spawn.Material = Enum.Material.Concrete
 	spawn.Parent = area
 
-	lamp(area, Vector3.new(-14, 0.4, 30), Color3.fromRGB(255, 200, 140))
+	lamp(area, Vector3.new(-(World.ROAD_WIDTH / 2 + 4), 0.4, 30), Color3.fromRGB(255, 200, 140))
 	sign(area, CFrame.new(-40, 8, -5) * CFrame.Angles(0, math.rad(90), 0), "Nordstraße  >  Tankstelle 3,5 km")
 
 	-- Wohnmobil-Startpunkt: rechte Spur, Blick nach -Z
