@@ -27,6 +27,16 @@ local deathScreen: Frame
 local deathText: TextLabel
 local deathButton: TextButton
 
+local function alivePlayers(): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		if p ~= player and p:GetAttribute("Alive") then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
 -- Roblox-Standard "Uhh" beim Tod stumm schalten (bei allen Figuren)
 local function muteDeathSound(char: Model)
 	task.spawn(function()
@@ -61,16 +71,6 @@ local function showDeath()
 	deathText.TextTransparency = 1
 	TweenService:Create(deathText, TweenInfo.new(1.2), { TextTransparency = 0 }):Play()
 	deathButton.Visible = #alivePlayers() > 0
-end
-
-local function alivePlayers(): { Player }
-	local list = {}
-	for _, p in Players:GetPlayers() do
-		if p ~= player and p:GetAttribute("Alive") then
-			table.insert(list, p)
-		end
-	end
-	return list
 end
 
 local function updateSpectate()
