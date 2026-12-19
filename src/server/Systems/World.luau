@@ -141,6 +141,61 @@ local function part(props: { [string]: any }): Part
 	return p
 end
 
+-- Orte sind fuer 28 Studs Fahrbahn gebaut (feste x-Werte). Bei breiterer Strasse alles ausserhalb der
+-- Fahrspur um die Mehrbreite nach aussen schieben; Teile mit Strassenabstand (Platz) bleiben stehen.
+local PLACE_KEEP = { Lot = true }
+local function outwardShift(inst: Instance, d: number)
+	local function move(p: BasePart)
+		if PLACE_KEEP[p.Name] then
+			return
+		end
+		local x = p.Position.X
+		if math.abs(x) > 9 then
+			p.CFrame = p.CFrame + Vector3.new(math.sign(x) * d, 0, 0)
+		end
+	end
+	if inst:IsA("BasePart") then
+		move(inst)
+	end
+	for _, p in inst:GetDescendants() do
+		if p:IsA("BasePart") then
+			move(p)
+		end
+	end
+end
+local function outward(build: (...any) -> (), ...: any)
+	local d = (World.ROAD_WIDTH - 28) / 2
+	local seen: { [Instance]: boolean } = {}
+	for _, c in root:GetChildren() do
+		seen[c] = true
+	end
+	for _, c in markers:GetChildren() do
+		seen[c] = true
+	end
+	local spotsBefore = #World.npcSpots
+	build(...)
+	if d <= 0 then
+		return
+	end
+	for _, c in root:GetChildren() do
+		if not seen[c] and c ~= markers then
+			outwardShift(c, d)
+		end
+	end
+	for _, c in markers:GetChildren() do
+		if not seen[c] then
+			outwardShift(c, d)
+		end
+	end
+	for i = spotsBefore + 1, #World.npcSpots do
+		local spot = World.npcSpots[i]
+		local x = spot.cf.X
+		if math.abs(x) > 9 then
+			spot.cf = spot.cf + Vector3.new(math.sign(x) * d, 0, 0)
+		end
+	end
+end
+
 local function marker(name: string, cf: CFrame)
 	local m = part({
 		Name = name,
@@ -2799,22 +2854,22 @@ function World.init()
 	-- Zuerst alles, was Platz braucht (keepClear), dann die Vegetation
 	buildGroundAndRoad()
 	buildStartArea()
-	buildPassengerSpots()
+	outward(buildPassengerSpots)
 	for i, z in World.REST_STOPS do
-		buildRestStop(z, i)
+		outward(buildRestStop, z, i)
 	end
 	for i, z in World.WORKSHOPS do
-		buildWorkshop(z, i)
+		outward(buildWorkshop, z, i)
 	end
-	buildCamp(World.CAMP_Z)
-	buildHuntingStand(World.HUNTING_STAND_Z)
+	outward(buildCamp, World.CAMP_Z)
+	outward(buildHuntingStand, World.HUNTING_STAND_Z)
 	for i, rz in World.RIVERS do
 		buildRiver(rz, i)
 	end
 	buildBoundary()
 	buildRoadWear()
 	buildLake(World.LAKE_Z)
-	buildTown(World.TOWN_Z)
+	outward(buildTown, World.TOWN_Z)
 	-- Abwechslung zwischen den Haltestellen: hoechstens ein Hof, Teich oder eine Landmarke je
 	-- Abschnitt, jeweils mind. 400 Studs von Tankstelle, Werkstatt, Fluss und Haltestelle weg
 	for i, f in World.FILLERS do
@@ -2983,18 +3038,18 @@ local function buildChunk(n: number)
 	-- selben Chunk, und der Chunk nach einem Ort bleibt frei.
 	if n % 5 == 3 then
 		restShabby = poor
-		buildRestStop(top - 220, 100 + n)
+		outward(buildRestStop, top - 220, 100 + n)
 		restShabby = nil
 		table.insert(World.REST_STOPS, top - 220)
 	elseif n % 7 == 5 then
 		workshopWorks = rng:NextNumber() < (if poor then 0.5 else 0.9)
-		buildWorkshop(top - 220, 100 + n)
+		outward(buildWorkshop, top - 220, 100 + n)
 		workshopWorks = false
 		table.insert(World.WORKSHOPS, top - 220)
 	elseif id == "Highlands" and n % 4 == 1 and rng:NextNumber() < 0.5 then
-		buildHuntingStand(top - 220)
+		outward(buildHuntingStand, top - 220)
 	elseif forest and n % 4 == 2 and rng:NextNumber() < 0.4 then
-		buildCamp(top - 220)
+		outward(buildCamp, top - 220)
 	end
 	local KINDS = {
 		Burnt = { "Wreck", "Breakdown" },
@@ -3010,11 +3065,11 @@ local function buildChunk(n: number)
 		table.insert(spots, { z = if special then top - 1010 else top - 600, kind = kinds[rng:NextInteger(1, #kinds)] })
 	end
 	PASSENGER_SPOTS = spots :: any
-	buildPassengerSpots()
+	outward(buildPassengerSpots)
 	if special == "Lake" then
 		buildLake(top - 640)
 	elseif special == "Town" then
-		buildTown(top - 640)
+		outward(buildTown, top - 640)
 	end
 	for _, rz in rivers do
 		buildRiver(rz, 100 + n)
