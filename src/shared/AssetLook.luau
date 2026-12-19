@@ -118,6 +118,7 @@ local LOOKS: { [string]: Look } = {
 	Corn_Cob = { color = Color3.fromRGB(196, 160, 56), material = Enum.Material.SmoothPlastic },
 	Wheat_Stalk = { color = Color3.fromRGB(176, 152, 84), material = Enum.Material.Grass },
 	Wheat_Ear = { color = Color3.fromRGB(205, 170, 80), material = Enum.Material.Grass },
+	Wheat_Cattail = { color = Color3.fromRGB(92, 60, 40), material = Enum.Material.Wood },
 	Bone = { color = Color3.fromRGB(208, 200, 176), material = Enum.Material.Slate },
 	Barn_Red = { color = Color3.fromRGB(128, 44, 36), material = Enum.Material.WoodPlanks },
 	Camo_Green = { color = Color3.fromRGB(66, 80, 52), material = Enum.Material.Metal },

@@ -1186,6 +1186,9 @@ local function buildRiver(z0: number, index: number)
 					Material = Enum.Material.Rock,
 					Parent = f,
 				})
+			elseif templates["Reed"] and rng:NextNumber() < 0.7 then
+				local rl = templates["Reed"]
+				placeTemplate(f, rl[rng:NextInteger(1, #rl)], Vector3.new(x, -2, zz), rng, rng:NextNumber(0.8, 1.4))
 			else
 				part({
 					Name = "Reed",

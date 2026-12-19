@@ -496,6 +496,24 @@ def grass(b, rng):
         b.tube("Grass_Blade", [tuple(base), tuple(mid), tuple(tip)], 0.1, seg=3, taper_to=0.01)
 
 
+def reed(b, rng):
+    """Schilfbuescheln mit Rohrkolben: hohe, schlanke Halme, einzelne Halme mit braunem Kolben."""
+    for k in range(rng.randint(16, 22)):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.0, 1.1) ** 1.2
+        h = rng.uniform(4.0, 7.0)
+        lean = math.radians(rng.uniform(3, 20))
+        d = Vector((math.cos(a) * math.sin(lean), math.cos(lean), math.sin(a) * math.sin(lean)))
+        base = Vector((math.cos(a + 1) * r, 0, math.sin(a + 1) * r))
+        tip = base + d * h
+        mid = base + d * h * 0.5
+        b.tube("Grass_Blade", [tuple(base), tuple(mid), tuple(tip)], 0.09, seg=3, taper_to=0.04)
+        if k % 3 == 0:
+            c0 = base + d * h * 0.78
+            c1 = base + d * h * 0.97
+            b.tube("Wheat_Cattail", [tuple(c0), tuple(c1)], 0.2, seg=5, taper_to=0.12)
+
+
 def fern(b, rng):
     """Farn: Wedel als gebogene, flache Blaetter."""
     for k in range(rng.randint(9, 13)):
@@ -715,6 +733,7 @@ TREES = [
     ("Birch_A", birch, 41), ("Birch_B", birch, 42),
     ("Dead_A", dead, 51), ("Dead_B", dead, 52),
     ("Spruce_C", spruce, 13), ("Pine_C", pine, 23), ("Birch_C", birch, 43),
+    ("Reed_A", reed, 201), ("Reed_B", reed, 202), ("Reed_C", reed, 203),
     ("Fir_A", fir, 61), ("Fir_B", fir, 62), ("Fir_C", fir, 63),
     ("Maple_A", maple, 71), ("Maple_B", maple, 72),
     ("Willow_A", willow, 81), ("Willow_B", willow, 82),

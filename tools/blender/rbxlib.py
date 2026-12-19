@@ -149,6 +149,7 @@ COLORS.update({
     "Corn_Cob": (196, 160, 56),
     "Wheat_Stalk": (176, 152, 84),
     "Wheat_Ear": (205, 170, 80),
+    "Wheat_Cattail": (92, 60, 40),
     "Bone": (208, 200, 176),
     "Barn_Red": (128, 44, 36),
     "Barn_RedDark": (104, 36, 30),

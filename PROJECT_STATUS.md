@@ -392,3 +392,4 @@ Aufteilung: Nils macht Wohnmobil, Strecke, Bäume und Map. Valentin macht Passag
 - NICHT in Studio getestet (Optik, FPS, Ladezeit, Kurven/Hügel auf der neuen Länge ungeprüft). Neue Blender-Landmarken noch offen.
 - Straßenbreite 28 → 38 Studs (`World.ROAD_WIDTH`); Orte mit festen x-Werten (Camp, Hochsitz) nicht in Studio geprüft.
 - Wald: Hain/Normal/Lichtung per Rauschen (Flecken ~400 Studs), Waldrand an Straßenbreite gekoppelt; Fluss-Ufer 170 statt 70 Steine/Schilf; Blender-Brücken quer auf 38 Studs gedehnt (ungeprüft).
+- Neu: Schilf mit Rohrkolben (`Reed_A..C`, Blender `build_trees.py`, Material `Wheat_Cattail`) an Flussufern; erscheint erst nach Upload-Action (IDs). Ohne IDs bleiben die alten Schilf-Teile.
