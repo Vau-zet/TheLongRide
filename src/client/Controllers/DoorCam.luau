@@ -122,7 +122,8 @@ end
 -- Nur ruhende Teile; neue Teile in Haeppchen, damit es nicht ruckelt.
 local function refreshScenery(s: Screen, center: Vector3, ignore: { Instance })
 	sceneParams.FilterDescendantsInstances = ignore
-	local found = Workspace:GetPartBoundsInRadius(center, SCENE_RANGE, sceneParams)
+	local gfx = (player:GetAttribute("GfxLevel") :: number?) or 1
+	local found = Workspace:GetPartBoundsInRadius(center, if gfx >= 3 then SCENE_RANGE * 0.5 elseif gfx == 2 then SCENE_RANGE * 0.75 else SCENE_RANGE, sceneParams)
 	local want: { [BasePart]: number } = {}
 	local list: { BasePart } = {}
 	for _, part in found do
@@ -590,7 +591,8 @@ end
 
 local function update()
 	local now = os.clock()
-	if now - lastRender < 1 / FPS then
+	local gfxLevel = (player:GetAttribute("GfxLevel") :: number?) or 1
+	if now - lastRender < (1 / FPS) * (if gfxLevel >= 3 then 2 elseif gfxLevel == 2 then 1.5 else 1) then
 		return
 	end
 	lastRender = now

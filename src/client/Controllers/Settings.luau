@@ -133,6 +133,7 @@ end
 
 function Settings.set(newLevel: number)
 	level = math.clamp(newLevel, 1, 3)
+	game:GetService("Players").LocalPlayer:SetAttribute("GfxLevel", level)
 	applyGlobal()
 	task.spawn(applyTracked)
 	refreshButtons()
