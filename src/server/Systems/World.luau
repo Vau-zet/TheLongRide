@@ -22,7 +22,7 @@ local World = {}
 
 World.ROAD_START_Z = 80
 World.ROAD_END_Z = Regions.ENDLESS_START -- danach endlos (Chunks)
-World.ROAD_WIDTH = 28
+World.ROAD_WIDTH = 38 -- vorher 28
 -- Strecke ist doppelt so lang (17800 Studs). Orte stehen weit auseinander und nie zwei
 -- gleiche Arten hintereinander; zwischen den Bushaltestellen liegt freie Landschaft
 -- mit hoechstens einem Ort (Tankstelle, Werkstatt, Camp, Hochsitz, Fluss ...).

@@ -390,3 +390,4 @@ Aufteilung: Nils macht Wohnmobil, Strecke, Bäume und Map. Valentin macht Passag
 - Bodenteile werden auf höchstens 1500 Studs geteilt (Limit 2048).
 - Prüfung: `python tools/check_layout.py` (Lückenlosigkeit, Abstände, Tankreichweite), alle `src/*.luau` kompilieren, `rojo build` läuft.
 - NICHT in Studio getestet (Optik, FPS, Ladezeit, Kurven/Hügel auf der neuen Länge ungeprüft). Neue Blender-Landmarken noch offen.
+- Straßenbreite 28 → 38 Studs (`World.ROAD_WIDTH`); Orte mit festen x-Werten (Camp, Hochsitz) nicht in Studio geprüft.
